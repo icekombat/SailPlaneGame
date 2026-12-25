@@ -25,9 +25,9 @@ export interface Scenery {
   /** Ab diesem Wert 0..1 steht Laubwald statt Nadelwald */
   leafy: number;
   houses: 'plaster' | 'brick' | 'chalet';
-  /** Wahrzeichen auf dem höchsten Punkt eines Rückens */
+  /** Was auf dem höchsten Punkt eines Rückens steht, wenn dort kein Wahrzeichen ist */
   summit: { sprite: Sprite; size: number; chance: number } | null;
-  /** Wahrzeichen am Dorfrand */
+  /** Was am Dorfrand steht */
   landmark: { sprite: Sprite; size: number } | null;
   /** Hochgebirge mit Fels und Schnee statt Wiesenkuppen */
   alpine: boolean;
@@ -70,7 +70,7 @@ export const SCENERY: Record<RegionId, Scenery> = {
     crops: { left: ['pasture', 'bloom'], middle: ['pasture', 'mown', 'bloom', 'grain', 'pasture'], right: ['mown', 'rows'] },
     leafy: 0.3,
     houses: 'brick',
-    landmark: { sprite: 'lighthouse', size: 2.7 },
+    landmark: { sprite: 'windmill', size: 1.8 },
     lakes: 0.2,
     backdrop: { kind: 'plain', turbines: 0.45, water: 'sea' },
   },
@@ -101,27 +101,23 @@ export const SCENERY: Record<RegionId, Scenery> = {
     ...COMMON,
     leafy: 0.34,
     houses: 'brick',
-    summit: { sprite: 'hermann', size: 2.3, chance: 0.5 },
     wooded: 0.9,
     backdrop: { kind: 'hills', sizes: [190, 150, 110], dark: 0.25 },
   },
   sachsen: {
     ...COMMON,
     conifers: ['pine0', 'fir1', 'fir2'],
-    summit: { sprite: 'fortress', size: 1.5, chance: 0.5 },
     wooded: 0.75,
     cliffs: '#d3b27c',
     backdrop: { kind: 'tables' },
   },
   rhoen: {
     ...COMMON,
-    summit: { sprite: 'radome', size: 1.6, chance: 0.5 },
     backdrop: { kind: 'hills', sizes: [330, 230, 150], dark: 0 },
   },
   alb: {
     ...COMMON,
     leafy: 0.3,
-    summit: { sprite: 'castle', size: 2.4, chance: 0.6 },
     wooded: 0.8,
     cliffs: '#e6e0d0',
     lakes: 0.1,

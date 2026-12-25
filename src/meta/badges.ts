@@ -27,6 +27,8 @@ export const BADGES = [
   { id: 'alb', name: 'Traufsegler', text: 'Auf der Schwäbischen Alb auf einem Platz landen.' },
   { id: 'schwarzwald', name: 'Über den Tannen', text: 'Im Schwarzwald auf einem Platz landen.' },
   { id: 'alpen', name: 'Gipfelstürmer', text: 'In den Alpen auf einem Platz landen.' },
+  { id: 'sights', name: 'Reiselustig', text: 'Alle drei Wahrzeichen einer Region überfliegen.' },
+  { id: 'atlas', name: 'Deutschlandreise', text: 'Alle 27 Wahrzeichen überfliegen.' },
   { id: 'tour', name: 'Von der Küste zu den Alpen', text: 'In allen neun Regionen auf einem Platz landen.' },
 ] as const;
 

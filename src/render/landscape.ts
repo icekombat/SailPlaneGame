@@ -1,6 +1,6 @@
 import { TUNING } from '../config/tuning';
 import { hash, noise } from '../core/random';
-import { ridgeOnLeg } from '../world/ridges';
+import { sightsBetween, summitOn } from '../world/sights';
 import type { Surface, World } from '../world/world';
 import type { Sprite } from './decor';
 import { SCENERY } from './scenery';
@@ -91,15 +91,6 @@ export const nearer = (d: number) => 1 + d / 130;
 
 const hasRoad = (seed: number, i: number, kind: Segment['kind']) =>
   kind === 'village' || (kind === 'field' && hash(seed, Math.floor(i / 5), 530) < 0.6);
-
-/** Der höchste Punkt des Rückens auf diesem Abschnitt der Strecke. */
-function summitOn(world: World, leg: number): number | null {
-  const ridge = ridgeOnLeg(world, leg);
-  if (!ridge) return null;
-  let best = ridge.from;
-  for (let x = ridge.from; x < ridge.to; x += 40) if (world.heightAt(x) > world.heightAt(best)) best = x;
-  return best;
-}
 
 function build(world: World, seed: number, index: number): Segment {
   const kind = world.segmentSurface(index);
@@ -305,6 +296,11 @@ function build(world: World, seed: number, index: number): Segment {
       for (let n = items.length - 1; n >= 0; n--) if (items[n].d < 6 && Math.abs(items[n].x - top) < 90) items.splice(n, 1);
       add(top, 1, look.summit.sprite, look.summit.size);
     }
+  }
+  // Vor und neben einem Wahrzeichen wächst nichts, was es verdeckt.
+  for (const { sight, x } of sightsBetween(world, from - 400, from + SEG + 400)) {
+    const clear = 60 * sight.size;
+    for (let n = items.length - 1; n >= 0; n--) if (items[n].d < 26 && Math.abs(items[n].x - x) < clear) items.splice(n, 1);
   }
   // Die Landebahn bleibt frei.
   const strip = world.nearestAirfield(from + SEG / 2);

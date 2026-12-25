@@ -13,6 +13,7 @@ import { arrivalHeight } from '../flight/flight';
 import { releaseQuality } from '../flight/launch';
 import { airfieldMultiplier, distanceKm } from '../scoring/scoring';
 import { leeAt, ridgeAt } from '../world/ridges';
+import type { Sight } from '../config/sights';
 import type { Lesson } from '../school/lessons';
 import { showGoal, updateGoal } from './school';
 import { clockText, km, signed } from './format';
@@ -35,6 +36,7 @@ const tipFor = (weather: WeatherKind, region: Region) =>
 export class Hud {
   private readonly el = (id: string) => document.getElementById(id)!;
   private aids!: Aids;
+  private sightTimer = 0;
   private lesson: Lesson | null = null;
   private demo = false;
   private needle = 0;
@@ -58,6 +60,8 @@ export class Hud {
     this.demo = demo;
     showGoal(lesson, demo ? `Vorführung · ${this.touch ? 'tippen' : 'Leertaste'}: selbst fliegen` : lesson?.goal);
     this.toastTimer = 0;
+    this.sightTimer = 0;
+    this.el('sight').classList.remove('show');
     game.events.on('released', ({ quality }) =>
       this.toast(quality > 0.85 ? 'Perfekt ausgeklinkt!' : quality > 0.4 ? 'Ausgeklinkt' : 'Zu früh oder zu spät', quality > 0.4 ? 'good' : 'bad'));
     if (aids.verdict) game.events.on('tap', ({ quality }) => this.toast(...TAP_TEXT[quality]));
@@ -75,9 +79,19 @@ export class Hud {
     this.toastTimer = seconds;
   }
 
+  /** Name und ein Satz zu dem Wahrzeichen, das gerade ins Bild kommt */
+  sight(sight: Sight, fresh: boolean): void {
+    this.el('sight-new').hidden = !fresh;
+    this.el('sight-name').textContent = sight.name;
+    this.el('sight-text').textContent = sight.text;
+    this.el('sight').classList.add('show');
+    this.sightTimer = 5;
+  }
+
   update(game: Game, dt: number, muted: boolean): void {
     const s = game.state;
     const g = s.glider;
+    if (this.sightTimer > 0 && (this.sightTimer -= dt) <= 0) this.el('sight').classList.remove('show');
     if (this.toastTimer > 0 && (this.toastTimer -= dt) <= 0) this.el('toast').classList.remove('show');
 
     this.el('km').textContent = km(distanceKm(g.x));

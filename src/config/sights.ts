@@ -1,0 +1,77 @@
+import type { RegionId } from './regions';
+
+/** Ein bekannter Ort, den man unterwegs überfliegt. */
+export interface Sight {
+  id: SightId;
+  name: string;
+  /** Ein kurzer Satz beim Überfliegen */
+  text: string;
+  /** Oben auf dem Berg oder unten im Land */
+  place: 'summit' | 'ground';
+  /** Höhe im Bild, 1 = ein Haus. Wahrzeichen sind größer als in echt, damit man sie erkennt. */
+  size: number;
+}
+
+export type SightId =
+  | 'westerhever' | 'kugelbake' | 'pfahlbauten'
+  | 'schwerin' | 'eichen' | 'treptowerTor'
+  | 'kran' | 'celle' | 'hebewerk'
+  | 'hermann' | 'sparrenburg' | 'externsteine'
+  | 'koenigstein' | 'barbarine' | 'bastei'
+  | 'radom' | 'fliegerdenkmal' | 'fulda'
+  | 'hohenzollern' | 'lichtenstein' | 'ulm'
+  | 'feldberg' | 'stblasien' | 'kuckucksuhr'
+  | 'neuschwanstein' | 'bartholomae' | 'schanze';
+
+const ground = (id: SightId, size: number, name: string, text: string): Sight => ({ id, name, text, size, place: 'ground' });
+const summit = (id: SightId, size: number, name: string, text: string): Sight => ({ id, name, text, size, place: 'summit' });
+
+export const SIGHTS: Record<RegionId, readonly [Sight, Sight, Sight]> = {
+  kueste: [
+    ground('westerhever', 4.4, 'Leuchtturm Westerheversand', 'Seit 1908 weist er Schiffen vor Eiderstedt den Weg.'),
+    ground('kugelbake', 3.2, 'Kugelbake', 'Das hölzerne Seezeichen ist das Wahrzeichen von Cuxhaven.'),
+    ground('pfahlbauten', 2.3, 'Pfahlbauten von St. Peter-Ording', 'Bei Sturmflut steht das Meer unter den Häusern.'),
+  ],
+  seen: [
+    ground('schwerin', 4, 'Schweriner Schloss', 'Es steht auf einer Insel und ist heute Sitz des Landtags.'),
+    ground('eichen', 2.8, 'Ivenacker Eichen', 'Die älteste ist rund tausend Jahre alt.'),
+    ground('treptowerTor', 3.4, 'Treptower Tor', 'Eines der vier Stadttore von Neubrandenburg.'),
+  ],
+  heide: [
+    ground('celle', 3, 'Celler Schloss', 'Hier residierten die Herzöge von Braunschweig-Lüneburg.'),
+    ground('kran', 2.8, 'Alter Kran in Lüneburg', 'Im alten Hafen wurde früher das Salz der Stadt verladen.'),
+    ground('hebewerk', 3.4, 'Schiffshebewerk Scharnebeck', 'Ein Aufzug für Schiffe, 38 Meter hoch.'),
+  ],
+  teuto: [
+    summit('hermann', 3.6, 'Hermannsdenkmal', 'Mit Sockel ist es über 53 Meter hoch.'),
+    summit('sparrenburg', 3, 'Sparrenburg', 'Die Burg wacht über Bielefeld.'),
+    ground('externsteine', 3, 'Externsteine', 'Eine Felsreihe aus Sandstein mitten im Wald.'),
+  ],
+  sachsen: [
+    summit('koenigstein', 2.6, 'Festung Königstein', 'Eine der größten Bergfestungen Europas.'),
+    ground('bastei', 3.6, 'Basteibrücke', 'Sie verbindet die Felsen fast 200 Meter über der Elbe.'),
+    summit('barbarine', 3.4, 'Barbarine', 'Die Felsnadel am Pfaffenstein ist 43 Meter hoch.'),
+  ],
+  rhoen: [
+    summit('radom', 2.4, 'Radom auf der Wasserkuppe', 'Der Berg gilt als Wiege des Segelflugs.'),
+    ground('fulda', 3.6, 'Dom zu Fulda', 'Hier liegt der heilige Bonifatius begraben.'),
+    summit('fliegerdenkmal', 2.6, 'Fliegerdenkmal', 'Der Adler auf der Wasserkuppe erinnert seit 1923 an gefallene Flieger.'),
+  ],
+  alb: [
+    summit('hohenzollern', 3.6, 'Burg Hohenzollern', 'Die Stammburg des preußischen Königshauses.'),
+    ground('ulm', 5, 'Ulmer Münster', 'Sein Turm ist über 161 Meter hoch.'),
+    summit('lichtenstein', 3.4, 'Schloss Lichtenstein', 'Es sitzt hoch über dem Echaztal auf einem Felsen.'),
+  ],
+  schwarzwald: [
+    ground('kuckucksuhr', 2.8, 'Riesen-Kuckucksuhr bei Triberg', 'Eine Uhr, so groß wie ein Haus.'),
+    summit('feldberg', 3.2, 'Feldbergturm', 'Er steht am Feldberg, dem höchsten Berg des Schwarzwalds.'),
+    ground('stblasien', 3.2, 'Dom St. Blasien', 'Seine Kuppel gehört zu den größten Europas.'),
+  ],
+  alpen: [
+    ground('neuschwanstein', 5, 'Schloss Neuschwanstein', 'Das Märchenschloss von König Ludwig II.'),
+    ground('bartholomae', 2.8, 'St. Bartholomä', 'Die Wallfahrtskirche liegt am Königssee unter dem Watzmann.'),
+    ground('schanze', 3.8, 'Skisprungschanze Garmisch-Partenkirchen', 'Hier springen die Besten am Neujahrstag.'),
+  ],
+};
+
+export const ALL_SIGHTS: readonly Sight[] = Object.values(SIGHTS).flat();

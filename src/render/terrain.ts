@@ -6,6 +6,7 @@ import type { World } from '../world/world';
 import type { Camera } from './camera';
 import { drawDecor, drawGlow, prepareDecor } from './decor';
 import { CELL, CELLS, levelAt, nearer, ROAD, segmentOf, type Field, type House, type Lake, type Segment } from './landscape';
+import { drawSights } from './sights';
 import { SCENERY } from './scenery';
 import { css, lit, mix, type Palette } from './palette';
 
@@ -687,5 +688,6 @@ export function drawTerrain(ctx: Ctx, cam: Camera, world: World, p: Palette, see
     const f = world.airfield(n);
     if (f.x + f.halfLength > cam.left - 200 && f.x - f.halfLength < cam.right + 200) airfield(ctx, cam, world, p, f.x, f.halfLength, clock);
   }
+  drawSights(ctx, cam, world, p, unit);
   for (const s of visible) items(ctx, cam, s, p, unit);
 }

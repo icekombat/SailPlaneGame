@@ -7,10 +7,11 @@ import { TUNING } from './config/tuning';
 import { Game } from './core/game';
 import { NO_CONTROLS, type Controls, type RunResult } from './core/state';
 import { Input } from './input/input';
+import { allSeen, allSeenIn, SightWatcher, sightsSeenIn } from './meta/sights';
 import { BADGES, BadgeWatcher, tourDone, type BadgeId } from './meta/badges';
 import { dailySeed, dayKey, dayLabel, dayStreak } from './meta/daily';
 import { GhostRecorder, loadGhost, saveGhost, type GhostTrack } from './meta/ghost';
-import { bestAnywhere, loadBadges, loadBest, loadDaily, loadLessons, loadLevel, loadWish, saveBadge, saveBest, saveDaily, saveLesson, saveLevel, saveWish, type Wish } from './meta/storage';
+import { bestAnywhere, loadBadges, loadBest, loadDaily, loadLessons, loadLevel, loadSights, loadWish, saveBadge, saveBest, saveDaily, saveLesson, saveLevel, saveSight, saveWish, type Wish } from './meta/storage';
 import { createInstructor } from './school/instructor';
 import { judgeLesson, LESSONS, lessonGame, startLesson, type Lesson, type Outcome } from './school/lessons';
 import { Renderer } from './render/renderer';
@@ -68,6 +69,7 @@ let offered!: Route;
 let recorder: GhostRecorder | null = null;
 let ghost: GhostTrack | null = null;
 let badges: BadgeWatcher | null = null;
+let sights: SightWatcher | null = null;
 let newBadges: BadgeId[] = [];
 /** Vom Titel aus geöffnete Seite */
 let page: 'badges' | 'info' | 'free' | 'school' | 'lesson' | 'lesson-end' | null = null;
@@ -91,6 +93,7 @@ function attach(next: Game, assistance: Level): void {
   game = next;
   recorder = null;
   badges = null;
+  sights = null;
   const { aids } = LEVELS[assistance];
   renderer.attach(game, aids);
   renderer.setGhost(null);
@@ -150,6 +153,14 @@ function start(next: Route): void {
   badges = new BadgeWatcher(game, level, (id) => {
     if (saveBadge(id)) newBadges.push(id);
     if (tourDone(loadBadges()) && saveBadge('tour')) newBadges.push('tour');
+  });
+  sights = new SightWatcher(game, (sight) => {
+    const fresh = saveSight(sight.id);
+    hud.sight(sight, fresh);
+    if (!fresh) return;
+    const seen = loadSights();
+    if (allSeenIn(route.region, seen) && saveBadge('sights')) newBadges.push('sights');
+    if (allSeen(seen) && saveBadge('atlas')) newBadges.push('atlas');
   });
   recorder = new GhostRecorder(game);
   ghost = loadGhost(routeKey(route));
@@ -221,7 +232,7 @@ function openFree(picked?: MenuChoice): void {
   page = 'free';
   offered = freeRoute(offered.seed);
   prepare(offered);
-  showFree(wish, loadBest(level, wish.region), picked);
+  showFree(wish, loadBest(level, wish.region), sightsSeenIn(wish.region, loadSights()), picked);
 }
 
 function pick(choice: MenuChoice): void {
@@ -327,6 +338,7 @@ function frame(now: number): void {
         }
         recorder?.record();
         badges?.step();
+        sights?.step();
         controls = { ...controls, action: NO_CONTROLS.action, exit: NO_CONTROLS.exit };
         rest -= TUNING.step;
       }

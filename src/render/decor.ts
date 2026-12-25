@@ -2,10 +2,10 @@ import { hash } from '../core/random';
 import { lit, type Palette } from './palette';
 
 type Ctx = CanvasRenderingContext2D;
-type Painter = (ctx: Ctx, color: (hex: string) => string) => void;
+export type Painter = (ctx: Ctx, color: (hex: string) => string) => void;
 
 /** Alle Bilder stehen auf dem Ursprung, sind eine Einheit hoch und kommen von rechts oben ins Licht. */
-function blob(ctx: Ctx, fill: string, circles: ReadonlyArray<readonly [number, number, number]>) {
+export function blob(ctx: Ctx, fill: string, circles: ReadonlyArray<readonly [number, number, number]>) {
   ctx.fillStyle = fill;
   ctx.beginPath();
   for (const [x, y, r] of circles) {
@@ -15,7 +15,7 @@ function blob(ctx: Ctx, fill: string, circles: ReadonlyArray<readonly [number, n
   ctx.fill();
 }
 
-function shape(ctx: Ctx, fill: string, points: ReadonlyArray<readonly [number, number]>) {
+export function shape(ctx: Ctx, fill: string, points: ReadonlyArray<readonly [number, number]>) {
   ctx.fillStyle = fill;
   ctx.beginPath();
   points.forEach(([x, y], i) => (i ? ctx.lineTo(x, -y) : ctx.moveTo(x, -y)));
@@ -23,7 +23,7 @@ function shape(ctx: Ctx, fill: string, points: ReadonlyArray<readonly [number, n
   ctx.fill();
 }
 
-function footShadow(ctx: Ctx, half: number) {
+export function footShadow(ctx: Ctx, half: number) {
   ctx.fillStyle = 'rgba(16,30,30,0.22)';
   ctx.beginPath();
   ctx.ellipse(-half * 0.35, 0, half * 1.25, half * 0.3, 0, 0, Math.PI * 2);
@@ -161,91 +161,10 @@ const windmill: Painter = (ctx, c) => {
   ctx.stroke();
 };
 
-/** Radarkuppel der Wasserkuppe */
-const radome: Painter = (ctx, c) => {
-  footShadow(ctx, 0.4);
-  shape(ctx, c('#c9c4b6'), [[-0.3, 0], [0.3, 0], [0.3, 0.3], [-0.3, 0.3]]);
-  shape(ctx, c('#9d988c'), [[-0.3, 0], [-0.1, 0], [-0.1, 0.3], [-0.3, 0.3]]);
-  blob(ctx, c('#c3ccd2'), [[0, 0.62, 0.36]]);
-  blob(ctx, c('#f7f8f5'), [[0.06, 0.66, 0.29]]);
-  ctx.strokeStyle = c('#a9b4bb');
-  ctx.lineWidth = 0.014;
-  ctx.beginPath();
-  for (const w of [0.12, 0.27]) {
-    ctx.moveTo(w, -0.62);
-    ctx.ellipse(0, -0.62, w, 0.355, 0, 0, Math.PI * 2);
-  }
-  for (const y of [0.45, 0.62, 0.79]) {
-    const half = Math.sqrt(0.36 ** 2 - (y - 0.62) ** 2);
-    ctx.moveTo(-half, -y);
-    ctx.lineTo(half, -y);
-  }
-  ctx.stroke();
-};
-
 const cross: Painter = (ctx, c) => {
   shape(ctx, c('#8b8a85'), [[-0.2, 0], [0.2, 0], [0.09, 0.12], [-0.09, 0.12]]);
   shape(ctx, c('#5b4331'), [[-0.035, 0.08], [0.035, 0.08], [0.035, 1], [-0.035, 1]]);
   shape(ctx, c('#5b4331'), [[-0.24, 0.68], [0.24, 0.68], [0.24, 0.75], [-0.24, 0.75]]);
-};
-
-/** Rot-weißer Leuchtturm */
-const lighthouse: Painter = (ctx, c) => {
-  footShadow(ctx, 0.16);
-  const half = (y: number) => 0.1 - 0.042 * (y / 0.8);
-  for (let n = 0; n < 5; n++) {
-    const a = n * 0.16;
-    const b = a + 0.16;
-    shape(ctx, c(n % 2 ? '#f4f0e6' : '#c9443a'), [[-half(a), a], [half(a), a], [half(b), b], [-half(b), b]]);
-  }
-  shape(ctx, 'rgba(30,40,60,0.25)', [[-half(0), 0], [-0.03, 0], [-0.018, 0.8], [-half(0.8), 0.8]]);
-  shape(ctx, c('#3b4148'), [[-0.09, 0.8], [0.09, 0.8], [0.09, 0.825], [-0.09, 0.825]]);
-  shape(ctx, c('#ffe9a8'), [[-0.045, 0.825], [0.045, 0.825], [0.045, 0.91], [-0.045, 0.91]]);
-  shape(ctx, c('#8f342d'), [[-0.065, 0.91], [0.065, 0.91], [0, 1]]);
-};
-
-/** Hermannsdenkmal: Kuppelbau, darauf die Figur mit erhobenem Schwert */
-const hermann: Painter = (ctx, c) => {
-  footShadow(ctx, 0.22);
-  shape(ctx, c('#b9ad93'), [[-0.2, 0], [0.2, 0], [0.2, 0.06], [-0.2, 0.06]]);
-  shape(ctx, c('#a79b82'), [[-0.15, 0.06], [0.15, 0.06], [0.15, 0.38], [-0.15, 0.38]]);
-  shape(ctx, c('#cbbfa5'), [[0.02, 0.06], [0.15, 0.06], [0.15, 0.38], [0.02, 0.38]]);
-  ctx.fillStyle = c('#6f6656');
-  for (const x of [-0.11, -0.03, 0.06]) ctx.fillRect(x, -0.32, 0.045, 0.22);
-  shape(ctx, c('#b9ad93'), [[-0.17, 0.38], [0.17, 0.38], [0.17, 0.42], [-0.17, 0.42]]);
-  blob(ctx, c('#8fa89a'), [[0, 0.44, 0.12]]);
-  shape(ctx, c('#5f8f80'), [[-0.055, 0.52], [0.055, 0.52], [0.045, 0.78], [-0.045, 0.78]]);
-  blob(ctx, c('#5f8f80'), [[0, 0.82, 0.04]]);
-  shape(ctx, c('#5f8f80'), [[0.02, 0.72], [0.05, 0.76], [0.12, 0.88], [0.09, 0.89]]);
-  shape(ctx, c('#7fae9e'), [[0.095, 0.86], [0.115, 0.86], [0.12, 1], [0.1, 1]]);
-};
-
-/** Burg mit Türmen wie auf dem Hohenzollern */
-const castle: Painter = (ctx, c) => {
-  footShadow(ctx, 0.45);
-  shape(ctx, c('#b3a78f'), [[-0.46, 0], [0.46, 0], [0.42, 0.22], [-0.42, 0.22]]);
-  shape(ctx, c('#d2c6ac'), [[-0.3, 0.22], [0.3, 0.22], [0.3, 0.42], [-0.3, 0.42]]);
-  shape(ctx, c('#68737f'), [[-0.32, 0.42], [0.32, 0.42], [0.22, 0.54], [-0.22, 0.54]]);
-  for (const [x, w, h] of [[-0.36, 0.055, 0.56], [-0.14, 0.05, 0.72], [0.12, 0.06, 0.8], [0.36, 0.055, 0.5]] as const) {
-    shape(ctx, c('#dcd1b8'), [[x - w, 0.1], [x + w, 0.1], [x + w, h], [x - w, h]]);
-    shape(ctx, c('#a99d86'), [[x - w, 0.1], [x - w * 0.2, 0.1], [x - w * 0.2, h], [x - w, h]]);
-    shape(ctx, c('#566270'), [[x - w * 1.3, h], [x + w * 1.3, h], [x, h + 0.2]]);
-  }
-  ctx.fillStyle = c('#5a5348');
-  for (const x of [-0.24, -0.04, 0.2, 0.25]) ctx.fillRect(x, -0.35, 0.025, 0.06);
-};
-
-/** Flache Festung auf dem Tafelberg */
-const fortress: Painter = (ctx, c) => {
-  footShadow(ctx, 0.75);
-  shape(ctx, c('#b99b6c'), [[-0.8, 0], [0.8, 0], [0.78, 0.26], [-0.78, 0.26]]);
-  shape(ctx, c('#d6bd90'), [[-0.1, 0], [0.8, 0], [0.78, 0.26], [-0.1, 0.26]]);
-  for (const [x, w, h] of [[-0.55, 0.16, 0.5], [0.02, 0.2, 0.58], [0.52, 0.14, 0.46]] as const) {
-    shape(ctx, c('#eee2c8'), [[x - w, 0.26], [x + w, 0.26], [x + w, h], [x - w, h]]);
-    shape(ctx, c('#a2523f'), [[x - w * 1.15, h], [x + w * 1.15, h], [x + w * 0.7, h + 0.16], [x - w * 0.7, h + 0.16]]);
-  }
-  shape(ctx, c('#e4d5b5'), [[0.24, 0.26], [0.32, 0.26], [0.32, 0.78], [0.24, 0.78]]);
-  shape(ctx, c('#59656f'), [[0.22, 0.78], [0.34, 0.78], [0.28, 1]]);
 };
 
 const sail = (hull: string, tint: string): Painter => (ctx, c) => {
@@ -293,11 +212,6 @@ const PAINTERS = {
   heather1: heather('#7c5587', '#ab76b2'),
   sheep,
   windmill,
-  radome,
-  lighthouse,
-  hermann,
-  castle,
-  fortress,
   sail0: sail('#34506e', '#e9e4d6'),
   sail1: sail('#a8432f', '#d9573f'),
   reed,

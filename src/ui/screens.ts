@@ -118,7 +118,7 @@ function option(choice: MenuChoice, on: boolean, name: string, text = ''): HTMLB
 }
 
 /** Auswahl für den freien Flug. `picked` behält den Tastaturfokus, wenn sich die Liste neu aufbaut. */
-export function showFree(wish: Wish, best: number, picked: MenuChoice = 'go'): void {
+export function showFree(wish: Wish, best: number, seen: number, picked: MenuChoice = 'go'): void {
   drawGermany(el('germany'), wish.region);
   el('region-list').replaceChildren(...REGION_IDS.map((id) => option(`region:${id}`, id === wish.region, REGIONS[id].name)));
   set('region-text', REGIONS[wish.region].text);
@@ -127,7 +127,7 @@ export function showFree(wish: Wish, best: number, picked: MenuChoice = 'go'): v
     option('weather:any', !wish.weather, 'Zufälliges Wetter'),
     ...kinds.map((w) => option(`weather:${w.kind}`, w.kind === wish.weather, w.name)),
   );
-  set('free-best', best ? `Bestleistung hier: ${best} Punkte` : 'Hier bist du noch nicht geflogen');
+  set('free-best', `${best ? `Bestleistung: ${best} Punkte` : 'Noch nicht geflogen'} · Wahrzeichen: ${seen} von 3`);
   showScreen('free');
   focus(el('free').querySelector<HTMLElement>(`button[data-menu='${picked}']`)!);
 }

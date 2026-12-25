@@ -8,6 +8,8 @@ const BEST_KEY = 'sailplane.best';
 const DAILY_KEY = 'sailplane.daily';
 const BADGES_KEY = 'sailplane.badges';
 const LEVEL_KEY = 'sailplane.level';
+/** Schon überflogene Wahrzeichen */
+const SIGHTS_KEY = 'sailplane.sights';
 const SCHOOL_KEY = 'sailplane.school';
 const WISH_KEY = 'sailplane.free';
 
@@ -93,6 +95,19 @@ export function loadWish(): Wish {
 }
 
 export const saveWish = (wish: Wish) => save(WISH_KEY, wish);
+
+export function loadSights(): Set<string> {
+  const stored = load(SIGHTS_KEY);
+  return new Set(Array.isArray(stored) ? stored.filter((id) => typeof id === 'string') : []);
+}
+
+/** Liefert true, wenn das Wahrzeichen neu entdeckt ist. */
+export function saveSight(id: string): boolean {
+  const seen = loadSights();
+  if (seen.has(id)) return false;
+  save(SIGHTS_KEY, [...seen, id]);
+  return true;
+}
 
 /** Geschaffte Lektionen der Flugschule */
 export function loadLessons(): Set<string> {
