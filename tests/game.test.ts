@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Air } from '../src/air/air';
 import { streetLift, streetOnLeg } from '../src/air/streets';
 import { cloudBase } from '../src/air/day';
+import { REGIONS } from '../src/config/regions';
 import { TUNING } from '../src/config/tuning';
 import { Game } from '../src/core/game';
 import { showerLift, showerOnLeg, weatherFor } from '../src/air/weather';
@@ -49,7 +50,7 @@ describe('Thermik', () => {
     const t = air.thermalsBetween(2000, 4000)[0];
     const core = air.core(t, 20, 700);
     expect(air.liftAt(core.x, 700, 20)).toBeGreaterThan(80);
-    expect(air.liftAt(core.x, cloudBase(12) + 50, 20)).toBeLessThan(0);
+    expect(air.liftAt(core.x, cloudBase(12, REGIONS.rhoen) + 50, 20)).toBeLessThan(0);
   });
 
   it('ist abends vorbei', () => {
@@ -60,22 +61,22 @@ describe('Thermik', () => {
 });
 
 describe('Hangaufwind', () => {
-  const seed = Array.from({ length: 50 }, (_, i) => i).find((i) => ridgeOnLeg(i, 0))!;
-  const ridge = ridgeOnLeg(seed, 0)!;
+  const seed = Array.from({ length: 50 }, (_, i) => i).find((i) => ridgeOnLeg(new World(i), 0))!;
+  const ridge = ridgeOnLeg(new World(seed), 0)!;
   const world = new World(seed);
   const middle = (ridge.from + ridge.to) / 2;
 
   it('trägt dicht am Hang und verschwindet weiter oben', () => {
-    const near = ridgeLift(seed, middle, 100, 1);
+    const near = ridgeLift(new World(seed), middle, 100, 1);
     expect(near).toBeGreaterThan(polarSink(TUNING.flight.bestSpeed));
-    expect(ridgeLift(seed, middle, 450, 1)).toBe(0);
-    expect(ridgeLift(seed, ridge.from - 10, 100, 1)).toBe(0);
+    expect(ridgeLift(new World(seed), middle, 450, 1)).toBe(0);
+    expect(ridgeLift(new World(seed), ridge.from - 10, 100, 1)).toBe(0);
   });
 
   it('lässt die Flugplätze frei', () => {
     for (let s = 0; s < 60; s++)
       for (let leg = 0; leg < 6; leg++) {
-        const r = ridgeOnLeg(s, leg);
+        const r = ridgeOnLeg(new World(s), leg);
         const w = new World(s);
         if (!r) continue;
         expect(r.from).toBeGreaterThan(w.airfield(leg).x + 1700);
@@ -151,15 +152,15 @@ describe('Welt', () => {
 });
 
 describe('Wolkenstraße', () => {
-  const seed = Array.from({ length: 50 }, (_, i) => i).find((i) => streetOnLeg(i, 0))!;
-  const street = streetOnLeg(seed, 0)!;
+  const seed = Array.from({ length: 50 }, (_, i) => i).find((i) => streetOnLeg(new World(i), 0))!;
+  const street = streetOnLeg(new World(seed), 0)!;
 
   const cross = (share: number) => {
     const game = new Game(seed, 'cumulus');
     const g = game.state.glider;
     game.state.phase = 'flying';
     game.state.time = 40;
-    const alt = cloudBase(12.5) * share;
+    const alt = cloudBase(12.5, REGIONS.rhoen) * share;
     Object.assign(g, { x: street.from + 500, speed: 460, alt });
     while (g.x < street.to - 500 && game.state.phase === 'flying') game.step(NO_CONTROLS);
     return g.alt - alt;
@@ -171,12 +172,12 @@ describe('Wolkenstraße', () => {
   });
 
   it('trägt abends nicht mehr', () => {
-    expect(streetLift(seed, (street.from + street.to) / 2, 1200, 1600, 0)).toBe(0);
+    expect(streetLift(new World(seed), (street.from + street.to) / 2, 1200, 1600, 0)).toBe(0);
   });
 
   it('jede Strecke beginnt mit einem Hang und einer Wolkenstraße', () => {
     for (let s = 0; s < 30; s++) {
-      const kinds = [0, 1].map((leg) => (ridgeOnLeg(s, leg) ? 'ridge' : streetOnLeg(s, leg) ? 'street' : 'none')).sort();
+      const kinds = [0, 1].map((leg) => (ridgeOnLeg(new World(s), leg) ? 'ridge' : streetOnLeg(new World(s), leg) ? 'street' : 'none')).sort();
       expect(kinds).toEqual(['ridge', 'street']);
     }
   });
@@ -187,7 +188,7 @@ describe('Hangflug', () => {
     let kept = 0;
     let runs = 0;
     for (let seed = 0; seed < 30; seed++) {
-      const ridge = ridgeOnLeg(seed, 0);
+      const ridge = ridgeOnLeg(new World(seed), 0);
       if (!ridge) continue;
       runs++;
       const game = new Game(seed, 'cumulus');

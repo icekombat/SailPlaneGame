@@ -1,4 +1,5 @@
 import { cloudBase } from '../src/air/day';
+import type { Region } from '../src/config/regions';
 import { CALM, type Rules } from '../src/config/rules';
 import { TUNING } from '../src/config/tuning';
 import { Game } from '../src/core/game';
@@ -40,12 +41,12 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
     if (s.phase === 'launch') {
       c.action = releaseQuality(s.launchAngle) > 0.9;
     } else if (s.phase === 'flying') {
-      const base = cloudBase(s.hour);
+      const base = cloudBase(s.hour, game.world.region);
       const ground = game.world.heightAt(g.x);
       const low = g.alt - ground < 350;
       const falling = g.lift < lastLift;
-      const ridge = ridgeAt(s.seed, g.x + 900);
-      const street = s.weather !== 'blue' && streetAt(s.seed, g.x) && g.alt > base * 0.6;
+      const ridge = ridgeAt(game.world, g.x + 900);
+      const street = s.weather !== 'blue' && streetAt(game.world, g.x) && g.alt > base * 0.6;
       if (!ridge && !street && g.lift > opts.minLift * (low ? 0.6 : 1) && falling && g.alt < base - 300 && s.time > ignoreUntil) {
         c.action = true;
       } else {
@@ -72,7 +73,7 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
         const top = Math.max(...known);
         const low = Math.min(...known);
         if (opts.centres && top - low > 25 && atBest(circle, g.reading, top, low)) c.action = true;
-        if (g.alt > cloudBase(s.hour) - 110 || (avg < 15 && circle.time > (opts.centres ? 5 : 2.2))) {
+        if (g.alt > cloudBase(s.hour, game.world.region) - 110 || (avg < 15 && circle.time > (opts.centres ? 5 : 2.2))) {
           c.exit = true;
           ignoreUntil = s.time + 2.2;
         }
@@ -83,8 +84,8 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
 }
 
 /** Fliegt eine Runde zu Ende. */
-export function flyBot(seed: number, opts: BotOptions, weather?: WeatherKind, dt = 1 / 60, rules: Rules = CALM) {
-  const game = new Game(seed, weather, rules);
+export function flyBot(seed: number, opts: BotOptions, weather?: WeatherKind, dt = 1 / 60, rules: Rules = CALM, region?: Region) {
+  const game = new Game(seed, weather, rules, region);
   const s = game.state;
   const pilot = createPilot(game, opts);
   const stats = { circles: 0, circleTime: 0 };

@@ -55,7 +55,7 @@ export class BadgeWatcher {
   }
 
   private followRidge(x: number, agl: number): void {
-    const here = ridgeAt(this.game.state.seed, x);
+    const here = ridgeAt(this.game.world, x);
     if (here && this.lastX < here.from) this.ridge = here;
     if (!this.ridge) return;
     if (x > this.ridge.to) this.earn('ridge');

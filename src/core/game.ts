@@ -2,6 +2,7 @@ import { Air } from '../air/air';
 import { hourAt } from '../air/day';
 import { weatherFor, type WeatherKind } from '../air/weather';
 import { enterCircle, exitCircle, stepCircle, tapCentre } from '../circling/circling';
+import { REGIONS, type Region } from '../config/regions';
 import { CALM, type Rules } from '../config/rules';
 import { TUNING } from '../config/tuning';
 import { readVario, stepFlight } from '../flight/flight';
@@ -21,8 +22,8 @@ export class Game {
   readonly state: GameState;
   private covered = false;
 
-  constructor(seed: number, weather: WeatherKind = weatherFor(seed), readonly rules: Rules = CALM) {
-    this.world = new World(seed);
+  constructor(seed: number, weather: WeatherKind = weatherFor(seed), readonly rules: Rules = CALM, region: Region = REGIONS.rhoen) {
+    this.world = new World(seed, region);
     this.air = new Air(seed, this.world, weather, rules);
     const x = TUNING.world.startX;
     this.state = {

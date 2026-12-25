@@ -89,7 +89,7 @@ export class Renderer {
     const alt = lerp(this.previous.alt, g.alt, alpha);
     const circle = s.circle;
     const moving = s.phase === 'flying' || s.phase === 'launch' || s.phase === 'rollout';
-    const base = cloudBase(s.hour);
+    const base = cloudBase(s.hour, game.world.region);
     cam.follow(circle ? circle.cx : x, moving ? g.speed * Math.cos(g.pitch) : 0, alt, base, dt);
 
     const p = paletteAt(s.hour);

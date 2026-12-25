@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Air } from '../src/air/air';
 import { cloudBase, hourAt } from '../src/air/day';
 import { coverAt } from '../src/air/veil';
+import { REGIONS } from '../src/config/regions';
 import { CALM, type Rules } from '../src/config/rules';
 import { TUNING } from '../src/config/tuning';
 import { Game } from '../src/core/game';
@@ -62,7 +63,7 @@ describe('Strömungsabriss', () => {
 describe('Seitenwind', () => {
   it('lässt den Bart unten vor der Wolke stehen und oben unter ihr', () => {
     const air = airWith({ drift: true });
-    const base = cloudBase(hourAt(20));
+    const base = cloudBase(hourAt(20), REGIONS.rhoen);
     expect(air.lean(base, 20)).toBeCloseTo(0);
     expect(air.lean(200, 20)).toBeLessThan(-200);
     expect(airWith({}).lean(200, 20)).toBe(0);

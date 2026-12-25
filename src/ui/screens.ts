@@ -12,6 +12,7 @@ const TEXTS = {
   outlanding: 'Heil auf dem Acker. Die Strecke zählt, der Bonus ist weg.',
 } as const;
 const CRASHES: Record<Surface, string> = {
+  heath: 'In der Heide liegen Findlinge, da kann man nicht landen.',
   forest: 'Im Wald kann man nicht landen.',
   village: 'Zwischen Häusern kann man nicht landen.',
   ridge: 'Am Hang kann man nicht landen.',

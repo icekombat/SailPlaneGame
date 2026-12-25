@@ -52,7 +52,7 @@ export class Trail {
 
 /** Kreisende Bussarde verraten, wo es wirklich steigt, auf Wunsch auch flimmernde Luft. */
 export function drawThermalHints(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, air: Air, world: World, seed: number, time: number, hour: number, shimmer: boolean): void {
-  const base = cloudBase(hour);
+  const base = cloudBase(hour, world.region);
   // Ohne Wolken sind Bussarde und Flimmern die einzigen Wegweiser.
   const blue = air.weather === 'blue';
   const power = Math.min(1, thermalPower(hour) * air.sunlight(time) * 1.6);

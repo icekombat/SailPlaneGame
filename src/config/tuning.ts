@@ -58,7 +58,6 @@ export const TUNING = {
   air: {
     cellSize: 2700,
     jitter: 650,
-    emptyChance: 0.12,
     strength: 158,
     radius: 128,
     /** Seitlicher Versatz des Kerns beim Einkreisen, in Kreisradien. Macht Zentrieren wichtig. */
@@ -106,24 +105,17 @@ export const TUNING = {
   },
 
   ridge: {
-    /** Abstand vom vorigen Flugplatz */
-    legOffset: 4200,
-    minLength: 4600,
-    maxLength: 6400,
-    minHeight: 230,
-    maxHeight: 340,
-    ramp: 1700,
     /** Steigen dicht am Hang; genug für zügigen Flug ohne Höhenverlust */
     lift: 74,
     slopeLift: 260,
     fullBand: 150,
     topBand: 390,
+    /** So hoch über dem Boden ist das Lee noch zu spüren */
+    leeTop: 1100,
   },
 
   street: {
     legOffset: 4400,
-    minLength: 5200,
-    maxLength: 7200,
     cloudSpacing: 760,
     /** Genug, um bei zügigem Tempo die Höhe zu halten */
     lift: 58,

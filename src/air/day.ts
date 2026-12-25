@@ -1,3 +1,4 @@
+import type { Region } from '../config/regions';
 import { TUNING } from '../config/tuning';
 import { curve } from '../core/math';
 
@@ -11,4 +12,4 @@ export const hourAt = (time: number) =>
 export const thermalPower = (hour: number) => curve(STRENGTH, hour);
 /** Der Wind weht den ganzen Tag und schläft erst nach Sonnenuntergang ein. */
 export const windPower = (hour: number) => curve([[11, 0.95], [14, 1.05], [19.5, 1], [20.5, 0.7]], hour);
-export const cloudBase = (hour: number) => curve(CLOUD_BASE, hour);
+export const cloudBase = (hour: number, region: Region) => curve(CLOUD_BASE, hour) * region.base;

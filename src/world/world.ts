@@ -1,11 +1,12 @@
+import { REGIONS, type Region } from '../config/regions';
 import { TUNING } from '../config/tuning';
 import { lerp, smoothstep } from '../core/math';
 import { hash, noise } from '../core/random';
-import { ridgeAt, ridgeHeight } from './ridges';
+import { ridgeAt, ridgeHeight, type Land } from './ridges';
 
 const W = TUNING.world;
 
-export type Surface = 'airfield' | 'field' | 'forest' | 'village' | 'ridge';
+export type Surface = 'airfield' | 'field' | 'heath' | 'forest' | 'village' | 'ridge';
 
 export interface Airfield {
   index: number;
@@ -13,8 +14,8 @@ export interface Airfield {
   halfLength: number;
 }
 
-export class World {
-  constructor(private readonly seed: number) {}
+export class World implements Land {
+  constructor(readonly seed: number, readonly region: Region = REGIONS.rhoen) {}
 
   airfield(index: number): Airfield {
     const jitter = index === 0 ? 0 : (hash(this.seed, index, 200) - 0.5) * 2 * W.airfieldJitter;
@@ -34,10 +35,11 @@ export class World {
 
   /** Geländehöhe, an Flugplätzen eingeebnet. */
   heightAt(x: number): number {
-    const hills = noise(this.seed, x / 2400, 210) * 95 + noise(this.seed, x / 700, 211) * 26;
+    const [large, small] = this.region.hills;
+    const hills = noise(this.seed, x / 2400, 210) * large + noise(this.seed, x / 700, 211) * small;
     const field = this.nearestAirfield(x);
     const away = Math.abs(x - field.x) - field.halfLength;
-    return lerp(30, hills, smoothstep(50, 900, away)) + ridgeHeight(this.seed, x);
+    return lerp(30, hills, smoothstep(50, 900, away)) + ridgeHeight(this, x);
   }
 
   segmentIndex(x: number): number {
@@ -48,9 +50,10 @@ export class World {
     const from = i * W.segmentSize;
     const field = this.nearestAirfield(from + W.segmentSize / 2);
     if (Math.abs(from + W.segmentSize / 2 - field.x) < field.halfLength + W.segmentSize * 0.75) return 'field';
-    if (ridgeAt(this.seed, from + W.segmentSize / 2)) return 'ridge';
+    if (ridgeAt(this, from + W.segmentSize / 2)) return 'ridge';
     const r = hash(this.seed, i, 220);
-    return r < 0.52 ? 'field' : r < 0.84 ? 'forest' : 'village';
+    const { field: fields, forest, heath } = this.region.ground;
+    return r < fields ? 'field' : r < fields + forest ? 'forest' : r < fields + forest + heath ? 'heath' : 'village';
   }
 
   surfaceAt(x: number): Surface {

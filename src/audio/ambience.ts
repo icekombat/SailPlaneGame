@@ -35,17 +35,17 @@ export function rainAt(game: Game): number {
   if (!shower) return 0;
   const { halfWidth } = TUNING.shower;
   const inside = 1 - smoothstep(halfWidth * 0.7, halfWidth * 1.05, Math.abs(g.x - shower.x));
-  const base = cloudBase(hour);
+  const base = cloudBase(hour, game.world.region);
   return shower.strength * inside * (1 - smoothstep(base - 60, base + 60, g.alt));
 }
 
 export function surroundings(game: Game): Surroundings {
-  const { seed, weather, hour, phase, result, glider: g } = game.state;
+  const { weather, hour, phase, result, glider: g } = game.state;
   const airborne = phase === 'flying' || phase === 'circling';
   const moving = airborne || phase === 'launch' || phase === 'rollout';
   const speed = moving ? g.speed / TUNING.flight.bestSpeed : 0;
   const height = g.alt - game.world.heightAt(g.x);
-  const ridge = airborne ? clamp(ridgeLift(seed, g.x, height, windPower(hour) * WEATHER[weather].wind) / 120, 0, 1) : 0;
+  const ridge = airborne ? clamp(ridgeLift(game.world, g.x, height, windPower(hour) * WEATHER[weather].wind) / 120, 0, 1) : 0;
   return {
     speed,
     ridge,

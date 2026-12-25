@@ -205,7 +205,7 @@ export function cloudsBetween(air: Air, seed: number, time: number, hour: number
   const spacing = TUNING.world.airfieldSpacing;
   const alpha = smoothstep(0.05, 0.45, thermalPower(hour));
   for (let leg = Math.floor(from / spacing); leg <= Math.floor(to / spacing); leg++) {
-    const street = streetOnLeg(seed, leg);
+    const street = streetOnLeg(air.world, leg);
     if (!street) continue;
     streetClouds(street).forEach((x, i) => {
       if (x < from || x > to) return;
@@ -219,6 +219,6 @@ export function cloudsBetween(air: Air, seed: number, time: number, hour: number
 /** Frische Wolken sind prall mit glatter Basis, zerfallende lösen sich in Fetzen auf. */
 export function drawClouds(ctx: Ctx, cam: Camera, p: Palette, air: Air, seed: number, time: number, hour: number): void {
   beginFrame(seed);
-  const base = cloudBase(hour);
+  const base = cloudBase(hour, air.world.region);
   for (const look of cloudsBetween(air, seed, time, hour, cam.left - 900, cam.right + 900)) drawCloud(ctx, cam, p, seed, base, hour, look);
 }

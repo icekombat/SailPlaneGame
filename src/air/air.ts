@@ -42,7 +42,7 @@ export class Air {
 
   constructor(
     private readonly seed: number,
-    private readonly world: World,
+    readonly world: World,
     readonly weather: WeatherKind = 'cumulus',
     readonly rules: Rules = CALM,
   ) {}
@@ -60,7 +60,7 @@ export class Air {
   /** Versatz eines schräg stehenden Barts in dieser Höhe. Oben trifft er seine Wolke. */
   lean(alt: number, time: number): number {
     if (!this.rules.drift) return 0;
-    const height = clamp(alt / cloudBase(hourAt(time)), 0, 1);
+    const height = clamp(alt / cloudBase(hourAt(time), this.world.region), 0, 1);
     return -TUNING.drift.lean * WEATHER[this.weather].wind * (1 - height);
   }
 
@@ -74,7 +74,7 @@ export class Air {
     const first = i === 1;
     const helper = i === 2 || i === 5;
     // Unter Wolkenstraßen steht nur jeder zweite Bart: genug, um sich von unten hochzuarbeiten.
-    if (i >= 1 && (first || ((helper || r(0) >= T.emptyChance) && (i % 2 === 0 || this.weather === 'blue' || !streetAt(this.seed, x))))) {
+    if (i >= 1 && (first || ((helper || r(0) >= this.world.region.gaps) && (i % 2 === 0 || this.weather === 'blue' || !streetAt(this.world, x))))) {
       const period = T.minPeriod + r(3) * (T.maxPeriod - T.minPeriod);
       thermal = {
         id: i,
@@ -140,8 +140,8 @@ export class Air {
   liftAt(x: number, alt: number, time: number, z?: number): number {
     const hour = hourAt(time);
     const weather = WEATHER[this.weather];
-    const power = thermalPower(hour) * weather.thermals * this.sunlight(time);
-    const base = cloudBase(hour);
+    const power = thermalPower(hour) * weather.thermals * this.world.region.thermals * this.sunlight(time);
+    const base = cloudBase(hour, this.world.region);
     const column = (0.35 + 0.65 * smoothstep(60, 300, alt)) * (1 - smoothstep(base - 90, base, alt));
     const { torn } = this.rules;
     const rough = torn ? TUNING.torn : { radius: 1, strength: 1, ringSink: 1 };
@@ -156,8 +156,8 @@ export class Air {
       lift += t.strength * rough.strength * gust * power * stage.lift * column * Math.exp(-(d * d) / (2 * s * s));
       if (stage.lift > 0) lift -= T.ringSink * rough.ringSink * power * stage.lift * Math.exp(-(((d - 2.7 * s) / s) ** 2));
     }
-    if (this.weather !== 'blue') lift += streetLift(this.seed, x, alt, base, power);
+    if (this.weather !== 'blue') lift += streetLift(this.world, x, alt, base, power);
     if (this.weather === 'showers') lift += showerLift(this.seed, x, alt, base, time);
-    return lift + ridgeLift(this.seed, x, alt - this.world.heightAt(x), windPower(hour) * weather.wind);
+    return lift + ridgeLift(this.world, x, alt - this.world.heightAt(x), windPower(hour) * weather.wind);
   }
 }

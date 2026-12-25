@@ -452,7 +452,7 @@ export function drawRidgeWind(ctx: Ctx, cam: Camera, world: World, p: Palette, s
   const spacing = TUNING.world.airfieldSpacing;
   ctx.lineCap = 'round';
   for (let leg = Math.floor(cam.left / spacing); leg <= Math.floor(cam.right / spacing); leg++) {
-    const ridge = ridgeOnLeg(seed, leg);
+    const ridge = ridgeOnLeg(world, leg);
     if (!ridge) continue;
     const count = Math.round((ridge.to - ridge.from) / 170);
     for (let n = 0; n < count; n++) {
@@ -473,7 +473,7 @@ export function drawRidgeWind(ctx: Ctx, cam: Camera, world: World, p: Palette, s
   }
 }
 
-const GROUND = { forest: '#2f5539', ridge: '#7d9a55', village: '#9cba69' } as const;
+const GROUND = { forest: '#2f5539', ridge: '#7d9a55', village: '#9cba69', heath: '#9a86a0' } as const;
 
 export function drawTerrain(ctx: Ctx, cam: Camera, world: World, p: Palette, seed: number, clock: number): void {
   const deep = cam.height - cam.groundLine;

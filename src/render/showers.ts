@@ -11,7 +11,7 @@ import { css, mix, type Palette } from './palette';
 export function drawShowers(ctx: CanvasRenderingContext2D, cam: Camera, world: World, p: Palette, seed: number, time: number, hour: number): void {
   const spacing = TUNING.world.airfieldSpacing;
   const half = TUNING.shower.halfWidth;
-  const base = cloudBase(hour);
+  const base = cloudBase(hour, world.region);
   for (let leg = Math.floor((cam.left - half * 2) / spacing); leg <= Math.floor((cam.right + half * 2) / spacing); leg++) {
     const shower = showerOnLeg(seed, leg, time);
     if (!shower || shower.strength < 0.02) continue;

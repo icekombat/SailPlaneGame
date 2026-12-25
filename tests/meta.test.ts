@@ -9,6 +9,7 @@ import { BADGES, BadgeWatcher, type BadgeId } from '../src/meta/badges';
 import { dailySeed, dayKey, dayLabel, dayStreak } from '../src/meta/daily';
 import { load, loadBadges, loadBest, loadDaily, loadLevel, save, saveBadge, saveBest, saveDaily, saveLevel } from '../src/meta/storage';
 import { ridgeOnLeg } from '../src/world/ridges';
+import { World } from '../src/world/world';
 import { createPilot } from './bot';
 
 describe('Tagesstrecke', () => {
@@ -126,7 +127,7 @@ describe('Abzeichen', () => {
 
   it('Höhenrücken nur von Anfang bis Ende tief', () => {
     const seed = 5;
-    const ridge = ridgeOnLeg(seed, 0) ?? ridgeOnLeg(seed, 1)!;
+    const ridge = ridgeOnLeg(new World(seed), 0) ?? ridgeOnLeg(new World(seed), 1)!;
     const fly = (from: number, to: number, agl: (x: number) => number) => {
       const { earned, at } = watch('cumulus', seed);
       for (let x = from; x <= to; x += 50) at(x, agl(x));
