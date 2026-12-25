@@ -1,0 +1,121 @@
+import { TUNING } from '../config/tuning';
+import { curve, smoothstep } from '../core/math';
+import { hash } from '../core/random';
+import { cloudBase, hourAt, thermalPower } from './day';
+
+const T = TUNING.air;
+
+export interface Thermal {
+  id: number;
+  x: number;
+  /** Versatz des Kerns in die Tiefe, relativ zur Flugbahn */
+  z: number;
+  strength: number;
+  radius: number;
+  period: number;
+  offset: number;
+}
+
+export interface ThermalStage {
+  /** Anteil der vollen Stärke, unter zerfallenden Wolken negativ */
+  lift: number;
+  /** Größe der Wolke 0..1 */
+  growth: number;
+  /** Wie zerrupft sie aussieht 0..1 */
+  fray: number;
+  alpha: number;
+}
+
+const LIFE = [
+  [0, 0], [0.12, 0.6], [0.28, 1], [0.58, 0.9], [0.7, 0], [0.76, -T.decaySink], [0.9, -T.decaySink], [0.97, 0], [1, 0],
+] as const;
+
+/** Die Luft hängt nur vom Seed und der Zeit ab, gleiche Seeds ergeben also gleiche Tage. */
+export class Air {
+  private cache = new Map<number, Thermal | null>();
+
+  constructor(private readonly seed: number) {}
+
+  private cell(i: number): Thermal | null {
+    const known = this.cache.get(i);
+    if (known !== undefined) return known;
+    const r = (channel: number) => hash(this.seed, i, 100 + channel);
+    let thermal: Thermal | null = null;
+    // Zelle 1 ist immer ein guter, frischer Bart: der erste Einstieg soll gelingen.
+    const first = i === 1;
+    if (i >= 1 && (first || r(0) >= T.emptyChance)) {
+      const period = T.minPeriod + r(3) * (T.maxPeriod - T.minPeriod);
+      thermal = {
+        id: i,
+        x: i * T.cellSize + (first ? 0 : (r(1) - 0.5) * 2 * T.jitter),
+        z: TUNING.circle.radius * (1 + (r(2) < 0.5 ? -1 : 1) * (0.45 + 0.65 * r(6))),
+        strength: T.strength * (first ? 1.1 : 0.6 + 0.8 * r(4)),
+        radius: T.radius * (0.9 + 0.35 * r(5)),
+        period: first ? T.maxPeriod : period,
+        offset: first ? 0.2 : r(7),
+      };
+    }
+    this.cache.set(i, thermal);
+    return thermal;
+  }
+
+  thermalsBetween(x0: number, x1: number): Thermal[] {
+    const out: Thermal[] = [];
+    const from = Math.floor((x0 - T.jitter) / T.cellSize);
+    const to = Math.ceil((x1 + T.jitter) / T.cellSize);
+    for (let i = from; i <= to; i++) {
+      const t = this.cell(i);
+      if (t) out.push(t);
+    }
+    return out;
+  }
+
+  stage(thermal: Thermal, time: number): ThermalStage {
+    const p = (((time / thermal.period + thermal.offset) % 1) + 1) % 1;
+    const power = thermalPower(hourAt(time));
+    return {
+      lift: curve(LIFE, p),
+      growth: smoothstep(0, 0.28, p),
+      fray: smoothstep(0.54, 0.7, p),
+      alpha: smoothstep(0, 0.06, p) * (1 - smoothstep(0.84, 0.97, p)) * smoothstep(0, 0.35, power),
+    };
+  }
+
+  /** Der Kern wandert langsam, deshalb muss man beim Kurbeln nachzentrieren. */
+  core(thermal: Thermal, time: number): { x: number; z: number } {
+    const a = time * 0.3 + thermal.id * 1.7;
+    return {
+      x: thermal.x + Math.sin(a) * T.coreDrift,
+      z: thermal.z + Math.sin(a * 0.8 + 2) * T.coreDrift,
+    };
+  }
+
+  /** Nächster Bart, solange man noch in seiner Reichweite ist. */
+  nearest(x: number, reach = 420): Thermal | null {
+    let best: Thermal | null = null;
+    for (const t of this.thermalsBetween(x - reach, x + reach)) {
+      const d = Math.abs(t.x - x);
+      if (d <= reach && (!best || d < Math.abs(best.x - x))) best = t;
+    }
+    return best;
+  }
+
+  /** Vertikale Luftbewegung. Ohne z gilt der Flug mitten durch den Bart. */
+  liftAt(x: number, alt: number, time: number, z?: number): number {
+    const hour = hourAt(time);
+    const power = thermalPower(hour);
+    const base = cloudBase(hour);
+    const column = (0.35 + 0.65 * smoothstep(60, 300, alt)) * (1 - smoothstep(base - 90, base, alt));
+    let lift = -T.ambientSink * Math.min(1, power * 2);
+    for (const t of this.thermalsBetween(x - 900, x + 900)) {
+      const stage = this.stage(t, time);
+      const core = this.core(t, time);
+      const dz = z === undefined ? 0 : z - core.z;
+      const d = Math.hypot(x - core.x, dz);
+      const s = t.radius;
+      lift += t.strength * power * stage.lift * column * Math.exp(-(d * d) / (2 * s * s));
+      if (stage.lift > 0) lift -= T.ringSink * power * stage.lift * Math.exp(-(((d - 2.7 * s) / s) ** 2));
+    }
+    return lift;
+  }
+}

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#3a86cf" />
+    <title>Endanflug</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%233a86cf'/><path d='M3 18l12-3 2-9 2 9 10 2-10 1-2 6-2-6z' fill='white'/></svg>" />
+  </head>
+  <body>
+    <p id="boot" style="position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; padding: 24px; background: #14263b; color: #fff; font: 18px/1.5 system-ui; text-align: center">
+      Das Spiel lädt … Bleibt es dabei, starte es mit „npm run dev“ oder öffne dist/index.html.
+    </p>
+    <canvas id="view" aria-label="Segelflugspiel"></canvas>
+
+    <div id="hud">
+      <div id="distance"><span id="km">0,0</span> <small>km</small></div>
+      <div id="day">
+        <span id="clock">11:00</span>
+        <div id="daybar"><i id="sun"></i></div>
+      </div>
+      <div id="field" class="card">
+        <div><span id="field-name"></span><b id="field-arrival"></b></div>
+        <strong id="field-bonus"></strong>
+      </div>
+      <div id="panel">
+        <svg id="dial" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="56" />
+          <g id="dial-ticks"></g>
+          <g id="needle"><path d="M60 57.5 L14 60 L60 62.5 Z" /></g>
+          <circle class="hub" cx="60" cy="60" r="4.5" />
+          <text id="climb" x="83" y="64">0</text>
+        </svg>
+        <dl>
+          <div><dt>Höhe</dt><dd><span id="alt">0</span> <small>m</small></dd></div>
+          <div><dt>Fahrt</dt><dd><span id="speed">0</span> <small>km/h</small></dd></div>
+        </dl>
+      </div>
+      <div id="launch" hidden><i id="launch-zone"></i><i id="launch-mark"></i></div>
+      <div id="toast" role="status"></div>
+      <div id="hint"></div>
+    </div>
+
+    <div id="touch">
+      <div class="pad">
+        <button data-hold="up" aria-label="Nase hoch">▲</button>
+        <button data-hold="down" aria-label="Nase runter">▼</button>
+      </div>
+      <div class="pad right">
+        <button class="small" data-hold="brakes">Klappen</button>
+        <button class="small exit" data-press="exit">Weiter</button>
+        <button class="big" data-press="action" id="action-label">Kreisen</button>
+      </div>
+    </div>
+
+    <section id="title" class="screen">
+      <h1>Endanflug</h1>
+      <p>Flieg so weit, wie der Tag dich trägt.</p>
+      <ul class="keys">
+        <li><kbd>↑</kbd><kbd>↓</kbd> langsamer, schneller</li>
+        <li><kbd>Leertaste</kbd> kreisen, zentrieren</li>
+        <li><kbd>→</kbd> weiterfliegen</li>
+        <li><kbd>←</kbd> Bremsklappen</li>
+      </ul>
+      <button data-press="action">Start</button>
+      <p id="title-best" class="quiet"></p>
+    </section>
+
+    <section id="pause" class="screen" hidden>
+      <h2>Pause</h2>
+      <button data-press="action">Weiterfliegen</button>
+      <p class="quiet keys-only">P Pause · M Ton · R Neustart</p>
+    </section>
+
+    <section id="result" class="screen" hidden>
+      <h2 id="result-title"></h2>
+      <p id="result-text"></p>
+      <div id="result-points"></div>
+      <dl>
+        <div><dt>Strecke</dt><dd id="result-km"></dd></div>
+        <div><dt>Bonus</dt><dd id="result-factor"></dd></div>
+        <div><dt>Landung</dt><dd id="result-soft"></dd></div>
+        <div><dt>Gelandet um</dt><dd id="result-time"></dd></div>
+        <div><dt>Größte Höhe</dt><dd id="result-alt"></dd></div>
+      </dl>
+      <button data-press="action">Nochmal</button>
+      <p id="result-best" class="quiet"></p>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

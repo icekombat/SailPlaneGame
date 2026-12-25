@@ -1,0 +1,28 @@
+# Endanflug
+
+Segelflug-Minigame für den Browser: Bärte finden, auskurbeln, weiterfliegen und rechtzeitig landen.
+
+```
+npm install
+npm run dev      # Spiel unter http://localhost:5173
+npm test         # Physik, Spielregeln und Balance mit Testpiloten
+npm run build    # fertiges Spiel als eine Datei: dist/index.html, läuft per Doppelklick
+```
+
+`?seed=123` an der Adresse ergibt immer dieselbe Strecke.
+
+## Steuerung
+
+| Taste | Wirkung |
+|---|---|
+| ↑ / ↓ | langsamer und höher / schneller und tiefer |
+| Leertaste | ausklinken, einkreisen, im Kreis: zentrieren |
+| → | Kreis verlassen |
+| ← | Bremsklappen |
+| P, M, R | Pause, Ton, Neustart |
+
+## Aufbau
+
+Der Spielkern (`core`, `flight`, `air`, `circling`, `world`, `scoring`) rechnet nur und kennt den Browser nicht.
+`render`, `audio` und `ui` lesen den Zustand aus `core/state.ts` und reagieren auf `core/events.ts`, ändern aber nichts daran.
+Alle Werte zum Abstimmen stehen in `src/config/tuning.ts`.

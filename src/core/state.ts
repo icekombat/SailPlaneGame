@@ -1,0 +1,71 @@
+export type Phase = 'ready' | 'launch' | 'flying' | 'circling' | 'rollout' | 'finished';
+
+/** Was der Spieler gerade will. `action` und `exit` gelten nur für einen Schritt. */
+export interface Controls {
+  /** -1 = Nase runter, 1 = Nase hoch */
+  stick: number;
+  brakes: boolean;
+  action: boolean;
+  exit: boolean;
+}
+
+export const NO_CONTROLS: Controls = { stick: 0, brakes: false, action: false, exit: false };
+
+export interface Glider {
+  x: number;
+  alt: number;
+  speed: number;
+  /** Bahnwinkel in Bogenmaß, positiv = steigen */
+  pitch: number;
+  /** 0 = nach rechts, wächst beim Kreisen */
+  heading: number;
+  bank: number;
+  /** Klappenstellung 0..1 */
+  brakes: number;
+  /** Steigen der umgebenden Luft */
+  lift: number;
+  /** Energiekompensiertes Variometer */
+  vario: number;
+}
+
+export interface Circle {
+  /** Kreismittelpunkt, z zeigt in die Tiefe */
+  cx: number;
+  cz: number;
+  targetX: number;
+  targetZ: number;
+  angle: number;
+  cooldown: number;
+  time: number;
+  /** Zuletzt gemessenes Steigen je Kreisrichtung */
+  samples: Array<number | null>;
+}
+
+export type LandingKind = 'airfield' | 'outlanding' | 'crash';
+
+export interface RunResult {
+  kind: LandingKind;
+  soft: boolean;
+  km: number;
+  multiplier: number;
+  bonus: number;
+  points: number;
+  hour: number;
+  airfields: number;
+  maxAlt: number;
+}
+
+export interface GameState {
+  seed: number;
+  phase: Phase;
+  /** Sekunden seit dem Start */
+  time: number;
+  hour: number;
+  phaseTime: number;
+  glider: Glider;
+  launchAngle: number;
+  circle: Circle | null;
+  airfieldsPassed: number;
+  maxAlt: number;
+  result: RunResult | null;
+}

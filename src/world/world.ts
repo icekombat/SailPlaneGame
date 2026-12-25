@@ -1,0 +1,59 @@
+import { TUNING } from '../config/tuning';
+import { lerp, smoothstep } from '../core/math';
+import { hash, noise } from '../core/random';
+
+const W = TUNING.world;
+
+export type Surface = 'airfield' | 'field' | 'forest' | 'village';
+
+export interface Airfield {
+  index: number;
+  x: number;
+  halfLength: number;
+}
+
+export class World {
+  constructor(private readonly seed: number) {}
+
+  airfield(index: number): Airfield {
+    const jitter = index === 0 ? 0 : (hash(this.seed, index, 200) - 0.5) * 2 * W.airfieldJitter;
+    return { index, x: index * W.airfieldSpacing + jitter, halfLength: W.airfieldHalfLength };
+  }
+
+  nearestAirfield(x: number): Airfield {
+    return this.airfield(Math.max(0, Math.round(x / W.airfieldSpacing)));
+  }
+
+  /** Nächster Platz, dessen Bahnende noch vor uns liegt. */
+  nextAirfield(x: number): Airfield {
+    let i = Math.max(0, Math.floor(x / W.airfieldSpacing) - 1);
+    while (this.airfield(i).x + W.airfieldHalfLength < x) i++;
+    return this.airfield(i);
+  }
+
+  /** Geländehöhe, an Flugplätzen eingeebnet. */
+  heightAt(x: number): number {
+    const hills = noise(this.seed, x / 2400, 210) * 95 + noise(this.seed, x / 700, 211) * 26;
+    const field = this.nearestAirfield(x);
+    const away = Math.abs(x - field.x) - field.halfLength;
+    return lerp(30, hills, smoothstep(50, 900, away));
+  }
+
+  segmentIndex(x: number): number {
+    return Math.floor(x / W.segmentSize);
+  }
+
+  segmentSurface(i: number): Exclude<Surface, 'airfield'> {
+    const from = i * W.segmentSize;
+    const field = this.nearestAirfield(from + W.segmentSize / 2);
+    if (Math.abs(from + W.segmentSize / 2 - field.x) < field.halfLength + W.segmentSize * 0.75) return 'field';
+    const r = hash(this.seed, i, 220);
+    return r < 0.52 ? 'field' : r < 0.84 ? 'forest' : 'village';
+  }
+
+  surfaceAt(x: number): Surface {
+    const field = this.nearestAirfield(x);
+    if (Math.abs(x - field.x) <= field.halfLength) return 'airfield';
+    return this.segmentSurface(this.segmentIndex(x));
+  }
+}

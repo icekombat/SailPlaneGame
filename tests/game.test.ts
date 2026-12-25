@@ -1,0 +1,87 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { Air } from '../src/air/air';
+import { cloudBase } from '../src/air/day';
+import { TUNING } from '../src/config/tuning';
+import { Game } from '../src/core/game';
+import { NO_CONTROLS } from '../src/core/state';
+import { judgeLanding } from '../src/scoring/scoring';
+import { World } from '../src/world/world';
+import { flyBot } from './bot';
+
+const bot = { centres: true, minLift: 45, lands: true };
+
+describe('Spielkern', () => {
+  it('derselbe Seed ergibt dieselbe Runde', () => {
+    expect(flyBot(7, bot).result).toEqual(flyBot(7, bot).result);
+    expect(flyBot(7, bot).result).not.toEqual(flyBot(8, bot).result);
+  });
+
+  it('kennt weder Browser noch Grafik, Ton oder Oberfläche', () => {
+    for (const dir of ['core', 'flight', 'air', 'circling', 'world', 'scoring', 'config']) {
+      for (const file of readdirSync(`src/${dir}`)) {
+        const code = readFileSync(`src/${dir}/${file}`, 'utf8');
+        expect(code, file).not.toMatch(/from '\.\.\/(render|audio|ui|input)\//);
+        expect(code, file).not.toMatch(/\b(window|document|performance|localStorage|Math\.random)\b/);
+      }
+    }
+  });
+
+  it('klinkt am Ende von selbst aus und landet ohne Eingaben irgendwann', () => {
+    const game = new Game(3);
+    let released = 0;
+    game.events.on('released', () => released++);
+    game.start();
+    for (let i = 0; i < 120 * 300 && game.state.phase !== 'finished'; i++) game.step(NO_CONTROLS);
+    expect(released).toBe(1);
+    expect(game.state.phase).toBe('finished');
+  });
+});
+
+describe('Thermik', () => {
+  it('trägt nicht über die Wolkenbasis hinaus', () => {
+    const air = new Air(1);
+    const t = air.thermalsBetween(2000, 4000)[0];
+    const core = air.core(t, 20);
+    expect(air.liftAt(core.x, 700, 20)).toBeGreaterThan(80);
+    expect(air.liftAt(core.x, cloudBase(12) + 50, 20)).toBeLessThan(0);
+  });
+
+  it('ist abends vorbei', () => {
+    const air = new Air(1);
+    const late = 9.2 * TUNING.day.secondsPerHour;
+    for (let x = 0; x < 60000; x += 200) expect(air.liftAt(x, 700, late)).toBeLessThanOrEqual(0);
+  });
+});
+
+describe('Wertung', () => {
+  const at = (x: number) => {
+    const game = new Game(5);
+    game.state.glider.x = x;
+    return game.state;
+  };
+  it('belohnt weiter entfernte Plätze und bestraft Bruch', () => {
+    const s = at(20000);
+    const first = judgeLanding(s, 'airfield', 1, 100);
+    const second = judgeLanding(s, 'airfield', 2, 100);
+    const field = judgeLanding(s, 'field', 1, 100);
+    const forest = judgeLanding(s, 'forest', 1, 100);
+    expect(second.points).toBeGreaterThan(first.points);
+    expect(first.points).toBeGreaterThan(field.points);
+    expect(field.points).toBeGreaterThan(forest.points);
+    expect(judgeLanding(s, 'airfield', 1, 400).kind).toBe('crash');
+  });
+});
+
+describe('Welt', () => {
+  it('Plätze sind eben und werden der Reihe nach gefunden', () => {
+    const world = new World(9);
+    for (let i = 1; i < 6; i++) {
+      const f = world.airfield(i);
+      expect(world.nextAirfield(f.x - f.halfLength - 10).index).toBe(i);
+      expect(world.nextAirfield(f.x + f.halfLength + 1).index).toBe(i + 1);
+      expect(world.surfaceAt(f.x)).toBe('airfield');
+      expect(world.heightAt(f.x - 800)).toBeCloseTo(world.heightAt(f.x + 800));
+    }
+  });
+});

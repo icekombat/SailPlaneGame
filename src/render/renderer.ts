@@ -1,0 +1,152 @@
+import { cloudBase } from '../air/day';
+import { TUNING } from '../config/tuning';
+import type { Game } from '../core/game';
+import { approach, clamp, lerp } from '../core/math';
+import { Camera } from './camera';
+import { drawClouds } from './clouds';
+import { drawThermalHints, drawThermalRing, Dust, Trail } from './effects';
+import { drawGlider, ELEVATION_SIN } from './glider';
+import { lit, paletteAt, type Palette } from './palette';
+import { drawRidges, drawSky } from './sky';
+import { drawTerrain } from './terrain';
+
+/** Der gezeichnete Kreis ist größer als der geflogene, sonst sähe man ihn kaum. */
+const RING_X = 78;
+
+export class Renderer {
+  readonly camera = new Camera();
+  private readonly ctx: CanvasRenderingContext2D;
+  private readonly trail = new Trail();
+  private readonly dust = new Dust();
+  private game!: Game;
+  private previous = { x: 0, alt: 0 };
+  /** Abstand des gezeichneten Flugzeugs von seiner echten Position, in Pixeln */
+  private offset = { x: 0, y: 0 };
+  private ring = 0;
+  private flex = 0;
+  private shake = 0;
+  private clock = 0;
+
+  constructor(private readonly canvas: HTMLCanvasElement) {
+    this.ctx = canvas.getContext('2d', { alpha: false })!;
+    this.resize();
+    // Meldet auch, wenn ein anfangs unsichtbares Fenster seine erste Größe bekommt.
+    new ResizeObserver(() => this.resize()).observe(document.documentElement);
+    addEventListener('resize', () => this.resize());
+  }
+
+  private resize(): void {
+    const ratio = Math.min(2, devicePixelRatio || 1);
+    this.canvas.width = Math.round(innerWidth * ratio);
+    this.canvas.height = Math.round(innerHeight * ratio);
+    this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    this.camera.resize(innerWidth, innerHeight);
+  }
+
+  attach(game: Game): void {
+    this.game = game;
+    this.trail.clear();
+    this.offset = { x: 0, y: 0 };
+    this.remember();
+    game.events.on('touchdown', ({ result }) => {
+      const g = game.state.glider;
+      const crash = result.kind === 'crash';
+      const p = paletteAt(game.state.hour);
+      this.shake = crash ? 1 : result.soft ? 0.08 : 0.3;
+      this.dust.burst(this.camera.sx(g.x), this.camera.sy(g.alt), crash ? 40 : 14, lit(crash ? '#8d7a62' : '#d8cfae', p), crash ? 210 : 90);
+    });
+  }
+
+  /** Vor jedem Simulationsschritt aufrufen, damit dazwischen interpoliert werden kann. */
+  remember(): void {
+    this.previous.x = this.game.state.glider.x;
+    this.previous.alt = this.game.state.glider.alt;
+  }
+
+  draw(dt: number, alpha: number): void {
+    const { ctx, camera: cam, game } = this;
+    const s = game.state;
+    const g = s.glider;
+    this.clock += dt;
+    // Ohne sichtbare Fläche gibt es nichts zu zeichnen, und die Kamera würde durch 0 teilen.
+    if (cam.width < 1 || cam.height < 1) return;
+    const x = lerp(this.previous.x, g.x, alpha);
+    const alt = lerp(this.previous.alt, g.alt, alpha);
+    const circle = s.circle;
+    const moving = s.phase === 'flying' || s.phase === 'launch' || s.phase === 'rollout';
+    const base = cloudBase(s.hour);
+    cam.follow(circle ? circle.cx : x, moving ? g.speed * Math.cos(g.pitch) : 0, alt, base, dt);
+
+    const p = paletteAt(s.hour);
+    this.shake *= Math.exp(-5 * dt);
+    ctx.save();
+    ctx.translate(Math.sin(this.clock * 71) * this.shake * 14, Math.cos(this.clock * 83) * this.shake * 14);
+    drawSky(ctx, cam, p, s.hour);
+    drawRidges(ctx, cam, p, s.seed, s.hour);
+    drawClouds(ctx, cam, p, game.air, s.seed, s.time, s.hour);
+    drawThermalHints(ctx, cam, p, game.air, game.world, s.seed, s.time, s.hour);
+    drawTerrain(ctx, cam, game.world, p, s.seed, this.clock);
+    if (s.phase === 'launch') this.drawCable(p, x, alt);
+    this.drawPlane(p, x, alt, dt);
+    this.dust.draw(ctx, dt, cam.ui);
+    ctx.restore();
+  }
+
+  private drawPlane(p: Palette, x: number, alt: number, dt: number): void {
+    const { ctx, camera: cam, game } = this;
+    const s = game.state;
+    const g = s.glider;
+    const circle = s.circle;
+    this.ring += ((circle ? 1 : 0) - this.ring) * approach(7, dt);
+
+    if (circle) {
+      const R = TUNING.circle.radius;
+      const grow = clamp(circle.time / 0.45, 0, 1);
+      const rx = lerp(R * cam.scale, RING_X * cam.ui, grow * grow * (3 - 2 * grow));
+      const ry = rx * ELEVATION_SIN;
+      const cx = cam.sx(circle.cx);
+      const cy = cam.sy(alt) - (circle.cz - R) * cam.scale * ELEVATION_SIN - R * cam.scale * ELEVATION_SIN;
+      const px = cx + Math.sin(circle.angle) * rx;
+      const py = cy + Math.cos(circle.angle) * ry;
+      // Beim Eindrehen weich aus der Geradeausposition in den Kreis übergehen.
+      this.offset.x = px - cam.sx(x);
+      this.offset.y = py - cam.sy(alt) - (1 - grow) * (cy + ry - cam.sy(alt));
+      drawThermalRing(ctx, cx, cy, rx, ry, circle.samples, circle.angle, cam.ui, this.ring);
+    } else {
+      const fade = 1 - approach(4, dt);
+      this.offset.x *= fade;
+      this.offset.y *= fade;
+    }
+
+    const px = cam.sx(x) + this.offset.x;
+    const size = 9.5 * cam.ui * clamp(0.75 + cam.scale * 0.65, 0.85, 1.15);
+    const grounded = s.phase === 'ready' || s.phase === 'rollout' || s.phase === 'finished';
+    const py = cam.sy(alt) + this.offset.y - (grounded || s.phase === 'launch' ? size * 0.45 : 0);
+
+    if (s.phase === 'flying' || s.phase === 'circling') this.trail.add(cam.toWorldX(px), cam.toAlt(py), g.vario, this.clock);
+    this.trail.draw(ctx, cam, this.clock);
+
+    // Der Schatten am Boden macht die Höhe greifbar.
+    const agl = Math.max(0, alt - game.world.heightAt(x));
+    ctx.fillStyle = `rgba(20,30,40,${0.3 * (1 - clamp(agl / 700, 0, 1))})`;
+    ctx.beginPath();
+    ctx.ellipse(px, cam.sy(game.world.heightAt(x)) + 4 * cam.ui, size * 4, size * 0.55, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    this.flex += (clamp(g.lift / 140, -0.4, 1.1) - this.flex) * approach(6, dt);
+    // Das Flugzeug muss auch in der Dämmerung gut zu sehen sein.
+    const bright = { ...p, tintAmount: p.tintAmount * 0.5 };
+    drawGlider(ctx, px, py, size, { heading: g.heading, pitch: g.pitch, bank: g.bank, brakes: g.brakes, flex: grounded ? -0.3 : this.flex }, bright);
+  }
+
+  private drawCable(p: Palette, x: number, alt: number): void {
+    const { ctx, camera: cam } = this;
+    const winch = TUNING.world.startX + TUNING.launch.length * 1.35;
+    ctx.strokeStyle = lit('#46505a', p, 0.7);
+    ctx.lineWidth = 1.1 * cam.ui;
+    ctx.beginPath();
+    ctx.moveTo(cam.sx(x), cam.sy(alt));
+    ctx.lineTo(cam.sx(winch), cam.sy(this.game.world.heightAt(winch)));
+    ctx.stroke();
+  }
+}

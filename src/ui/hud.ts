@@ -1,0 +1,125 @@
+import { TUNING } from '../config/tuning';
+import type { TapQuality } from '../core/events';
+import type { Game } from '../core/game';
+import { clamp } from '../core/math';
+import { arrivalHeight } from '../flight/flight';
+import { releaseQuality } from '../flight/launch';
+import { airfieldMultiplier, distanceKm } from '../scoring/scoring';
+import { clockText, km, signed } from './format';
+
+const D = TUNING.display;
+const TAP_TEXT: Record<TapQuality, [string, string]> = {
+  perfect: ['Perfekt!', 'good'],
+  good: ['Gut', 'good'],
+  bad: ['Falsche Seite', 'bad'],
+  centred: ['Zentriert', 'good'],
+  nolift: ['Hier steigt nichts', 'bad'],
+};
+
+/** Zeigt den Spielzustand an, verändert ihn aber nie. */
+export class Hud {
+  private readonly el = (id: string) => document.getElementById(id)!;
+  private needle = 0;
+  private toastTimer = 0;
+  private readonly touch = matchMedia('(pointer: coarse)').matches;
+
+  constructor() {
+    const ticks: string[] = [];
+    for (let v = -5; v <= 5; v++) {
+      const a = ((180 + v * 27) * Math.PI) / 180;
+      const [c, s] = [Math.cos(a), Math.sin(a)];
+      ticks.push(`<line x1="${60 + c * 50}" y1="${60 + s * 50}" x2="${60 + c * (v % 5 ? 45 : 41)}" y2="${60 + s * (v % 5 ? 45 : 41)}"/>`);
+      if (v % 5 === 0) ticks.push(`<text x="${60 + c * 33}" y="${60 + s * 33 + 3.5}">${Math.abs(v)}</text>`);
+    }
+    this.el('dial-ticks').innerHTML = ticks.join('');
+  }
+
+  attach(game: Game): void {
+    this.toastTimer = 0;
+    game.events.on('released', ({ quality }) =>
+      this.toast(quality > 0.85 ? 'Perfekt ausgeklinkt!' : quality > 0.4 ? 'Ausgeklinkt' : 'Zu früh oder zu spät', quality > 0.4 ? 'good' : 'bad'));
+    game.events.on('tap', ({ quality }) => this.toast(...TAP_TEXT[quality]));
+    game.events.on('airfieldPassed', ({ count }) =>
+      this.toast(`Platz ${count} überflogen, nächster Bonus ×${airfieldMultiplier(count + 1).toLocaleString('de-DE')}`, 'good', 2.4));
+  }
+
+  toast(text: string, tone: string, seconds = 1.1): void {
+    const el = this.el('toast');
+    el.textContent = text;
+    el.className = `${tone} show`;
+    this.toastTimer = seconds;
+  }
+
+  update(game: Game, dt: number): void {
+    const s = game.state;
+    const g = s.glider;
+    if (this.toastTimer > 0 && (this.toastTimer -= dt) <= 0) this.el('toast').classList.remove('show');
+
+    this.el('km').textContent = km(distanceKm(g.x));
+    this.el('clock').textContent = clockText(s.hour);
+    const { startHour } = TUNING.day;
+    this.el('sun').style.left = `${clamp((s.hour - startHour) / (20 - startHour), 0, 1) * 100}%`;
+
+    const agl = Math.max(0, g.alt - game.world.heightAt(g.x));
+    this.el('alt').textContent = `${Math.round(agl / 10) * 10}`;
+    this.el('alt').classList.toggle('warn', agl < 220 && s.phase === 'flying');
+    this.el('speed').textContent = `${Math.round(g.speed * D.speedToKmh)}`;
+
+    const climb = g.vario * D.climbToMs;
+    this.needle += (clamp(climb, -5.4, 5.4) - this.needle) * Math.min(1, dt * 12);
+    this.el('needle').setAttribute('transform', `rotate(${this.needle * 27} 60 60)`);
+    this.el('climb').textContent = signed(climb, 1);
+    this.el('climb').style.color = climb > 0.1 ? '#ffb27a' : '#a9cdf5';
+
+    this.updateAirfield(game);
+
+    const launching = s.phase === 'launch';
+    this.el('launch').hidden = !launching;
+    if (launching) {
+      this.el('launch-mark').style.left = `${(s.launchAngle / TUNING.launch.autoRelease) * 100}%`;
+      this.el('launch').classList.toggle('now', releaseQuality(s.launchAngle) > 0.75);
+    }
+    document.body.dataset.phase = s.phase;
+    this.el('action-label').textContent = launching ? 'Ausklinken' : s.phase === 'circling' ? 'Zentrieren' : 'Kreisen';
+    this.el('hint').textContent = this.hint(game, agl);
+  }
+
+  private updateAirfield(game: Game): void {
+    const { world, state: s } = game;
+    const g = s.glider;
+    let field = world.nextAirfield(g.x);
+    if (field.index === 0) field = world.airfield(1);
+    const start = field.x - field.halfLength;
+    const over = g.x >= start;
+    // Mit vollen Klappen kommt man etwa 3 Meter weit pro Meter Höhe.
+    const tooHigh = over && g.alt - world.heightAt(field.x) > (field.x + field.halfLength - g.x) / 2.8;
+    const arrival = arrivalHeight(g, Math.max(0, start - g.x), world.heightAt(field.x));
+    this.el('field-name').textContent = over ? `Platz ${field.index}: über der Bahn` : `Platz ${field.index} in ${km(Math.max(0, start - g.x) / 1000)} km`;
+    this.el('field-arrival').textContent = tooHigh ? 'Zu hoch zum Landen' : over ? 'Jetzt landen?' : arrival >= 0 ? `Reicht, ${signed(Math.round(arrival / 10) * 10)} m` : `Zu tief, ${signed(Math.round(arrival / 10) * 10)} m`;
+    this.el('field').className = `card ${tooHigh ? 'tight' : over || arrival > 120 ? 'ok' : arrival > -50 ? 'tight' : 'short'}`;
+    this.el('field-bonus').textContent = `×${airfieldMultiplier(field.index).toLocaleString('de-DE')}`;
+  }
+
+  private hint(game: Game, agl: number): string {
+    const s = game.state;
+    const g = s.glider;
+    const act = this.touch ? '„Kreisen“' : 'Leertaste';
+    if (s.phase === 'launch') return this.touch ? '„Ausklinken“ im grünen Bereich' : 'Leertaste im grünen Bereich: ausklinken';
+    if (s.phase === 'circling') {
+      const c = s.circle!;
+      if (c.time < 2.1) return 'Hör auf das Vario: Wo steigt es am stärksten?';
+      const base = g.lift < 20 && c.time > 4;
+      if (base) return this.touch ? 'Kaum noch Steigen. „Weiter“ fliegen' : 'Kaum noch Steigen. → weiterfliegen';
+      return this.touch ? '„Zentrieren“ beim höchsten Ton, „Weiter“ zum Weiterfliegen' : 'Leertaste beim höchsten Ton: zentrieren   ·   → weiterfliegen';
+    }
+    if (s.phase !== 'flying') return '';
+    const field = game.world.nearestAirfield(g.x);
+    const before = field.x - field.halfLength - g.x;
+    if (field.index > 0 && before < 1400 && g.x < field.x + field.halfLength && agl < 700)
+      return this.touch ? 'Landen? „Klappen“ halten, kurz vor dem Boden ▲' : 'Landen? ← Bremsklappen halten, kurz vor dem Boden ↑';
+    if (g.lift > 35) return `Steigen! ${act}: einkreisen`;
+    if (agl < 220) return 'Tief! Such dir einen Acker, meide Wald und Häuser';
+    if (s.time < 22) return this.touch ? 'Flieg unter die prallen Wolken. ▼ schneller, ▲ langsamer' : 'Flieg unter die prallen Wolken. ↓ schneller, ↑ langsamer';
+    return '';
+  }
+}

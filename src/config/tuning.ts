@@ -1,0 +1,100 @@
+/**
+ * Alle Werte zum Abstimmen des Spielgefühls.
+ *
+ * Einheiten: Strecken in Metern, Zeiten in echten Sekunden. Die Zeit im Spiel
+ * läuft gerafft, darum sind Geschwindigkeiten viel höher als in Wirklichkeit.
+ * Für die Anzeige rechnet `display` sie in glaubwürdige Werte um.
+ */
+export const TUNING = {
+  step: 1 / 120,
+
+  day: {
+    startHour: 11,
+    endHour: 20.5,
+    /** Echte Sekunden pro Spielstunde. */
+    secondsPerHour: 26,
+  },
+
+  flight: {
+    gravity: 1000,
+    /** Geschwindigkeit des besten Gleitens. */
+    bestSpeed: 460,
+    bestGlide: 18,
+    /** Sollfahrt als Vielfaches von bestSpeed. */
+    pullRatio: 0.68,
+    pushRatio: 1.95,
+    maxPitch: 0.6,
+    pitchResponse: 5,
+    stickGain: 0.9,
+    trimGain: 0.4,
+    brakeDrag: 0.28,
+  },
+
+  launch: {
+    height: 520,
+    length: 760,
+    /** Bogenmaß pro Sekunde auf der Startkurve. */
+    rate: 0.52,
+    /** Hier reißt das Seil von selbst ab. */
+    autoRelease: 2.0,
+    releaseWindow: 0.6,
+    speedBonus: 230,
+  },
+
+  circle: {
+    radius: 110,
+    period: 2.1,
+    speed: 330,
+    sink: 30,
+    brakeSink: 150,
+    tapCooldown: 0.9,
+    centredDistance: 42,
+    shiftPerfect: 115,
+    shiftGood: 70,
+    shiftBad: 45,
+    exitSpeed: 400,
+  },
+
+  air: {
+    cellSize: 2700,
+    jitter: 650,
+    emptyChance: 0.12,
+    strength: 135,
+    radius: 150,
+    ringSink: 16,
+    ambientSink: 7,
+    /** Sinken unter zerfallenden Wolken, als Anteil der Bartstärke. */
+    decaySink: 0.25,
+    minPeriod: 60,
+    maxPeriod: 95,
+    coreDrift: 55,
+  },
+
+  world: {
+    startX: -600,
+    airfieldSpacing: 16000,
+    airfieldJitter: 1500,
+    airfieldHalfLength: 850,
+    segmentSize: 1300,
+  },
+
+  landing: {
+    crashSink: 200,
+    softSink: 75,
+    rolloutTime: 1.6,
+    crashTime: 1.3,
+  },
+
+  scoring: {
+    pointsPerKm: 10,
+    airfieldBonusStep: 0.5,
+    outlandingFactor: 1,
+    crashFactor: 0.5,
+    softLandingPoints: 50,
+  },
+
+  display: {
+    speedToKmh: 1 / 4.8,
+    climbToMs: 1 / 20,
+  },
+} as const;

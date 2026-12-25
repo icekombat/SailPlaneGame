@@ -1,0 +1,87 @@
+import type { Air } from '../air/air';
+import { TUNING } from '../config/tuning';
+import { approach } from '../core/math';
+import type { TapQuality } from '../core/events';
+import type { Circle, Controls, GameState } from '../core/state';
+
+const C = TUNING.circle;
+export const SAMPLE_COUNT = 28;
+
+export function enterCircle(s: GameState): void {
+  const g = s.glider;
+  g.heading = 0;
+  s.circle = {
+    cx: g.x,
+    cz: C.radius,
+    targetX: g.x,
+    targetZ: C.radius,
+    angle: 0,
+    cooldown: 0.25,
+    time: 0,
+    samples: new Array(SAMPLE_COUNT).fill(null),
+  };
+}
+
+const planeZ = (c: Circle) => c.cz - C.radius * Math.cos(c.angle);
+
+export function stepCircle(s: GameState, air: Air, controls: Controls, dt: number): void {
+  const g = s.glider;
+  const c = s.circle!;
+  c.time += dt;
+  c.cooldown = Math.max(0, c.cooldown - dt);
+  c.angle = (c.angle + (2 * Math.PI * dt) / C.period) % (2 * Math.PI);
+  c.cx += (c.targetX - c.cx) * approach(5, dt);
+  c.cz += (c.targetZ - c.cz) * approach(5, dt);
+
+  g.brakes += (Number(controls.brakes) - g.brakes) * approach(8, dt);
+  g.x = c.cx + C.radius * Math.sin(c.angle);
+  g.heading = c.angle;
+  g.bank += (0.7 - g.bank) * approach(6, dt);
+  g.pitch += (0 - g.pitch) * approach(6, dt);
+
+  // Überschüssige Fahrt wird beim Eindrehen zu Höhe.
+  const before = g.speed;
+  g.speed += (C.speed - g.speed) * approach(3, dt);
+  g.alt += (before ** 2 - g.speed ** 2) / (2 * TUNING.flight.gravity);
+
+  g.lift = air.liftAt(g.x, g.alt, s.time, planeZ(c));
+  g.vario = g.lift - C.sink - C.brakeSink * g.brakes;
+  g.alt += g.vario * dt;
+
+  c.samples[Math.floor((c.angle / (2 * Math.PI)) * SAMPLE_COUNT) % SAMPLE_COUNT] = g.vario;
+}
+
+/** Verlegt den Kreis dorthin, wo das Flugzeug gerade ist. Lohnt sich beim stärksten Steigen. */
+export function tapCentre(s: GameState, air: Air): TapQuality | null {
+  const c = s.circle!;
+  if (c.cooldown > 0) return null;
+  c.cooldown = C.tapCooldown;
+
+  const thermal = air.nearest(c.cx);
+  if (!thermal || air.stage(thermal, s.time).lift <= 0.05) return 'nolift';
+
+  const core = air.core(thermal, s.time);
+  const dx = core.x - c.targetX;
+  const dz = core.z - c.targetZ;
+  const distance = Math.hypot(dx, dz);
+  if (distance < C.centredDistance) return 'centred';
+
+  const dirX = Math.sin(c.angle);
+  const dirZ = -Math.cos(c.angle);
+  const aim = (dirX * dx + dirZ * dz) / distance;
+  const quality: TapQuality = aim > 0.8 ? 'perfect' : aim > 0.3 ? 'good' : 'bad';
+  const reach = { perfect: C.shiftPerfect, good: C.shiftGood, bad: C.shiftBad }[quality];
+  const shift = Math.min(reach, distance);
+  c.targetX += dirX * shift;
+  c.targetZ += dirZ * shift;
+  return quality;
+}
+
+export function exitCircle(s: GameState): void {
+  const g = s.glider;
+  // Zum Losfliegen wird etwas Höhe in Fahrt getauscht.
+  g.alt -= Math.max(0, C.exitSpeed ** 2 - g.speed ** 2) / (2 * TUNING.flight.gravity);
+  g.speed = Math.max(g.speed, C.exitSpeed);
+  if (g.heading > Math.PI) g.heading -= 2 * Math.PI;
+  s.circle = null;
+}

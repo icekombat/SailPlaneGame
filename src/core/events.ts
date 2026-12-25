@@ -1,0 +1,28 @@
+import type { RunResult } from './state';
+
+export type TapQuality = 'perfect' | 'good' | 'bad' | 'centred' | 'nolift';
+
+export interface GameEvents {
+  launchStart: {};
+  released: { quality: number };
+  circleStart: {};
+  circleEnd: {};
+  tap: { quality: TapQuality };
+  airfieldPassed: { count: number };
+  touchdown: { result: RunResult };
+  finished: { result: RunResult };
+}
+
+export class EventBus {
+  private handlers = new Map<string, Array<(payload: any) => void>>();
+
+  on<K extends keyof GameEvents>(type: K, handler: (payload: GameEvents[K]) => void): void {
+    const list = this.handlers.get(type) ?? [];
+    list.push(handler);
+    this.handlers.set(type, list);
+  }
+
+  emit<K extends keyof GameEvents>(type: K, payload: GameEvents[K]): void {
+    this.handlers.get(type)?.forEach((h) => h(payload));
+  }
+}

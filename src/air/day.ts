@@ -1,0 +1,12 @@
+import { TUNING } from '../config/tuning';
+import { curve } from '../core/math';
+
+const STRENGTH = [[11, 0.8], [13, 1.1], [15.5, 1.15], [17.5, 0.8], [18.7, 0.45], [19.6, 0.1], [20, 0]] as const;
+const CLOUD_BASE = [[11, 1150], [13, 1450], [15.5, 1750], [18, 1700], [20, 1600]] as const;
+
+export const hourAt = (time: number) =>
+  Math.min(TUNING.day.endHour, TUNING.day.startHour + time / TUNING.day.secondsPerHour);
+
+/** Wie stark die Sonne die Thermik zu dieser Stunde antreibt. */
+export const thermalPower = (hour: number) => curve(STRENGTH, hour);
+export const cloudBase = (hour: number) => curve(CLOUD_BASE, hour);
