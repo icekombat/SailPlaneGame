@@ -76,6 +76,26 @@ kbd { display: inline-block; min-width: 28px; margin-right: 5px; padding: 3px 8p
 .screen .levels button { white-space: nowrap; padding: 8px 18px; border-radius: 9px; background: none; color: #fff; font-size: 16px; font-weight: 600; }
 .screen .levels button:hover { background: rgb(255 255 255 / 12%); }
 .screen .levels button[aria-pressed='true'] { background: #fff; color: var(--ink); }
+.level-row { display: flex; align-items: center; gap: 10px; }
+.screen button.info { flex: none; width: 34px; height: 34px; padding: 0; border-radius: 50%; background: var(--glass); color: #fff; box-shadow: inset 0 0 0 2px rgb(255 255 255 / 70%); font: italic 700 19px/1 Georgia, serif; }
+.screen button.info:hover { background: rgb(42 68 98 / 80%); }
+/* Nur die Tabelle rollt, „Zurück“ bleibt immer sichtbar. */
+#levels { grid-template-rows: auto minmax(0, auto) auto; overflow: hidden; background: rgb(14 32 54 / 80%); }
+.table { width: min(760px, 100%); overflow-y: auto; color-scheme: dark; scrollbar-width: thin; touch-action: pan-y; border-radius: 12px; background: #1b3049; }
+#level-table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.25; }
+#level-table th { font-weight: 600; }
+#level-table td, #level-table th { padding: 6px 8px; }
+#level-table th:first-child { padding-left: 16px; text-align: left; }
+#level-table td, #level-table th:not(:first-child) { width: 17%; }
+#level-table tr:first-child th { position: sticky; top: 0; z-index: 1; padding-block: 9px; background: #28425f; }
+#level-table tr:first-child th.current { background: #fff; color: var(--ink); }
+#level-table tr + tr + tr { border-top: 1px solid rgb(255 255 255 / 12%); }
+#level-table td.current { background: rgb(255 255 255 / 9%); }
+#level-table b, #level-table span { display: block; }
+#level-table span { font-size: 13px; font-weight: 400; opacity: 0.85; }
+#level-table i { font-style: normal; font-weight: 800; }
+#level-table .yes { color: #ffd36b; }
+#level-table .no { opacity: 0.6; }
 #level-text { min-height: auto; margin-top: -6px; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .actions .second { padding-inline: 24px; }
@@ -132,6 +152,12 @@ kbd { display: inline-block; min-width: 28px; margin-right: 5px; padding: 3px 8p
   #panel { top: 152px; }
   #toast { top: 262px; }
   .choices, #badge-list { grid-template-columns: 1fr; }
+  .level-row { gap: 6px; }
+  .screen .levels button { padding-inline: 11px; font-size: 15px; }
+  #level-table { font-size: 14px; }
+  #level-table td, #level-table th { padding-inline: 4px; }
+  #level-table th:first-child { padding-left: 10px; }
+  #level-table tr:first-child th:not(:first-child) { font-size: 11px; }
   .actions button:first-child { width: 100%; }
   #hint { bottom: 210px; max-width: 88vw; width: max-content; }
   #launch { bottom: 262px; }

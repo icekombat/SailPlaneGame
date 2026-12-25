@@ -66,10 +66,13 @@
         <button data-menu="daily"><b>Tagesstrecke</b><span id="daily-info"></span><span id="daily-best"></span></button>
         <button data-menu="free" class="second"><b>Freier Flug</b><span id="free-info"></span></button>
       </div>
+      <div class="level-row">
       <div class="levels" role="group" aria-label="Schwierigkeit">
         <button data-menu="easy">Flugschüler</button>
         <button data-menu="pilot">Pilot</button>
         <button data-menu="pro">Nach Gehör</button>
+      </div>
+      <button data-menu="info" class="info" aria-label="Was bedeuten die Stufen?" title="Was bedeuten die Stufen?">i</button>
       </div>
       <p id="level-text" class="quiet"></p>
       <button data-menu="badges" class="second small">Abzeichen <span id="badge-count"></span></button>
@@ -82,6 +85,12 @@
         <p id="badges-count" class="quiet"></p>
       </div>
       <ul id="badge-list" class="badges"></ul>
+      <button data-menu="back">Zurück</button>
+    </section>
+
+    <section id="levels" class="screen" hidden>
+      <h2>Schwierigkeit</h2>
+      <div class="table"><table id="level-table"></table></div>
       <button data-menu="back">Zurück</button>
     </section>
 

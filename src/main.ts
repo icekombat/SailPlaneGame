@@ -12,7 +12,7 @@ import { GhostRecorder, loadGhost, saveGhost, type GhostTrack } from './meta/gho
 import { loadBadges, loadBest, loadDaily, loadLevel, saveBadge, saveBest, saveDaily, saveLevel } from './meta/storage';
 import { Renderer } from './render/renderer';
 import { Hud } from './ui/hud';
-import { fillTitle, focusTitle, onMenu, showBadges, showPause, showResult, showScreen, type MenuChoice } from './ui/screens';
+import { fillTitle, focusTitle, onMenu, showBadges, showLevelInfo, showPause, showResult, showScreen, type MenuChoice } from './ui/screens';
 
 const input = new Input(document.body);
 const renderer = new Renderer(document.getElementById('view') as HTMLCanvasElement);
@@ -52,7 +52,8 @@ let recorder: GhostRecorder | null = null;
 let ghost: GhostTrack | null = null;
 let badges: BadgeWatcher | null = null;
 let newBadges: BadgeId[] = [];
-let badgesOpen = false;
+/** Vom Titel aus geöffnete Seite */
+let page: 'badges' | 'info' | null = null;
 let paused = false;
 let rest = 0;
 
@@ -73,7 +74,7 @@ function prepare(next: Route): void {
 
 function start(next: Route): void {
   showScreen(null);
-  badgesOpen = false;
+  page = null;
   setPaused(false);
   prepare(next);
   newBadges = [];
@@ -128,7 +129,7 @@ function showTitle(today: Date, daily: Route): void {
     badges: BADGES.filter((b) => loadBadges().has(b.id)).length,
     level,
   });
-  badgesOpen = false;
+  page = null;
   showScreen('title');
 }
 
@@ -143,10 +144,11 @@ function chooseLevel(next: Level): void {
   focusTitle(primary);
 }
 
-function closeBadges(): void {
-  badgesOpen = false;
+function closePage(): void {
+  const from = page;
+  page = null;
   showScreen('title');
-  focusTitle(primary);
+  focusTitle(from ?? primary);
 }
 
 function choose(choice: MenuChoice): void {
@@ -159,9 +161,12 @@ function choose(choice: MenuChoice): void {
       openTitle();
       return focusTitle(primary);
     case 'badges':
-      badgesOpen = true;
+      page = 'badges';
       return showBadges(loadBadges());
-    case 'back': return closeBadges();
+    case 'info':
+      page = 'info';
+      return showLevelInfo(level);
+    case 'back': return closePage();
     case 'easy':
     case 'pilot':
     case 'pro': return chooseLevel(choice);
@@ -178,10 +183,10 @@ function handleMenuKeys(): void {
   if (input.take('mute')) hud.toast(sound.toggleMute() ? 'Ton aus' : 'Ton an', 'good');
   const { phase } = game.state;
   if (input.take('restart') && phase !== 'ready') return start(route);
-  if (input.take('pause')) badgesOpen ? closeBadges() : setPaused(!paused);
+  if (input.take('pause')) page ? closePage() : setPaused(!paused);
   if ((paused || phase === 'ready' || phase === 'finished') && input.take('action')) {
     if (paused) setPaused(false);
-    else if (badgesOpen) closeBadges();
+    else if (page) closePage();
     else choose(phase === 'finished' ? 'again' : primary);
   }
 }

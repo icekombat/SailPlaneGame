@@ -4,6 +4,7 @@ import type { RunResult } from '../core/state';
 import { BADGES, type Badge } from '../meta/badges';
 import type { Surface } from '../world/world';
 import { clockText, km } from './format';
+import { fillLevelInfo } from './level-info';
 
 const TITLES = { airfield: 'Am Platz gelandet', outlanding: 'Außenlandung', crash: 'Bruchlandung' } as const;
 const TEXTS = {
@@ -18,7 +19,7 @@ const CRASHES: Record<Surface, string> = {
   airfield: 'Zu hart aufgesetzt: Kurz vor dem Boden abfangen.',
 };
 
-export type MenuChoice = 'daily' | 'free' | 'badges' | 'back' | 'again' | 'new' | 'title' | Level;
+export type MenuChoice = 'daily' | 'free' | 'badges' | 'info' | 'back' | 'again' | 'new' | 'title' | Level;
 
 export interface TitleInfo {
   /** Welche Wahl die Leertaste startet */
@@ -65,7 +66,7 @@ export function onMenu(handler: (choice: MenuChoice) => void): void {
   });
 }
 
-const SCREENS = ['title', 'badges', 'result'] as const;
+const SCREENS = ['title', 'badges', 'levels', 'result'] as const;
 
 /** Zeigt genau einen der Bildschirme, bei null nur das Spiel. */
 export function showScreen(name: (typeof SCREENS)[number] | null): void {
@@ -86,7 +87,7 @@ export function fillTitle(info: TitleInfo): void {
   for (const choice of ['daily', 'free'] as const) button(choice, 'title').classList.toggle('second', choice !== info.primary);
 }
 
-export const focusTitle = (choice: 'daily' | 'free') => focus(button(choice, 'title'));
+export const focusTitle = (choice: 'daily' | 'free' | 'badges' | 'info') => focus(button(choice, 'title'));
 
 export const showPause = (on: boolean) => {
   el('pause').hidden = !on;
@@ -110,6 +111,14 @@ export function showBadges(earned: ReadonlySet<string>): void {
   showScreen('badges');
   el('badge-list').scrollTop = 0;
   focus(button('back', 'badges'));
+}
+
+export function showLevelInfo(level: Level): void {
+  const table = el('level-table') as HTMLTableElement;
+  fillLevelInfo(table, level);
+  showScreen('levels');
+  table.parentElement!.scrollTop = 0;
+  focus(button('back', 'levels'));
 }
 
 export function showResult(r: RunResult, info: ResultInfo): void {
