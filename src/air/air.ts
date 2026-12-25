@@ -4,6 +4,7 @@ import { hash } from '../core/random';
 import { ridgeLift } from '../world/ridges';
 import type { World } from '../world/world';
 import { streetAt, streetLift } from './streets';
+import { showerLift, WEATHER, type WeatherKind } from './weather';
 import { cloudBase, hourAt, thermalPower, windPower } from './day';
 
 const T = TUNING.air;
@@ -40,6 +41,7 @@ export class Air {
   constructor(
     private readonly seed: number,
     private readonly world: World,
+    readonly weather: WeatherKind = 'cumulus',
   ) {}
 
   private cell(i: number): Thermal | null {
@@ -52,7 +54,7 @@ export class Air {
     const first = i === 1;
     const helper = i === 2 || i === 5;
     // Unter Wolkenstraßen steht nur jeder zweite Bart: genug, um sich von unten hochzuarbeiten.
-    if (i >= 1 && (first || ((helper || r(0) >= T.emptyChance) && (i % 2 === 0 || !streetAt(this.seed, x))))) {
+    if (i >= 1 && (first || ((helper || r(0) >= T.emptyChance) && (i % 2 === 0 || this.weather === 'blue' || !streetAt(this.seed, x))))) {
       const period = T.minPeriod + r(3) * (T.maxPeriod - T.minPeriod);
       thermal = {
         id: i,
@@ -112,7 +114,8 @@ export class Air {
   /** Vertikale Luftbewegung. Ohne z gilt der Flug mitten durch den Bart. */
   liftAt(x: number, alt: number, time: number, z?: number): number {
     const hour = hourAt(time);
-    const power = thermalPower(hour);
+    const weather = WEATHER[this.weather];
+    const power = thermalPower(hour) * weather.thermals;
     const base = cloudBase(hour);
     const column = (0.35 + 0.65 * smoothstep(60, 300, alt)) * (1 - smoothstep(base - 90, base, alt));
     let lift = -T.ambientSink * Math.min(1, power * 2);
@@ -125,7 +128,8 @@ export class Air {
       lift += t.strength * power * stage.lift * column * Math.exp(-(d * d) / (2 * s * s));
       if (stage.lift > 0) lift -= T.ringSink * power * stage.lift * Math.exp(-(((d - 2.7 * s) / s) ** 2));
     }
-    lift += streetLift(this.seed, x, alt, base, power);
-    return lift + ridgeLift(this.seed, x, alt - this.world.heightAt(x), windPower(hour));
+    if (this.weather !== 'blue') lift += streetLift(this.seed, x, alt, base, power);
+    if (this.weather === 'showers') lift += showerLift(this.seed, x, alt, base, time);
+    return lift + ridgeLift(this.seed, x, alt - this.world.heightAt(x), windPower(hour) * weather.wind);
   }
 }

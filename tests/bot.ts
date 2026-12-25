@@ -3,6 +3,7 @@ import { Game } from '../src/core/game';
 import type { Controls } from '../src/core/state';
 import { arrivalHeight } from '../src/flight/flight';
 import { releaseQuality } from '../src/flight/launch';
+import type { WeatherKind } from '../src/air/weather';
 import { streetAt } from '../src/air/streets';
 import { ridgeAt } from '../src/world/ridges';
 
@@ -33,7 +34,7 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
       const low = g.alt - ground < 350;
       const falling = g.lift < lastLift;
       const ridge = ridgeAt(s.seed, g.x + 900);
-      const street = streetAt(s.seed, g.x) && g.alt > base * 0.6;
+      const street = s.weather !== 'blue' && streetAt(s.seed, g.x) && g.alt > base * 0.6;
       if (!ridge && !street && g.lift > opts.minLift * (low ? 0.6 : 1) && falling && g.alt < base - 300 && s.time > ignoreUntil) {
         c.action = true;
       } else {
@@ -69,8 +70,8 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
 }
 
 /** Fliegt eine Runde zu Ende. */
-export function flyBot(seed: number, opts: BotOptions, dt = 1 / 60) {
-  const game = new Game(seed);
+export function flyBot(seed: number, opts: BotOptions, weather?: WeatherKind, dt = 1 / 60) {
+  const game = new Game(seed, weather);
   const s = game.state;
   const pilot = createPilot(game, opts);
   const stats = { circles: 0, circleTime: 0 };

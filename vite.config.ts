@@ -1,4 +1,5 @@
-import { defineConfig, type Plugin } from 'vite';
+import type { Plugin } from 'vite';
+import { defineConfig } from 'vitest/config';
 
 /** Packt Skript und Stil in die index.html, damit das fertige Spiel auch per Doppelklick läuft. */
 function singleFile(): Plugin {
@@ -24,4 +25,4 @@ function singleFile(): Plugin {
   };
 }
 
-export default defineConfig({ base: './', plugins: [singleFile()] });
+export default defineConfig({ base: './', plugins: [singleFile()], test: { testTimeout: 30000 } });

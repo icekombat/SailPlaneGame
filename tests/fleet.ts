@@ -1,3 +1,4 @@
+import type { WeatherKind } from '../src/air/weather';
 import { flyBot, type BotOptions } from './bot';
 
 const SEEDS = Array.from({ length: 40 }, (_, i) => 1000 + i);
@@ -6,8 +7,8 @@ const median = (list: number[]) => [...list].sort((a, b) => a - b)[Math.floor(li
 const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
 
 /** Lässt viele Testpiloten fliegen und fasst zusammen, wie es ihnen erging. */
-export function fleet(name: string, opts: BotOptions) {
-  const runs = SEEDS.map((seed) => flyBot(seed, opts));
+export function fleet(name: string, opts: BotOptions, weather?: WeatherKind) {
+  const runs = SEEDS.map((seed) => flyBot(seed, opts, weather));
   const count = (kind: string) => runs.filter((r) => r.result!.kind === kind).length;
   const row = {
     km: mean(runs.map((r) => r.result!.km)),

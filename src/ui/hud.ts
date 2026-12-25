@@ -1,5 +1,6 @@
 import { cloudBase, thermalPower } from '../air/day';
 import { streetAt } from '../air/streets';
+import { showerOnLeg, WEATHER } from '../air/weather';
 import { TUNING } from '../config/tuning';
 import type { TapQuality } from '../core/events';
 import type { Game } from '../core/game';
@@ -60,6 +61,7 @@ export class Hud {
 
     this.el('km').textContent = km(distanceKm(g.x));
     this.el('clock').textContent = clockText(s.hour);
+    this.el('weather').textContent = WEATHER[s.weather].name;
     const { startHour } = TUNING.day;
     this.el('sun').style.left = `${clamp((s.hour - startHour) / (20 - startHour), 0, 1) * 100}%`;
 
@@ -124,11 +126,17 @@ export class Hud {
     if (ridge && g.x < ridge.to - 1200)
       return g.x < ridge.from + 600 ? 'Höhenrücken voraus: Dicht am Hang trägt der Wind' : agl < 330 ? 'Hangaufwind! Folge dem Gelände, bleib knapp darüber' : 'Tiefer am Hang trägt der Wind besser';
     const street = streetAt(s.seed, g.x) ?? streetAt(s.seed, g.x + 1500);
-    if (street && g.x < street.to - 900 && thermalPower(s.hour) > 0.3)
+    if (s.weather === 'showers') {
+      const shower = showerOnLeg(s.seed, Math.floor(g.x / TUNING.world.airfieldSpacing), s.time);
+      const d = shower ? shower.x - g.x : -1;
+      if (shower && shower.strength > 0.3 && d > -850 && d < 2600)
+        return d < 850 ? 'Regen! Schnell hindurch' : 'Schauer voraus: Davor steigt es. Abwarten oder schnell hindurch?';
+    }
+    if (s.weather !== 'blue' && street && g.x < street.to - 900 && thermalPower(s.hour) > 0.3)
       return g.alt > cloudBase(s.hour) * 0.62 ? 'Wolkenstraße! Einfach geradeaus, das ganze Band trägt' : 'Wolkenstraße: Weiter oben trägt sie';
     if (g.lift > 35) return `Steigen! ${act}: einkreisen`;
     if (agl < 220) return 'Tief! Such dir einen Acker, meide Wald und Häuser';
-    if (s.time < 22) return this.touch ? 'Flieg unter die prallen Wolken. ▼ schneller, ▲ langsamer' : 'Flieg unter die prallen Wolken. ↓ schneller, ↑ langsamer';
+    if (s.time < 22) return `${WEATHER[s.weather].tip}. ${this.touch ? '▼ schneller, ▲ langsamer' : '↓ schneller, ↑ langsamer'}`;
     return '';
   }
 }

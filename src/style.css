@@ -17,6 +17,7 @@ body[data-phase='ready'] #hud, body[data-phase='finished'] #hud { opacity: 0; }
 
 #distance { position: absolute; padding: 10px 16px 12px; border-radius: 12px; background: var(--glass); font-size: 40px; font-weight: 700; line-height: 1; }
 #day { position: absolute; left: 50%; translate: -50% 0; width: 206px; padding: 8px 18px 14px; border-radius: 12px; background: var(--glass); text-align: center; font-size: 18px; font-weight: 600; }
+#weather { margin-left: 6px; font-size: 13px; font-weight: 500; }
 #daybar { position: relative; height: 5px; margin-top: 8px; border-radius: 3px; background: linear-gradient(90deg, #ffe9a3, #ffd36b 55%, #ff8a3d 82%, #57407c); box-shadow: 0 0 0 1px rgb(16 34 54 / 25%); }
 #sun { position: absolute; top: 50%; width: 15px; height: 15px; translate: -50% -50%; border-radius: 50%; background: #fff6d8; box-shadow: 0 0 0 2px var(--sun), 0 0 12px #ffd36b; }
 

@@ -1,5 +1,6 @@
 import { Air } from '../air/air';
 import { hourAt } from '../air/day';
+import { weatherFor, type WeatherKind } from '../air/weather';
 import { enterCircle, exitCircle, stepCircle, tapCentre } from '../circling/circling';
 import { TUNING } from '../config/tuning';
 import { stepFlight } from '../flight/flight';
@@ -17,12 +18,13 @@ export class Game {
   readonly world: World;
   readonly state: GameState;
 
-  constructor(seed: number) {
+  constructor(seed: number, weather: WeatherKind = weatherFor(seed)) {
     this.world = new World(seed);
-    this.air = new Air(seed, this.world);
+    this.air = new Air(seed, this.world, weather);
     const x = TUNING.world.startX;
     this.state = {
       seed,
+      weather,
       phase: 'ready',
       time: 0,
       hour: TUNING.day.startHour,

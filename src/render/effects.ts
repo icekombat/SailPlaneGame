@@ -53,6 +53,8 @@ export class Trail {
 /** Flimmernde Luft und kreisende Bussarde verraten, wo es wirklich steigt. */
 export function drawThermalHints(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, air: Air, world: World, seed: number, time: number, hour: number): void {
   const base = cloudBase(hour);
+  // Ohne Wolken sind Bussarde und Flimmern die einzigen Wegweiser.
+  const blue = air.weather === 'blue';
   const power = Math.min(1, thermalPower(hour) * 1.6);
   if (power < 0.1) return;
   for (const t of air.thermalsBetween(cam.left - 300, cam.right + 300)) {
@@ -60,18 +62,18 @@ export function drawThermalHints(ctx: CanvasRenderingContext2D, cam: Camera, p: 
     if (stage.lift <= 0.1) continue;
     const ground = world.heightAt(t.x);
     const span = base - ground - 60;
-    ctx.fillStyle = css(p.cloudLight, 0.5 * stage.lift * power);
-    for (let i = 0; i < 16; i++) {
+    ctx.fillStyle = css(p.cloudLight, (blue ? 0.85 : 0.5) * stage.lift * power);
+    for (let i = 0; i < (blue ? 34 : 16); i++) {
       const speed = 0.07 + 0.05 * hash(seed, i, 600);
       const up = (hash(seed, t.id * 32 + i, 601) + time * speed) % 1;
       const sway = Math.sin(time * 1.3 + i * 2) * 25;
       const x = t.x + (hash(seed, t.id * 32 + i, 602) - 0.5) * t.radius * 1.7 + sway;
-      const r = (0.7 + 1.1 * hash(seed, i, 603)) * cam.ui * Math.sin(up * Math.PI);
+      const r = (blue ? 1.5 : 1) * (0.7 + 1.1 * hash(seed, i, 603)) * cam.ui * Math.sin(up * Math.PI);
       ctx.beginPath();
       ctx.arc(cam.sx(x), cam.sy(ground + 30 + up * span), Math.max(0.1, r), 0, Math.PI * 2);
       ctx.fill();
     }
-    if (t.strength > 165 && stage.lift > 0.5 && power > 0.5) birds(ctx, cam, p, t.x, base * 0.62, time, t.id);
+    if ((blue || t.strength > 165) && stage.lift > 0.5 && power > 0.5) birds(ctx, cam, p, t.x, base * 0.62, time, t.id);
   }
 }
 

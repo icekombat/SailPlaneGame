@@ -1,3 +1,5 @@
+import type { WeatherKind } from '../air/weather';
+
 export type Phase = 'ready' | 'launch' | 'flying' | 'circling' | 'rollout' | 'finished';
 
 /** Was der Spieler gerade will. `action` und `exit` gelten nur für einen Schritt. */
@@ -57,6 +59,7 @@ export interface RunResult {
 
 export interface GameState {
   seed: number;
+  weather: WeatherKind;
   phase: Phase;
   /** Sekunden seit dem Start */
   time: number;

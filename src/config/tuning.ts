@@ -100,6 +100,16 @@ export const TUNING = {
     fullFrom: 0.66,
   },
 
+  shower: {
+    legOffset: 12400,
+    halfWidth: 850,
+    /** Breite des Aufwinds vor dem Regen */
+    front: 650,
+    period: 72,
+    sink: 125,
+    lift: 105,
+  },
+
   world: {
     startX: -600,
     airfieldSpacing: 16000,

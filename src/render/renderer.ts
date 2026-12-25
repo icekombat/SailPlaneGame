@@ -7,6 +7,7 @@ import { drawClouds } from './clouds';
 import { drawThermalHints, drawThermalRing, Dust, Trail } from './effects';
 import { drawGlider, ELEVATION_SIN } from './glider';
 import { lit, paletteAt, type Palette } from './palette';
+import { drawShowers } from './showers';
 import { drawRidges, drawSky } from './sky';
 import { drawRidgeWind, drawTerrain } from './terrain';
 
@@ -84,6 +85,7 @@ export class Renderer {
     drawSky(ctx, cam, p, s.hour);
     drawRidges(ctx, cam, p, s.seed, s.hour);
     drawClouds(ctx, cam, p, game.air, s.seed, s.time, s.hour);
+    if (s.weather === 'showers') drawShowers(ctx, cam, game.world, p, s.seed, s.time, s.hour);
     drawThermalHints(ctx, cam, p, game.air, game.world, s.seed, s.time, s.hour);
     drawTerrain(ctx, cam, game.world, p, s.seed, this.clock);
     drawRidgeWind(ctx, cam, game.world, p, s.seed, this.clock);

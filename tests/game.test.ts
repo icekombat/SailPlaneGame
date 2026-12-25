@@ -5,6 +5,7 @@ import { streetLift, streetOnLeg } from '../src/air/streets';
 import { cloudBase } from '../src/air/day';
 import { TUNING } from '../src/config/tuning';
 import { Game } from '../src/core/game';
+import { showerLift, showerOnLeg, weatherFor } from '../src/air/weather';
 import { NO_CONTROLS } from '../src/core/state';
 import { judgeLanding } from '../src/scoring/scoring';
 import { ridgeLift, ridgeOnLeg } from '../src/world/ridges';
@@ -123,7 +124,7 @@ describe('Wolkenstraße', () => {
   const street = streetOnLeg(seed, 0)!;
 
   const cross = (share: number) => {
-    const game = new Game(seed);
+    const game = new Game(seed, 'cumulus');
     const g = game.state.glider;
     game.state.phase = 'flying';
     game.state.time = 40;
@@ -158,7 +159,7 @@ describe('Hangflug', () => {
       const ridge = ridgeOnLeg(seed, 0);
       if (!ridge) continue;
       runs++;
-      const game = new Game(seed);
+      const game = new Game(seed, 'cumulus');
       const g = game.state.glider;
       game.state.phase = 'flying';
       Object.assign(g, { x: ridge.from + 1700, speed: 460 });
@@ -173,5 +174,21 @@ describe('Hangflug', () => {
     }
     expect(runs).toBeGreaterThan(5);
     expect(kept / runs).toBeGreaterThan(0.9);
+  });
+});
+
+describe('Wetter', () => {
+  it('hängt vom Seed ab und bringt jede Lage', () => {
+    const kinds = new Set(Array.from({ length: 60 }, (_, i) => weatherFor(i)));
+    expect(kinds.size).toBe(4);
+  });
+
+  it('Schauer: davor Steigen, darin starkes Sinken', () => {
+    let time = 0;
+    while (showerOnLeg(4, 0, time)!.strength < 0.99) time++;
+    const { x } = showerOnLeg(4, 0, time)!;
+    expect(showerLift(4, x, 700, 1400, time)).toBeLessThan(-100);
+    expect(showerLift(4, x - 1050, 700, 1400, time)).toBeGreaterThan(60);
+    expect(showerLift(4, x + 2000, 700, 1400, time)).toBe(0);
   });
 });

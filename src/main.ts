@@ -1,5 +1,6 @@
 import './style.css';
 import { Sound } from './audio/audio';
+import { isWeather } from './air/weather';
 import { TUNING } from './config/tuning';
 import { Game } from './core/game';
 import { NO_CONTROLS } from './core/state';
@@ -16,12 +17,14 @@ const hud = new Hud();
 /** Mit ?seed=123 lässt sich dieselbe Strecke immer wieder fliegen. */
 const seedParam = new URLSearchParams(location.search).get('seed');
 const fixedSeed = seedParam !== null && /^\d+$/.test(seedParam) ? Number(seedParam) : null;
-let game: Game;
+/** ?weather=blue, windy, showers oder cumulus erzwingt eine Wetterlage. */
+const weatherParam = new URLSearchParams(location.search).get('weather');
+let game!: Game;
 let paused = false;
 let rest = 0;
 
 function newGame(): void {
-  game = new Game(fixedSeed ?? Math.floor(Math.random() * 1e9));
+  game = new Game(fixedSeed ?? Math.floor(Math.random() * 1e9), isWeather(weatherParam) ? weatherParam : undefined);
   renderer.attach(game);
   sound.attach(game);
   hud.attach(game);
@@ -39,7 +42,7 @@ function setPaused(on: boolean): void {
 }
 
 function begin(): void {
-  showTitle(false);
+  showTitle(false, game.state.weather);
   hideResult();
   setPaused(false);
   if (game.state.phase !== 'ready') newGame();
@@ -95,5 +98,5 @@ document.addEventListener('visibilitychange', () => {
 
 document.getElementById('boot')?.remove();
 newGame();
-showTitle(true);
+showTitle(true, game.state.weather);
 requestAnimationFrame(frame);

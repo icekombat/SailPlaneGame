@@ -1,3 +1,4 @@
+import { WEATHER, type WeatherKind } from '../air/weather';
 import type { RunResult } from '../core/state';
 import { clockText, km } from './format';
 
@@ -22,8 +23,10 @@ const show = (id: string, on: boolean) => {
   document.getElementById(id)!.hidden = !on;
 };
 
-export function showTitle(on: boolean): void {
+export function showTitle(on: boolean, weather: WeatherKind): void {
   show('title', on);
+  const { name, tip } = WEATHER[weather];
+  document.getElementById('title-weather')!.textContent = `${name}: ${tip}`;
   const best = loadBest();
   document.getElementById('title-best')!.textContent = best ? `Bestleistung: ${best} Punkte` : '';
 }

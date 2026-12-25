@@ -41,6 +41,8 @@ function shape(seed: number, id: number): Puff[] {
 
 /** Frische Wolken sind prall mit glatter Basis, zerfallende lösen sich in Fetzen auf. */
 export function drawClouds(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, air: Air, seed: number, time: number, hour: number): void {
+  // Bei Blauthermik bleibt der Himmel leer.
+  if (air.weather === 'blue') return;
   const base = cloudBase(hour);
   for (const t of air.thermalsBetween(cam.left - 900, cam.right + 900)) drawCloud(ctx, cam, p, seed, base, t, air.stage(t, time));
 
