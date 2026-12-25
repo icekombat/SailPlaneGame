@@ -85,6 +85,18 @@ export const TUNING = {
     topBand: 390,
   },
 
+  street: {
+    legOffset: 4400,
+    minLength: 5200,
+    maxLength: 7200,
+    cloudSpacing: 760,
+    /** Genug, um bei zügigem Tempo die Höhe zu halten */
+    lift: 58,
+    /** Anteil der Wolkenbasis, ab dem es zu tragen beginnt und voll trägt */
+    lowest: 0.42,
+    fullFrom: 0.66,
+  },
+
   world: {
     startX: -600,
     airfieldSpacing: 16000,

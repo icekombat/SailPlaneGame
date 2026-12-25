@@ -3,6 +3,7 @@ import { curve, smoothstep } from '../core/math';
 import { hash } from '../core/random';
 import { ridgeLift } from '../world/ridges';
 import type { World } from '../world/world';
+import { streetAt, streetLift } from './streets';
 import { cloudBase, hourAt, thermalPower, windPower } from './day';
 
 const T = TUNING.air;
@@ -46,13 +47,15 @@ export class Air {
     if (known !== undefined) return known;
     const r = (channel: number) => hash(this.seed, i, 100 + channel);
     let thermal: Thermal | null = null;
+    const x = i * T.cellSize + (r(1) - 0.5) * 2 * T.jitter;
     // Zelle 1 ist immer ein guter, frischer Bart: der erste Einstieg soll gelingen.
     const first = i === 1;
-    if (i >= 1 && (first || r(0) >= T.emptyChance)) {
+    // Unter Wolkenstraßen gibt es keine einzelnen Bärte, dort trägt das ganze Band.
+    if (i >= 1 && (first || (r(0) >= T.emptyChance && !streetAt(this.seed, x)))) {
       const period = T.minPeriod + r(3) * (T.maxPeriod - T.minPeriod);
       thermal = {
         id: i,
-        x: i * T.cellSize + (first ? 0 : (r(1) - 0.5) * 2 * T.jitter),
+        x: first ? i * T.cellSize : x,
         z: TUNING.circle.radius * (1 + (r(2) < 0.5 ? -1 : 1) * (0.45 + 0.65 * r(6))),
         strength: T.strength * (first ? 1.1 : 0.6 + 0.8 * r(4)),
         radius: T.radius * (0.9 + 0.35 * r(5)),
@@ -121,6 +124,7 @@ export class Air {
       lift += t.strength * power * stage.lift * column * Math.exp(-(d * d) / (2 * s * s));
       if (stage.lift > 0) lift -= T.ringSink * power * stage.lift * Math.exp(-(((d - 2.7 * s) / s) ** 2));
     }
+    lift += streetLift(this.seed, x, alt, base, power);
     return lift + ridgeLift(this.seed, x, alt - this.world.heightAt(x), windPower(hour));
   }
 }

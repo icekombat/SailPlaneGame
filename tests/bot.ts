@@ -3,6 +3,7 @@ import { Game } from '../src/core/game';
 import type { Controls } from '../src/core/state';
 import { arrivalHeight } from '../src/flight/flight';
 import { releaseQuality } from '../src/flight/launch';
+import { streetAt } from '../src/air/streets';
 import { ridgeAt } from '../src/world/ridges';
 
 export interface BotOptions {
@@ -32,7 +33,8 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
       const low = g.alt - ground < 350;
       const falling = g.lift < lastLift;
       const ridge = ridgeAt(s.seed, g.x + 900);
-      if (!ridge && g.lift > opts.minLift * (low ? 0.6 : 1) && falling && g.alt < base - 300 && s.time > ignoreUntil) {
+      const street = streetAt(s.seed, g.x) && g.alt > base * 0.6;
+      if (!ridge && !street && g.lift > opts.minLift * (low ? 0.6 : 1) && falling && g.alt < base - 300 && s.time > ignoreUntil) {
         c.action = true;
       } else {
         const next = game.world.nextAirfield(g.x);

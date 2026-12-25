@@ -1,6 +1,8 @@
-import type { Air, Thermal } from '../air/air';
-import { cloudBase } from '../air/day';
-import { lerp } from '../core/math';
+import type { Air, Thermal, ThermalStage } from '../air/air';
+import { cloudBase, thermalPower } from '../air/day';
+import { streetClouds, streetOnLeg } from '../air/streets';
+import { TUNING } from '../config/tuning';
+import { lerp, smoothstep } from '../core/math';
 import { hash } from '../core/random';
 import type { Camera } from './camera';
 import { css, type Palette } from './palette';
@@ -40,11 +42,22 @@ function shape(seed: number, id: number): Puff[] {
 /** Frische Wolken sind prall mit glatter Basis, zerfallende lösen sich in Fetzen auf. */
 export function drawClouds(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, air: Air, seed: number, time: number, hour: number): void {
   const base = cloudBase(hour);
-  for (const t of air.thermalsBetween(cam.left - 900, cam.right + 900)) drawCloud(ctx, cam, p, air, seed, time, base, t);
+  for (const t of air.thermalsBetween(cam.left - 900, cam.right + 900)) drawCloud(ctx, cam, p, seed, base, t, air.stage(t, time));
+
+  const spacing = TUNING.world.airfieldSpacing;
+  const alpha = smoothstep(0.05, 0.45, thermalPower(hour));
+  for (let leg = Math.floor((cam.left - 900) / spacing); leg <= Math.floor((cam.right + 900) / spacing); leg++) {
+    const street = streetOnLeg(seed, leg);
+    if (!street) continue;
+    streetClouds(street).forEach((x, i) => {
+      if (x < cam.left - 900 || x > cam.right + 900) return;
+      const id = 100000 + leg * 64 + i;
+      drawCloud(ctx, cam, p, seed, base, { id, x, strength: 75 + 45 * hash(seed, id, 420) }, { lift: 1, growth: 0.8, fray: 0, alpha });
+    });
+  }
 }
 
-function drawCloud(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, air: Air, seed: number, time: number, base: number, t: Thermal) {
-  const stage = air.stage(t, time);
+function drawCloud(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, seed: number, base: number, t: Pick<Thermal, 'id' | 'x' | 'strength'>, stage: ThermalStage) {
   if (stage.alpha <= 0.01) return;
   const k = cam.scale;
   const power = t.strength / 135;

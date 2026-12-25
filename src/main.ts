@@ -14,7 +14,8 @@ const sound = new Sound();
 const hud = new Hud();
 
 /** Mit ?seed=123 lässt sich dieselbe Strecke immer wieder fliegen. */
-const fixedSeed = Number(new URLSearchParams(location.search).get('seed')) || null;
+const seedParam = new URLSearchParams(location.search).get('seed');
+const fixedSeed = seedParam !== null && /^\d+$/.test(seedParam) ? Number(seedParam) : null;
 let game: Game;
 let paused = false;
 let rest = 0;

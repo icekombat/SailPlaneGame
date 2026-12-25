@@ -1,3 +1,5 @@
+import { cloudBase, thermalPower } from '../air/day';
+import { streetAt } from '../air/streets';
 import { TUNING } from '../config/tuning';
 import type { TapQuality } from '../core/events';
 import type { Game } from '../core/game';
@@ -121,6 +123,9 @@ export class Hud {
     const ridge = ridgeAt(s.seed, g.x) ?? ridgeAt(s.seed, g.x + 1800);
     if (ridge && g.x < ridge.to - 1200)
       return g.x < ridge.from + 600 ? 'Höhenrücken voraus: Dicht am Hang trägt der Wind' : agl < 330 ? 'Hangaufwind! Folge dem Gelände, bleib knapp darüber' : 'Tiefer am Hang trägt der Wind besser';
+    const street = streetAt(s.seed, g.x) ?? streetAt(s.seed, g.x + 1500);
+    if (street && g.x < street.to - 900 && thermalPower(s.hour) > 0.3)
+      return g.alt > cloudBase(s.hour) * 0.62 ? 'Wolkenstraße! Einfach geradeaus, das ganze Band trägt' : 'Wolkenstraße: Weiter oben trägt sie';
     if (g.lift > 35) return `Steigen! ${act}: einkreisen`;
     if (agl < 220) return 'Tief! Such dir einen Acker, meide Wald und Häuser';
     if (s.time < 22) return this.touch ? 'Flieg unter die prallen Wolken. ▼ schneller, ▲ langsamer' : 'Flieg unter die prallen Wolken. ↓ schneller, ↑ langsamer';

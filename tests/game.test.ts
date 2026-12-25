@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Air } from '../src/air/air';
+import { streetLift, streetOnLeg } from '../src/air/streets';
 import { cloudBase } from '../src/air/day';
 import { TUNING } from '../src/config/tuning';
 import { Game } from '../src/core/game';
@@ -113,6 +114,38 @@ describe('Welt', () => {
       expect(world.nextAirfield(f.x + f.halfLength + 1).index).toBe(i + 1);
       expect(world.surfaceAt(f.x)).toBe('airfield');
       expect(world.heightAt(f.x - 800)).toBeCloseTo(world.heightAt(f.x + 800));
+    }
+  });
+});
+
+describe('Wolkenstraße', () => {
+  const seed = Array.from({ length: 50 }, (_, i) => i).find((i) => streetOnLeg(i, 0))!;
+  const street = streetOnLeg(seed, 0)!;
+
+  const cross = (share: number) => {
+    const game = new Game(seed);
+    const g = game.state.glider;
+    game.state.phase = 'flying';
+    game.state.time = 40;
+    const alt = cloudBase(12.5) * share;
+    Object.assign(g, { x: street.from + 500, speed: 460, alt });
+    while (g.x < street.to - 500 && game.state.phase === 'flying') game.step(NO_CONTROLS);
+    return g.alt - alt;
+  };
+
+  it('hält einen oben im Geradeausflug, unten aber nicht', () => {
+    expect(cross(0.8)).toBeGreaterThan(0);
+    expect(cross(0.4)).toBeLessThan(-100);
+  });
+
+  it('trägt abends nicht mehr', () => {
+    expect(streetLift(seed, (street.from + street.to) / 2, 1200, 1600, 0)).toBe(0);
+  });
+
+  it('jede Strecke beginnt mit einem Hang und einer Wolkenstraße', () => {
+    for (let s = 0; s < 30; s++) {
+      const kinds = [0, 1].map((leg) => (ridgeOnLeg(s, leg) ? 'ridge' : streetOnLeg(s, leg) ? 'street' : 'none')).sort();
+      expect(kinds).toEqual(['ridge', 'street']);
     }
   });
 });
