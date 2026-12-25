@@ -66,6 +66,12 @@
         <button data-menu="daily"><b>Tagesstrecke</b><span id="daily-info"></span><span id="daily-best"></span></button>
         <button data-menu="free" class="second"><b>Freier Flug</b><span id="free-info"></span></button>
       </div>
+      <div class="levels" role="group" aria-label="Schwierigkeit">
+        <button data-menu="easy">Flugschüler</button>
+        <button data-menu="pilot">Pilot</button>
+        <button data-menu="pro">Nach Gehör</button>
+      </div>
+      <p id="level-text" class="quiet"></p>
       <button data-menu="badges" class="second small">Abzeichen <span id="badge-count"></span></button>
       <p id="title-best" class="quiet"></p>
     </section>
@@ -96,7 +102,7 @@
         <div><dt>Gelandet um</dt><dd id="result-time"></dd></div>
         <div><dt>Größte Höhe</dt><dd id="result-alt"></dd></div>
       </dl>
-      <p class="quiet records"><span id="result-route"></span><span id="result-best"></span></p>
+      <p class="quiet records"><span id="result-level"></span><span id="result-route"></span><span id="result-best"></span></p>
       <div id="result-new">
         <p class="quiet">Neu verdient</p>
         <ul id="result-badges" class="badges"></ul>

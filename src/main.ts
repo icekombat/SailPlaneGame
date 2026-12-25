@@ -1,6 +1,7 @@
 import './style.css';
 import { Sound } from './audio/audio';
 import { isWeather, weatherFor, type WeatherKind } from './air/weather';
+import { LEVEL_IDS, LEVELS, type Level } from './config/levels';
 import { TUNING } from './config/tuning';
 import { Game } from './core/game';
 import { NO_CONTROLS, type RunResult } from './core/state';
@@ -8,7 +9,7 @@ import { Input } from './input/input';
 import { BADGES, BadgeWatcher, type BadgeId } from './meta/badges';
 import { dailySeed, dayKey, dayLabel, dayStreak } from './meta/daily';
 import { GhostRecorder, loadGhost, saveGhost, type GhostTrack } from './meta/ghost';
-import { loadBadges, loadBest, loadDaily, saveBadge, saveBest, saveDaily } from './meta/storage';
+import { loadBadges, loadBest, loadDaily, loadLevel, saveBadge, saveBest, saveDaily, saveLevel } from './meta/storage';
 import { Renderer } from './render/renderer';
 import { Hud } from './ui/hud';
 import { fillTitle, focusTitle, onMenu, showBadges, showPause, showResult, showScreen, type MenuChoice } from './ui/screens';
@@ -38,8 +39,11 @@ const primary = fixedSeed !== null || fixedWeather ? 'free' : 'daily';
 const freeRoute = (seed: number): Route => ({ seed, weather: fixedWeather ?? weatherFor(seed), day: null });
 const randomRoute = () => freeRoute(Math.floor(Math.random() * 1e9));
 const dailyRoute = (date: Date): Route => ({ seed: dailySeed(date), weather: weatherFor(dailySeed(date)), day: dayKey(date) });
-const routeKey = (r: Route) => `${r.seed}:${r.weather}`;
+/** Jede Stufe hat eigene Geister. */
+const routeKey = (r: Route) => `${r.seed}:${r.weather}${level === 'easy' ? '' : `:${level}`}`;
 
+/** Wird nur im Titel gewechselt, nie während eines Flugs. */
+let level: Level = loadLevel();
 let game!: Game;
 let route!: Route;
 /** Die freie Strecke, die der Titel gerade anbietet */
@@ -57,10 +61,11 @@ function prepare(next: Route): void {
   recorder = null;
   badges = null;
   game = new Game(route.seed, route.weather);
-  renderer.attach(game);
+  const { aids } = LEVELS[level];
+  renderer.attach(game, aids);
   renderer.setGhost(null);
   sound.attach(game);
-  hud.attach(game);
+  hud.attach(game, aids);
   game.events.on('finished', ({ result }) => finish(result));
   rest = 0;
   if (import.meta.env.DEV) Object.assign(window, { game, renderer });
@@ -72,7 +77,7 @@ function start(next: Route): void {
   setPaused(false);
   prepare(next);
   newBadges = [];
-  badges = new BadgeWatcher(game, (id) => {
+  badges = new BadgeWatcher(game, level, (id) => {
     if (saveBadge(id)) newBadges.push(id);
   });
   recorder = new GhostRecorder(game);
@@ -86,13 +91,14 @@ function finish(result: RunResult): void {
   const { points } = result;
   const { day } = route;
   // Geister alter Strecken werden irgendwann gelöscht, die Tageswertung bleibt.
-  const before = Math.max(ghost?.points ?? 0, (day && loadDaily()[day]) || 0);
+  const before = Math.max(ghost?.points ?? 0, (day && loadDaily(level)[day]) || 0);
   if (recorder) saveGhost(routeKey(route), recorder.finish(points));
-  if (day) saveDaily(day, points);
-  const newBest = saveBest(points);
+  if (day) saveDaily(day, points, level);
+  const newBest = saveBest(points, level);
   showResult(result, {
+    level,
     newBest,
-    best: loadBest(),
+    best: loadBest(level),
     newRouteBest: points > before,
     routeBest: before,
     badges: BADGES.filter((b) => newBadges.includes(b.id)),
@@ -105,20 +111,36 @@ function openTitle(): void {
   const daily = dailyRoute(today);
   offered = fixedSeed !== null ? freeRoute(fixedSeed) : randomRoute();
   prepare(primary === 'daily' ? daily : offered);
-  const scores = loadDaily();
+  showTitle(today, daily);
+}
+
+function showTitle(today: Date, daily: Route): void {
   fillTitle({
     primary,
     dailyDate: dayLabel(today),
     dailyWeather: daily.weather,
-    dailyBest: scores[daily.day!] ?? null,
-    streak: dayStreak(scores, today),
+    dailyBest: loadDaily(level)[daily.day!] ?? null,
+    // Für die Serie zählt jeder Tag, egal in welcher Stufe.
+    streak: dayStreak(Object.assign({}, ...LEVEL_IDS.map(loadDaily)), today),
     freeRoute: fixedSeed !== null ? `Strecke ${fixedSeed}` : 'Zufällige Strecke',
     freeWeather: offered.weather,
-    best: loadBest(),
+    best: loadBest(level),
     badges: BADGES.filter((b) => loadBadges().has(b.id)).length,
+    level,
   });
   badgesOpen = false;
   showScreen('title');
+}
+
+function chooseLevel(next: Level): void {
+  level = next;
+  saveLevel(level);
+  const today = new Date();
+  // Dieselben Strecken bleiben im Angebot, nur die Hilfen dahinter wechseln.
+  prepare(route);
+  showTitle(today, dailyRoute(today));
+  // Die Leertaste soll danach gleich losfliegen.
+  focusTitle(primary);
 }
 
 function closeBadges(): void {
@@ -140,6 +162,9 @@ function choose(choice: MenuChoice): void {
       badgesOpen = true;
       return showBadges(loadBadges());
     case 'back': return closeBadges();
+    case 'easy':
+    case 'pilot':
+    case 'pro': return chooseLevel(choice);
   }
 }
 
@@ -184,7 +209,7 @@ function frame(now: number): void {
   }
   renderer.draw(paused ? 0 : dt, rest / TUNING.step);
   sound.update(game, dt, !paused);
-  hud.update(game, dt);
+  hud.update(game, dt, sound.muted);
 }
 
 // Safari gibt den Ton nur direkt in der Eingabe selbst frei.

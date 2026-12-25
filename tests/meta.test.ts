@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WeatherKind } from '../src/air/weather';
 import { weatherFor } from '../src/air/weather';
+import { LEVEL_IDS, LEVELS, type Aids, type Level } from '../src/config/levels';
 import type { TapQuality } from '../src/core/events';
 import { Game } from '../src/core/game';
 import type { RunResult } from '../src/core/state';
 import { BADGES, BadgeWatcher, type BadgeId } from '../src/meta/badges';
 import { dailySeed, dayKey, dayLabel, dayStreak } from '../src/meta/daily';
-import { load, loadBadges, loadBest, loadDaily, save, saveBadge, saveBest, saveDaily } from '../src/meta/storage';
+import { load, loadBadges, loadBest, loadDaily, loadLevel, save, saveBadge, saveBest, saveDaily, saveLevel } from '../src/meta/storage';
 import { ridgeOnLeg } from '../src/world/ridges';
 import { createPilot } from './bot';
 
@@ -38,10 +39,10 @@ describe('Tagesstrecke', () => {
 });
 
 describe('Abzeichen', () => {
-  function watch(weather: WeatherKind = 'cumulus', seed = 5) {
+  function watch(weather: WeatherKind = 'cumulus', seed = 5, level: Level = 'easy') {
     const game = new Game(seed, weather);
     const earned: BadgeId[] = [];
-    const watcher = new BadgeWatcher(game, (id) => earned.push(id));
+    const watcher = new BadgeWatcher(game, level, (id) => earned.push(id));
     game.state.phase = 'flying';
     const at = (x: number, agl: number) => {
       game.state.glider.x = x;
@@ -112,6 +113,17 @@ describe('Abzeichen', () => {
     }
   });
 
+  it('nach Gehör zählt nur in der schwersten Stufe und am Platz', () => {
+    const earnedAs = (level: Level, change: Partial<RunResult> = {}) => {
+      const { game, earned } = watch('cumulus', 5, level);
+      land(game, change);
+      return earned;
+    };
+    expect(earnedAs('pilot')).not.toContain('pro');
+    expect(earnedAs('pro')).toContain('pro');
+    expect(earnedAs('pro', { kind: 'outlanding', multiplier: 1 })).not.toContain('pro');
+  });
+
   it('Höhenrücken nur von Anfang bis Ende tief', () => {
     const seed = 5;
     const ridge = ridgeOnLeg(seed, 0) ?? ridgeOnLeg(seed, 1)!;
@@ -131,7 +143,7 @@ describe('Abzeichen', () => {
     const earned = new Set<BadgeId>();
     for (let seed = 1; seed <= 24; seed++) {
       const game = new Game(seed);
-      const watcher = new BadgeWatcher(game, (id) => earned.add(id));
+      const watcher = new BadgeWatcher(game, 'easy', (id) => earned.add(id));
       const pilot = createPilot(game);
       game.start();
       for (let i = 0; i < 60 * 300 && game.state.phase !== 'finished'; i++) {
@@ -140,6 +152,17 @@ describe('Abzeichen', () => {
       }
     }
     for (const id of ['airfield', 'distance', 'centring'] as const) expect(earned).toContain(id);
+  });
+});
+
+describe('Stufen', () => {
+  it('nehmen von Stufe zu Stufe nur Hilfen weg', () => {
+    const count = (aids: Aids) => Object.values(aids).filter(Boolean).length;
+    for (let i = 1; i < LEVEL_IDS.length; i++) {
+      const [easier, harder]: Aids[] = [LEVELS[LEVEL_IDS[i - 1]].aids, LEVELS[LEVEL_IDS[i]].aids];
+      for (const key of Object.keys(harder) as Array<keyof Aids>) if (harder[key]) expect(easier[key], key).toBe(true);
+      expect(count(harder)).toBeLessThan(count(easier));
+    }
   });
 });
 
@@ -156,31 +179,45 @@ describe('Speicher', () => {
 
   it('merkt sich Bestleistung, Tageswertung und Abzeichen', () => {
     data.set('sailplane.best', '500');
-    expect(loadBest()).toBe(500);
-    expect(saveBest(500)).toBe(false);
-    expect(saveBest(620)).toBe(true);
+    expect(loadBest('easy')).toBe(500);
+    expect(saveBest(500, 'easy')).toBe(false);
+    expect(saveBest(620, 'easy')).toBe(true);
     expect(data.get('sailplane.best')).toBe('620');
 
-    saveDaily('2026-05-31', 300);
-    saveDaily('2026-05-31', 200);
-    saveDaily('2026-06-01', 0);
-    expect(loadDaily()).toEqual({ '2026-05-31': 300, '2026-06-01': 0 });
+    saveDaily('2026-05-31', 300, 'easy');
+    saveDaily('2026-05-31', 200, 'easy');
+    saveDaily('2026-06-01', 0, 'easy');
+    expect(loadDaily('easy')).toEqual({ '2026-05-31': 300, '2026-06-01': 0 });
 
     expect(saveBadge('soft')).toBe(true);
     expect(saveBadge('soft')).toBe(false);
     expect([...loadBadges()]).toEqual(['soft']);
   });
 
+  it('trennt die Bestwerte der Stufen und merkt sich die Wahl', () => {
+    expect(loadLevel()).toBe('easy');
+    data.set('sailplane.best', '900');
+    expect(loadBest('pro')).toBe(0);
+    expect(saveBest(300, 'pro')).toBe(true);
+    saveDaily('2026-05-31', 120, 'pilot');
+    expect([loadBest('easy'), loadBest('pilot'), loadBest('pro')]).toEqual([900, 0, 300]);
+    expect([loadDaily('easy'), loadDaily('pilot')]).toEqual([{}, { '2026-05-31': 120 }]);
+    saveLevel('pro');
+    expect(loadLevel()).toBe('pro');
+    data.set('sailplane.level', '"toString"');
+    expect(loadLevel()).toBe('easy');
+  });
+
   it('übersteht kaputte Daten', () => {
     for (const junk of ['', '{', 'null', '[]', '"x"', '-3', '{"a":1,"2026-05-31":"viel"}', '[1,null,{}]', 'NaN']) {
       for (const key of ['sailplane.best', 'sailplane.daily', 'sailplane.badges']) data.set(key, junk);
-      expect(loadBest(), junk).toBe(0);
-      expect(loadDaily(), junk).toEqual({});
+      expect(loadBest('easy'), junk).toBe(0);
+      expect(loadDaily('easy'), junk).toEqual({});
       expect(loadBadges().size, junk).toBe(0);
-      expect(saveBest(10), junk).toBe(true);
+      expect(saveBest(10, 'easy'), junk).toBe(true);
       expect(saveBadge('soft'), junk).toBe(true);
-      saveDaily('2026-05-31', 7);
-      expect(loadDaily(), junk).toEqual({ '2026-05-31': 7 });
+      saveDaily('2026-05-31', 7, 'easy');
+      expect(loadDaily('easy'), junk).toEqual({ '2026-05-31': 7 });
     }
   });
 

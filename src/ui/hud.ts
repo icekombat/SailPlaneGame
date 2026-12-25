@@ -1,6 +1,7 @@
 import { cloudBase, thermalPower } from '../air/day';
 import { streetAt } from '../air/streets';
 import { showerOnLeg, WEATHER } from '../air/weather';
+import type { Aids } from '../config/levels';
 import { TUNING } from '../config/tuning';
 import type { TapQuality } from '../core/events';
 import type { Game } from '../core/game';
@@ -25,6 +26,7 @@ const TAP_TEXT: Record<TapQuality, [string, string]> = {
 /** Zeigt den Spielzustand an, verändert ihn aber nie. */
 export class Hud {
   private readonly el = (id: string) => document.getElementById(id)!;
+  private aids!: Aids;
   private needle = 0;
   private toastTimer = 0;
   private readonly touch = matchMedia('(pointer: coarse)').matches;
@@ -40,11 +42,12 @@ export class Hud {
     this.el('dial-ticks').innerHTML = ticks.join('');
   }
 
-  attach(game: Game): void {
+  attach(game: Game, aids: Aids): void {
+    this.aids = aids;
     this.toastTimer = 0;
     game.events.on('released', ({ quality }) =>
       this.toast(quality > 0.85 ? 'Perfekt ausgeklinkt!' : quality > 0.4 ? 'Ausgeklinkt' : 'Zu früh oder zu spät', quality > 0.4 ? 'good' : 'bad'));
-    game.events.on('tap', ({ quality }) => this.toast(...TAP_TEXT[quality]));
+    if (aids.verdict) game.events.on('tap', ({ quality }) => this.toast(...TAP_TEXT[quality]));
     game.events.on('airfieldPassed', ({ count }) =>
       this.toast(`Platz ${count} überflogen, nächster Bonus ×${airfieldMultiplier(count + 1).toLocaleString('de-DE')}`, 'good', 2.4));
   }
@@ -56,7 +59,7 @@ export class Hud {
     this.toastTimer = seconds;
   }
 
-  update(game: Game, dt: number): void {
+  update(game: Game, dt: number, muted: boolean): void {
     const s = game.state;
     const g = s.glider;
     if (this.toastTimer > 0 && (this.toastTimer -= dt) <= 0) this.el('toast').classList.remove('show');
@@ -72,6 +75,8 @@ export class Hud {
     this.el('alt').classList.toggle('warn', agl < 220 && s.phase === 'flying');
     this.el('speed').textContent = `${Math.round(g.speed * D.speedToKmh)}`;
 
+    // Ohne Ton bleibt die Nadel, sonst wäre das Vario ganz weg.
+    this.el('panel').classList.toggle('blind', !this.aids.needle && !muted);
     const climb = g.vario * D.climbToMs;
     this.needle += (clamp(climb, -5.4, 5.4) - this.needle) * Math.min(1, dt * 12);
     this.el('needle').setAttribute('transform', `rotate(${this.needle * 27} 60 60)`);
@@ -88,7 +93,7 @@ export class Hud {
     }
     document.body.dataset.phase = s.phase;
     this.el('action-label').textContent = launching ? 'Ausklinken' : s.phase === 'circling' ? 'Zentrieren' : 'Kreisen';
-    this.el('hint').textContent = this.hint(game, agl);
+    this.el('hint').textContent = this.aids.hints ? this.hint(game, agl) : '';
   }
 
   private updateAirfield(game: Game): void {
@@ -97,13 +102,14 @@ export class Hud {
     let field = world.nextAirfield(g.x);
     if (field.index === 0) field = world.airfield(1);
     const start = field.x - field.halfLength;
+    this.el('field-arrival').hidden = !this.aids.arrival;
     const over = g.x >= start;
     const landing = landingWindow(g, game.world);
     const tooHigh = over && landing === 'late';
     const arrival = arrivalHeight(g, Math.max(0, start - g.x), world.heightAt(field.x));
     this.el('field-name').textContent = over ? `Platz ${field.index}` : `Platz ${field.index} in ${km(Math.max(0, start - g.x) / 1000)} km`;
     this.el('field-arrival').textContent = landing === 'now' ? 'Jetzt landen?' : tooHigh ? 'Zu hoch zum Landen' : over ? 'Über der Bahn' : arrival >= 0 ? `Reicht, ${signed(Math.round(arrival / 10) * 10)} m` : `Zu tief, ${signed(Math.round(arrival / 10) * 10)} m`;
-    this.el('field').className = `card ${tooHigh ? 'tight' : over || arrival > 120 ? 'ok' : arrival > -50 ? 'tight' : 'short'}`;
+    this.el('field').className = !this.aids.arrival ? 'card' : `card ${tooHigh ? 'tight' : over || arrival > 120 ? 'ok' : arrival > -50 ? 'tight' : 'short'}`;
     this.el('field-bonus').textContent = `×${airfieldMultiplier(field.index).toLocaleString('de-DE')}`;
   }
 

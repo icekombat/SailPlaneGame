@@ -1,3 +1,4 @@
+import type { Level } from '../config/levels';
 import type { Game } from '../core/game';
 import type { RunResult } from '../core/state';
 import { distanceKm } from '../scoring/scoring';
@@ -11,6 +12,7 @@ export const BADGES = [
   { id: 'rescue', name: 'Gerettet', text: 'Aus weniger als 150 m über dem Boden wieder über 800 m steigen.' },
   { id: 'distance', name: 'Streckenflieger', text: 'In einem Flug 50 km weit kommen.' },
   { id: 'late', name: 'Letztes Licht', text: 'Nach 20 Uhr heil landen.' },
+  { id: 'pro', name: 'Mit den Ohren', text: 'In der Stufe „Nach Gehör“ auf einem Platz landen.' },
   { id: 'blue', name: 'Blauflieger', text: 'Bei Blauthermik auf einem Platz landen.' },
   { id: 'windy', name: 'Sturmvogel', text: 'Bei starkem Wind auf einem Platz landen.' },
   { id: 'showers', name: 'Regenflieger', text: 'Bei Schauern auf einem Platz landen.' },
@@ -27,7 +29,7 @@ export class BadgeWatcher {
   private ridge: Ridge | null = null;
   private lastX: number;
 
-  constructor(private readonly game: Game, private readonly onEarn: (id: BadgeId) => void) {
+  constructor(private readonly game: Game, private readonly level: Level, private readonly onEarn: (id: BadgeId) => void) {
     this.lastX = game.state.glider.x;
     game.events.on('tap', ({ quality }) => {
       // „Zentriert“ heißt nur, dass es nichts mehr zu verbessern gab.
@@ -67,6 +69,7 @@ export class BadgeWatcher {
     // Am Startplatz gibt es keinen Bonus, dort zählt eine Landung nicht.
     if (result.kind !== 'airfield' || result.multiplier <= 1) return;
     this.earn('airfield');
+    if (this.level === 'pro') this.earn('pro');
     const { weather } = this.game.state;
     if (weather !== 'cumulus') this.earn(weather);
   }

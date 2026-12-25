@@ -13,7 +13,8 @@ npm run build    # fertiges Spiel als eine Datei: dist/index.html, läuft per Do
 
 - **Tagesstrecke:** jeden Tag für alle dieselbe Strecke mit demselben Wetter.
 - **Geist:** Der beste Flug auf einer Strecke fliegt beim nächsten Mal mit.
-- **Abzeichen:** zehn besondere Flüge.
+- **Drei Stufen:** Flugschüler, Pilot und Nach Gehör. Die Luft ist immer dieselbe, es fallen nur Hilfen weg (`src/config/levels.ts`). Bestwerte und Geister gelten je Stufe.
+- **Abzeichen:** elf besondere Flüge.
 
 Bestwerte, Abzeichen und Geister liegen nur im Browser (`localStorage`).
 

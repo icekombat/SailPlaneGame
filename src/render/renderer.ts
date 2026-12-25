@@ -1,4 +1,5 @@
 import { cloudBase } from '../air/day';
+import type { Aids } from '../config/levels';
 import { TUNING } from '../config/tuning';
 import type { Game } from '../core/game';
 import { approach, clamp, lerp } from '../core/math';
@@ -24,6 +25,7 @@ export class Renderer {
   private readonly dust = new Dust();
   private readonly ghost = new GhostPlane(RING_X);
   private game!: Game;
+  private aids!: Aids;
   private previous = { x: 0, alt: 0 };
   /** Abstand des gezeichneten Flugzeugs von seiner echten Position, in Pixeln */
   private offset = { x: 0, y: 0 };
@@ -48,8 +50,9 @@ export class Renderer {
     this.camera.resize(innerWidth, innerHeight);
   }
 
-  attach(game: Game): void {
+  attach(game: Game, aids: Aids): void {
     this.game = game;
+    this.aids = aids;
     this.trail.clear();
     this.ghost.reset();
     this.offset = { x: 0, y: 0 };
@@ -96,10 +99,10 @@ export class Renderer {
     drawRidges(ctx, cam, p, s.seed, s.hour);
     drawClouds(ctx, cam, p, game.air, s.seed, s.time, s.hour);
     if (s.weather === 'showers') drawShowers(ctx, cam, game.world, p, s.seed, s.time, s.hour);
-    drawThermalHints(ctx, cam, p, game.air, game.world, s.seed, s.time, s.hour);
+    drawThermalHints(ctx, cam, p, game.air, game.world, s.seed, s.time, s.hour, this.aids.air);
     drawTerrain(ctx, cam, game.world, p, s.seed, this.clock);
     drawCloudShadows(ctx, cam, p, game);
-    drawRidgeWind(ctx, cam, game.world, p, s.seed, this.clock);
+    if (this.aids.air) drawRidgeWind(ctx, cam, game.world, p, s.seed, this.clock);
     if (s.phase === 'launch') this.drawCable(p, x, alt);
     if (this.ghost.active) this.drawGhost(p, x, alt, alpha, dt);
     this.drawPlane(p, x, alt, dt);
@@ -145,7 +148,7 @@ export class Renderer {
       // Beim Eindrehen weich aus der Geradeausposition in den Kreis übergehen.
       this.offset.x = px - cam.sx(x);
       this.offset.y = py - cam.sy(alt) - (1 - grow) * (cy + ry - cam.sy(alt));
-      drawThermalRing(ctx, cx, cy, rx, ry, circle.samples, circle.angle, cam.ui, this.ring);
+      if (this.aids.ring) drawThermalRing(ctx, cx, cy, rx, ry, circle.samples, circle.angle, cam.ui, this.ring);
     } else {
       const fade = 1 - approach(4, dt);
       this.offset.x *= fade;
@@ -157,7 +160,7 @@ export class Renderer {
     const grounded = s.phase === 'ready' || s.phase === 'rollout' || s.phase === 'finished';
     const py = cam.sy(alt) + this.offset.y - (grounded || s.phase === 'launch' ? size * 0.45 : 0);
 
-    if (s.phase === 'flying' || s.phase === 'circling') this.trail.add(cam.toWorldX(px), cam.toAlt(py), g.vario, this.clock);
+    if (s.phase === 'flying' || s.phase === 'circling') this.trail.add(cam.toWorldX(px), cam.toAlt(py), this.aids.trail ? g.vario : 0, this.clock);
     this.trail.draw(ctx, cam, this.clock);
 
     // Der Schatten am Boden macht die Höhe greifbar.

@@ -1,4 +1,5 @@
 import { WEATHER, type WeatherKind } from '../air/weather';
+import { LEVEL_IDS, LEVELS, type Level } from '../config/levels';
 import type { RunResult } from '../core/state';
 import { BADGES, type Badge } from '../meta/badges';
 import type { Surface } from '../world/world';
@@ -17,7 +18,7 @@ const CRASHES: Record<Surface, string> = {
   airfield: 'Zu hart aufgesetzt: Kurz vor dem Boden abfangen.',
 };
 
-export type MenuChoice = 'daily' | 'free' | 'badges' | 'back' | 'again' | 'new' | 'title';
+export type MenuChoice = 'daily' | 'free' | 'badges' | 'back' | 'again' | 'new' | 'title' | Level;
 
 export interface TitleInfo {
   /** Welche Wahl die Leertaste startet */
@@ -31,9 +32,11 @@ export interface TitleInfo {
   freeWeather: WeatherKind;
   best: number;
   badges: number;
+  level: Level;
 }
 
 export interface ResultInfo {
+  level: Level;
   newBest: boolean;
   best: number;
   newRouteBest: boolean;
@@ -77,6 +80,8 @@ export function fillTitle(info: TitleInfo): void {
   set('daily-best', info.streak > 1 ? `${best} · ${info.streak} Tage in Folge` : best);
   set('free-info', `${info.freeRoute} · ${WEATHER[info.freeWeather].name}`);
   set('badge-count', `${info.badges} von ${BADGES.length}`);
+  set('level-text', LEVELS[info.level].text);
+  for (const id of LEVEL_IDS) button(id, 'title').setAttribute('aria-pressed', String(id === info.level));
   set('title-best', info.best ? `Bestleistung: ${info.best} Punkte` : '');
   for (const choice of ['daily', 'free'] as const) button(choice, 'title').classList.toggle('second', choice !== info.primary);
 }
@@ -117,6 +122,7 @@ export function showResult(r: RunResult, info: ResultInfo): void {
   set('result-alt', `${Math.round(r.maxAlt)} m`);
   set('result-points', String(r.points));
   set('result-route', info.newRouteBest ? 'Neuer bester Flug auf dieser Strecke' : info.routeBest ? `Bester Flug auf dieser Strecke: ${info.routeBest}` : '');
+  set('result-level', `Stufe: ${LEVELS[info.level].name}`);
   set('result-best', info.newBest ? 'Neue Bestleistung!' : `Bestleistung: ${info.best}`);
   el('result-badges').replaceChildren(...info.badges.map((b) => badgeItem(b, true)));
   el('result-new').hidden = info.badges.length === 0;
