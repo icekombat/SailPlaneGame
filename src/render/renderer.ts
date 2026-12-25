@@ -11,6 +11,7 @@ import { GhostPlane } from './ghost';
 import { drawGlider, ELEVATION_SIN } from './glider';
 import { lit, paletteAt, type Palette } from './palette';
 import type { GhostTrack } from '../meta/ghost';
+import { SCENERY } from './scenery';
 import { drawCloudShadows } from './shadows';
 import { drawShowers } from './showers';
 import { drawRidges, drawSky } from './sky';
@@ -98,7 +99,7 @@ export class Renderer {
     ctx.translate(Math.sin(this.clock * 71) * this.shake * 14, Math.cos(this.clock * 83) * this.shake * 14);
     const cover = game.air.cover(s.time);
     drawSky(ctx, cam, p, s.hour, s.weather !== 'blue', cover);
-    drawRidges(ctx, cam, p, s.seed, s.hour);
+    drawRidges(ctx, cam, p, s.seed, s.hour, SCENERY[game.world.region.id]);
     drawClouds(ctx, cam, p, game.air, s.seed, s.time, s.hour);
     if (s.weather === 'showers') drawShowers(ctx, cam, game.world, p, s.seed, s.time, s.hour);
     drawThermalHints(ctx, cam, p, game.air, game.world, s.seed, s.time, s.hour, this.aids.air);

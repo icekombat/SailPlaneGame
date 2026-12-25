@@ -1,7 +1,9 @@
 import { TUNING } from '../config/tuning';
 import { hash, noise } from '../core/random';
+import { ridgeOnLeg } from '../world/ridges';
 import type { Surface, World } from '../world/world';
 import type { Sprite } from './decor';
+import { SCENERY } from './scenery';
 
 const SEG = TUNING.world.segmentSize;
 /** Stützstellen der Geländelinie je Abschnitt */
@@ -33,6 +35,7 @@ export interface House {
   wide: number;
   tall: number;
   church: boolean;
+  style: 'plaster' | 'brick' | 'chalet';
   /** Ab welcher Dämmerung Licht brennt, je Fenster */
   lamps: readonly [number, number];
 }
@@ -75,10 +78,6 @@ const COLORS: Record<Crop, readonly string[]> = {
   bloom: ['#e6d75c', '#c9cf62'],
   pasture: ['#8fb85a', '#9dc267'],
 };
-const CROPS: readonly Crop[] = ['mown', 'grain', 'rows', 'plough', 'pasture', 'stubble', 'bloom', 'grain', 'mown', 'rows'];
-/** Am linken und rechten Rand eines Abschnitts wächst Verschiedenes, so sieht man nie zwei gleiche Felder nebeneinander. */
-const LEFT: readonly Crop[] = ['grain', 'rows', 'pasture'];
-const RIGHT: readonly Crop[] = ['mown', 'plough', 'stubble', 'bloom'];
 /** Neben der Landebahn nichts, was ihr ähnlich sieht */
 const BESIDE: readonly Crop[] = ['grain', 'plough', 'stubble', 'rows'];
 
@@ -88,8 +87,18 @@ export const nearer = (d: number) => 1 + d / 130;
 const hasRoad = (seed: number, i: number, kind: Segment['kind']) =>
   kind === 'village' || (kind === 'field' && hash(seed, Math.floor(i / 5), 530) < 0.6);
 
+/** Der höchste Punkt des Rückens auf diesem Abschnitt der Strecke. */
+function summitOn(world: World, leg: number): number | null {
+  const ridge = ridgeOnLeg(world, leg);
+  if (!ridge) return null;
+  let best = ridge.from;
+  for (let x = ridge.from; x < ridge.to; x += 40) if (world.heightAt(x) > world.heightAt(best)) best = x;
+  return best;
+}
+
 function build(world: World, seed: number, index: number): Segment {
   const kind = world.segmentSurface(index);
+  const look = SCENERY[world.region.id];
   const from = index * SEG;
   const heights = new Float32Array(CELLS + 1);
   for (let k = 0; k <= CELLS; k++) heights[k] = world.heightAt(from + k * CELL);
@@ -106,8 +115,9 @@ function build(world: World, seed: number, index: number): Segment {
   const home = world.nearestAirfield(from + SEG / 2);
   const plant = (a: number, b: number, d0: number, d1: number, n: number) => {
     const beside = d0 === 0 && Math.abs(from + ((a + b) / 2) * CELL - home.x) < home.halfLength + SEG / 2;
-    const edge = a === 0 ? LEFT : b === CELLS ? RIGHT : CROPS;
-    const choice = edge.filter((c) => c !== last && (!beside || BESIDE.includes(c)));
+    const edge = a === 0 ? look.crops.left : b === CELLS ? look.crops.right : look.crops.middle;
+    const fresh = edge.filter((c) => c !== last && (!beside || BESIDE.includes(c)));
+    const choice = fresh.length ? fresh : edge;
     const crop: Crop = choice[Math.floor(r(n, 532) * choice.length)];
     last = crop;
     fields.push({ a, b, d0, d1, crop, color: COLORS[crop][r(n, 533) < 0.5 ? 0 : 1] });
@@ -139,7 +149,7 @@ function build(world: World, seed: number, index: number): Segment {
     }
     // Baumreihe zwischen hinterem und vorderem Feld
     if (split && !road && r(5, 531) < 0.7) for (let n = 0; n < 34; n++) if (r(n, 540) < 0.72) add(from + (n + r(n, 541)) * (SEG / 34), near, r(n, 542) < 0.22 ? 'leaf0' : r(n, 542) < 0.6 ? 'bush0' : 'bush1', r(n, 542) < 0.22 ? 0.6 : 0.32);
-    if (!road && r(6, 531) < 0.5) {
+    if (!road && r(6, 531) < look.lakes) {
       const x = from + SEG * (0.36 + 0.28 * r(7, 531));
       const half = 130 + 130 * r(8, 531);
       const at = (dx: number) => world.heightAt(x + dx);
@@ -171,14 +181,46 @@ function build(world: World, seed: number, index: number): Segment {
         const x = from + ((n + 0.1 + 0.8 * r(id, 550)) / count) * SEG;
         const t = r(id, 551);
         // Laub- und Nadelwald wechseln in großen Flecken.
-        const leaves = noise(seed, x / 420 + d / 60, 552) * 0.75 + r(id, 553) * 0.25 > 0.56;
-        const sprite: Sprite = leaves ? (t < 0.4 ? 'leaf0' : t < 0.6 ? 'leaf1' : 'leaf2') : t < 0.4 ? 'fir0' : t < 0.7 ? 'fir1' : 'fir2';
+        const leaves = noise(seed, x / 420 + d / 60, 552) * 0.75 + r(id, 553) * 0.25 > look.leafy;
+        const sprite: Sprite = leaves ? look.leaves[t < 0.4 ? 0 : t < 0.6 ? 1 : 2] : look.conifers[t < 0.4 ? 0 : t < 0.7 ? 1 : 2];
         add(x, d + 5 * r(id, 554), sprite, (leaves ? 0.72 : 0.78) + 0.36 * r(id, 555));
       }
     }
   }
 
-  if (kind === 'ridge') {
+  if (kind === 'heath') {
+    for (let n = 0; n < 170; n++) {
+      const x = from + r(n, 600) * SEG;
+      const d = 3 + r(n, 601) ** 1.4 * 440;
+      const t = r(n, 602);
+      // Wacholder steht in Gruppen, dazwischen blüht die Heide.
+      const group = noise(seed, x / 230 + d / 50, 603);
+      if (group > 0.62 && t < 0.55) add(x, d, t < 0.4 ? 'juniper0' : 'juniper1', 0.36 + 0.3 * r(n, 604));
+      else if (group < 0.27 && t < 0.3) add(x, d, t < 0.16 ? 'birch0' : 'pine1', 0.75 + 0.3 * r(n, 604));
+      else if (t > 0.94) add(x, d, t > 0.97 ? 'rock1' : 'rock2', 0.17 + 0.14 * r(n, 604));
+      else add(x, d, t < 0.5 ? 'heather0' : 'heather1', 0.17);
+    }
+    // Eine Herde Heidschnucken
+    const flock = from + SEG * (0.25 + 0.5 * r(0, 605));
+    for (let n = 0; n < 16; n++) add(flock + (r(n, 606) - 0.5) * 330, 22 + 26 * r(n, 607), 'sheep', 0.2);
+  }
+
+  if (kind === 'ridge' && look.alpine) {
+    const heightAt = (x: number) => heights[Math.min(CELLS, Math.max(0, Math.round((x - from) / CELL)))];
+    for (let n = 0; n < 230; n++) {
+      const x = from + r(n, 610) * SEG;
+      const d = 1 + r(n, 611) ** 1.6 * 450;
+      const t = r(n, 612);
+      // Je weiter vorn, desto tiefer im Tal: Wald unten, Almwiese, dann Geröll.
+      const level = heightAt(x) - d * 2.2 + (noise(seed, x / 260 + d / 60, 613) - 0.5) * 170;
+      if (level < 250) add(x, d, t < 0.4 ? 'fir0' : t < 0.75 ? 'fir1' : 'fir2', 0.62 + 0.4 * r(n, 614));
+      else if (level < 400) {
+        if (t < 0.18) add(x, d, 'fir2', 0.42 + 0.2 * r(n, 614));
+        else if (t < 0.22) add(x, d, t < 0.2 ? 'cow0' : 'cow1', 0.2);
+        else add(x, d, t < 0.6 ? 'tuft0' : 'tuft1', 0.15);
+      } else if (t < 0.34) add(x, d, t < 0.12 ? 'rock0' : t < 0.24 ? 'rock1' : 'rock2', 0.16 + 0.34 * r(n, 614) ** 2);
+    }
+  } else if (kind === 'ridge') {
     for (let n = 0; n < 24; n++) {
       const t = r(n, 560);
       const x = from + ((n + r(n, 561) * 1.6) / 24) * SEG;
@@ -207,7 +249,7 @@ function build(world: World, seed: number, index: number): Segment {
         if (row && t < 0.35) continue;
         const church = !row && n === 5;
         const house: House = {
-          tone: n % 3, roof: r(id, 511) < 0.5 ? 0 : 1, wide: church ? 0.8 : 0.95 + 0.7 * t, tall: church ? 2 : 0.7 + 0.3 * t, church,
+          tone: n % 3, roof: r(id, 511) < 0.5 ? 0 : 1, wide: church ? 0.8 : 0.95 + 0.7 * t, tall: church ? 2 : 0.7 + 0.3 * t, church, style: look.houses,
           lamps: [0.37 + 0.24 * r(id, 512), 0.37 + 0.24 * r(id, 513)],
         };
         items.push({ x: from + (0.06 + ((n + t * 0.55 + row * 0.35) / 11) * 0.88) * SEG, d: row ? 19 + 4 * r(id, 514) : 2, size: row ? 1.1 : 1, house });
@@ -216,6 +258,16 @@ function build(world: World, seed: number, index: number): Segment {
     for (let n = 0; n < 30; n++) {
       const t = r(n, 515);
       add(from + r(n, 516) * SEG, n < 12 ? 1 + 8 * t : 27 + 160 * t * t * (n % 3 ? 0.35 : 1) + (t > 0.05 ? 12 : 0), n % 4 ? (n % 2 ? 'leaf1' : 'leaf0') : 'bush1', n % 4 ? 0.42 + 0.22 * t : 0.28);
+    }
+  }
+  if (kind === 'village' && look.houses === 'brick') add(from + SEG * 0.965, 1.5, 'windmill', 1.8);
+  if (kind === 'ridge' && look.summit) {
+    const leg = Math.floor((from + SEG / 2) / TUNING.world.airfieldSpacing);
+    // Auf dem ersten Rücken steht es immer.
+    const top = leg < 2 || hash(seed, leg, 615) < look.summit.chance ? summitOn(world, leg) : null;
+    if (top !== null && top >= from && top < from + SEG) {
+      for (let n = items.length - 1; n >= 0; n--) if (items[n].d < 6 && Math.abs(items[n].x - top) < 90) items.splice(n, 1);
+      add(top, 1, look.summit.sprite, look.summit.size);
     }
   }
   // Die Landebahn bleibt frei.

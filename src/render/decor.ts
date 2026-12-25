@@ -105,6 +105,90 @@ const cow = (coat: string, spot: string): Painter => (ctx, c) => {
   blob(ctx, c(spot), [[-0.2, 0.62, 0.17], [0.2, 0.7, 0.12]]);
 };
 
+/** Kiefer: hoher rötlicher Stamm, flache Krone. */
+const pine = (dark: string, light: string, lean: number): Painter => (ctx, c) => {
+  footShadow(ctx, 0.24);
+  shape(ctx, c('#8a5a3e'), [[-0.032, 0], [0.032, 0], [0.018 + lean, 0.7], [-0.018 + lean, 0.7]]);
+  shape(ctx, c('#b0744c'), [[0.006, 0], [0.032, 0], [0.018 + lean, 0.7], [0.002 + lean, 0.7]]);
+  blob(ctx, c(dark), [[-0.17 + lean, 0.66, 0.13], [0.15 + lean, 0.7, 0.14], [lean, 0.8, 0.17], [-0.09 + lean, 0.86, 0.11]]);
+  blob(ctx, c(light), [[0.18 + lean, 0.74, 0.08], [0.05 + lean, 0.88, 0.1], [-0.12 + lean, 0.72, 0.06]]);
+};
+
+const birch = (s: number): Painter => (ctx, c) => {
+  footShadow(ctx, 0.22);
+  shape(ctx, c('#eceae2'), [[-0.026, 0], [0.026, 0], [0.012, 0.7], [-0.012, 0.7]]);
+  ctx.fillStyle = c('#4a4640');
+  for (const y of [0.1, 0.2, 0.33]) ctx.fillRect(-0.024, -y, 0.03, 0.018);
+  blob(ctx, c('#6f9a48'), [[-0.12 * s, 0.5, 0.13], [0.1 * s, 0.6, 0.15], [-0.05 * s, 0.76, 0.14], [0.04, 0.88, 0.1]]);
+  blob(ctx, c('#a3c766'), [[0.14 * s, 0.63, 0.08], [0.02, 0.8, 0.08], [0.06, 0.9, 0.06], [-0.08 * s, 0.53, 0.06]]);
+};
+
+/** Wacholder, schmal wie eine Säule */
+const juniper = (w: number): Painter => (ctx, c) => {
+  footShadow(ctx, w);
+  const body = (half: number, shift: number) => [[shift - half * 0.7, 0], [shift - half, 0.35], [shift - half * 0.6, 0.75], [shift, 1], [shift + half * 0.65, 0.72], [shift + half, 0.3], [shift + half * 0.7, 0]] as const;
+  shape(ctx, c('#34543f'), body(w, 0));
+  shape(ctx, c('#557a55'), body(w * 0.48, w * 0.4));
+};
+
+const heather = (dark: string, light: string): Painter => (ctx, c) => {
+  blob(ctx, c(dark), [[-0.5, 0.16, 0.24], [0, 0.26, 0.34], [0.5, 0.15, 0.23]]);
+  blob(ctx, c(light), [[-0.38, 0.28, 0.13], [0.12, 0.44, 0.18], [0.56, 0.23, 0.11]]);
+};
+
+const sheep: Painter = (ctx, c) => {
+  footShadow(ctx, 0.42);
+  ctx.fillStyle = c('#2f2b2a');
+  for (const x of [-0.28, -0.1, 0.12, 0.26]) ctx.fillRect(x, -0.32, 0.07, 0.32);
+  blob(ctx, c('#b9b3a6'), [[-0.22, 0.48, 0.23], [0.05, 0.52, 0.27], [0.25, 0.47, 0.2]]);
+  blob(ctx, c('#dcd7ca'), [[-0.12, 0.6, 0.13], [0.16, 0.62, 0.13]]);
+  blob(ctx, c('#2f2b2a'), [[0.48, 0.62, 0.13]]);
+};
+
+const windmill: Painter = (ctx, c) => {
+  footShadow(ctx, 0.24);
+  shape(ctx, c('#a9553f'), [[-0.17, 0], [0.17, 0], [0.15, 0.2], [-0.15, 0.2]]);
+  shape(ctx, c('#6d5a48'), [[-0.15, 0.2], [0.15, 0.2], [0.085, 0.62], [-0.085, 0.62]]);
+  shape(ctx, c('#8d775e'), [[0.02, 0.2], [0.15, 0.2], [0.085, 0.62], [0.02, 0.62]]);
+  blob(ctx, c('#4d4139'), [[0, 0.63, 0.09]]);
+  ctx.strokeStyle = c('#f1ece0');
+  ctx.lineWidth = 0.05;
+  ctx.beginPath();
+  for (const a of [0.5, 0.5 + Math.PI / 2]) {
+    ctx.moveTo(-Math.cos(a) * 0.36, -0.63 - Math.sin(a) * 0.36);
+    ctx.lineTo(Math.cos(a) * 0.36, -0.63 + Math.sin(a) * 0.36);
+  }
+  ctx.stroke();
+};
+
+/** Radarkuppel der Wasserkuppe */
+const radome: Painter = (ctx, c) => {
+  footShadow(ctx, 0.4);
+  shape(ctx, c('#c9c4b6'), [[-0.3, 0], [0.3, 0], [0.3, 0.3], [-0.3, 0.3]]);
+  shape(ctx, c('#9d988c'), [[-0.3, 0], [-0.1, 0], [-0.1, 0.3], [-0.3, 0.3]]);
+  blob(ctx, c('#c3ccd2'), [[0, 0.62, 0.36]]);
+  blob(ctx, c('#f7f8f5'), [[0.06, 0.66, 0.29]]);
+  ctx.strokeStyle = c('#a9b4bb');
+  ctx.lineWidth = 0.014;
+  ctx.beginPath();
+  for (const w of [0.12, 0.27]) {
+    ctx.moveTo(w, -0.62);
+    ctx.ellipse(0, -0.62, w, 0.355, 0, 0, Math.PI * 2);
+  }
+  for (const y of [0.45, 0.62, 0.79]) {
+    const half = Math.sqrt(0.36 ** 2 - (y - 0.62) ** 2);
+    ctx.moveTo(-half, -y);
+    ctx.lineTo(half, -y);
+  }
+  ctx.stroke();
+};
+
+const cross: Painter = (ctx, c) => {
+  shape(ctx, c('#8b8a85'), [[-0.2, 0], [0.2, 0], [0.09, 0.12], [-0.09, 0.12]]);
+  shape(ctx, c('#5b4331'), [[-0.035, 0.08], [0.035, 0.08], [0.035, 1], [-0.035, 1]]);
+  shape(ctx, c('#5b4331'), [[-0.24, 0.68], [0.24, 0.68], [0.24, 0.75], [-0.24, 0.75]]);
+};
+
 const PAINTERS = {
   fir0: fir('#28503a', '#3c6d47', 0.24),
   fir1: fir('#2d5a3c', '#487a4c', 0.27),
@@ -120,6 +204,19 @@ const PAINTERS = {
   tuft0: tuft('#55753f', '#86a659'),
   tuft1: tuft('#6d8545', '#a9b968'),
   bale,
+  pine0: pine('#35583f', '#55794f', 0.03),
+  pine1: pine('#3c6145', '#628655', -0.03),
+  pine2: pine('#2f5039', '#4a6e49', 0),
+  birch0: birch(1),
+  birch1: birch(-1),
+  juniper0: juniper(0.17),
+  juniper1: juniper(0.24),
+  heather0: heather('#8d5c92', '#c08ac0'),
+  heather1: heather('#7c5587', '#ab76b2'),
+  sheep,
+  windmill,
+  radome,
+  cross,
   cow0: cow('#f4efe6', '#54433b'),
   cow1: cow('#a86b42', '#8d5534'),
 } satisfies Record<string, Painter>;

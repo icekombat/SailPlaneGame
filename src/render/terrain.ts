@@ -6,6 +6,7 @@ import type { World } from '../world/world';
 import type { Camera } from './camera';
 import { drawDecor, drawGlow, prepareDecor } from './decor';
 import { CELL, CELLS, nearer, ROAD, segmentOf, type Field, type House, type Lake, type Segment } from './landscape';
+import { SCENERY } from './scenery';
 import { css, lit, mix, type Palette } from './palette';
 
 const SEG = TUNING.world.segmentSize;
@@ -151,9 +152,9 @@ function track(ctx: Ctx, cam: Camera, seg: Segment, k: number, p: Palette) {
 }
 
 /** Unregelmäßige hellere und dunklere Zonen gliedern Hang und Dorfwiese. */
-function zones(ctx: Ctx, cam: Camera, seg: Segment, seed: number, p: Palette, list: ReadonlyArray<readonly [string, number, number]>) {
+function zones(ctx: Ctx, cam: Camera, seg: Segment, seed: number, p: Palette, list: ReadonlyArray<readonly [string | CanvasGradient, number, number]>) {
   list.forEach(([color, depth, wave], n) => {
-    ctx.fillStyle = lit(color, p);
+    ctx.fillStyle = typeof color === 'string' ? lit(color, p) : color;
     ctx.beginPath();
     for (let k = 0; k <= CELLS; k++) {
       const x = seg.index * CELLS + k;
@@ -167,6 +168,55 @@ function zones(ctx: Ctx, cam: Camera, seg: Segment, seed: number, p: Palette, li
     }
     ctx.fill();
   });
+}
+
+/** Bodenfarbe im Hochgebirge nach Höhe über dem Tal: Wald, Alm, Geröll, Fels, Schnee. */
+const ALPINE = [[180, [84, 121, 63]], [270, [134, 168, 87]], [340, [150, 171, 104]], [420, [161, 157, 146]], [560, [176, 173, 165]], [630, [232, 238, 241]], [760, [251, 253, 253]]] as const;
+
+function alpineColor(level: number, p: Palette): string {
+  let i = 1;
+  while (i < ALPINE.length - 1 && ALPINE[i][0] < level) i++;
+  const [low, from] = ALPINE[i - 1];
+  const [high, to] = ALPINE[i];
+  return css(mix(mix(from, to, smoothstep(low, high, level)), p.tint, p.tintAmount));
+}
+
+function mountain(ctx: Ctx, cam: Camera, seg: Segment, seed: number, p: Palette) {
+  // Jede Schicht weiter vorn liegt tiefer am Berg.
+  const layer = (d: number) => {
+    const g = ctx.createLinearGradient(px(cam, seg, 0, d), 0, px(cam, seg, CELLS, d), 0);
+    for (let k = 0; k <= CELLS; k += 5) {
+      const rough = (noise(seed, (seg.index * CELLS + k) / 11, 620) - 0.5) * 110;
+      g.addColorStop(k / CELLS, alpineColor(seg.heights[k] - d * 2.6 + rough, p));
+    }
+    return g;
+  };
+  zones(ctx, cam, seg, seed, p, [[layer(0), 0, 0], [layer(14), 6, 18], [layer(34), 22, 30], [layer(62), 46, 40], [layer(100), 78, 60], [layer(160), 130, 80]]);
+  // Kanten und Rinnen im Fels: links im Schatten, rechts im Licht
+  for (let n = 0; n < 60; n++) {
+    const at = hash(seed, seg.index * 64 + n, 621) * (CELLS - 6) + 3;
+    const k = Math.round(at);
+    const d = 1 + hash(seed, seg.index * 64 + n, 622) ** 1.3 * 70;
+    const level = seg.heights[k] - d * 2.6;
+    if (level < 400) continue;
+    const tall = (9 + 26 * hash(seed, seg.index * 64 + n, 623)) * cam.ui;
+    const wide = (22 + 45 * hash(seed, seg.index * 64 + n, 624)) * cam.scale;
+    const x = px(cam, seg, k, d);
+    const y = py(cam, seg, k, d);
+    if (x < -60 || x > cam.width + 60) continue;
+    ctx.fillStyle = lit('#5f6770', p, 0.34);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - wide, y + tall);
+    ctx.lineTo(x - wide * 0.15, y + tall * 0.8);
+    ctx.fill();
+    ctx.fillStyle = lit('#ffffff', p, 0.26);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - wide * 0.15, y + tall * 0.8);
+    ctx.lineTo(x + wide * 0.75, y + tall * 0.9);
+    ctx.fill();
+  }
 }
 
 function lakeSurface(ctx: Ctx, cam: Camera, world: World, l: Lake, p: Palette, seed: number, clock: number) {
@@ -302,30 +352,50 @@ function house(ctx: Ctx, h: House, x: number, y: number, u: number, p: Palette) 
   const x0 = x - w / 2;
   ctx.fillStyle = 'rgba(16,30,30,0.18)';
   ctx.fillRect(x0 - w * 0.22, y - 1.5, w * 1.2, 3);
-  ctx.fillStyle = lit(h.church ? '#efe8da' : ['#f3ead8', '#e6d5bb', '#dfe0da'][h.tone], p);
+  const brick = h.style === 'brick';
+  const chalet = h.style === 'chalet';
+  const walls = brick ? ['#b4604a', '#a5543f', '#c17f62'] : ['#f3ead8', '#e6d5bb', '#dfe0da'];
+  ctx.fillStyle = lit(h.church ? (brick ? '#a9563f' : '#efe8da') : walls[h.tone], p);
   ctx.fillRect(x0, y - tall, w, tall);
   // Die sonnenabgewandte Seite liegt im Schatten.
   ctx.fillStyle = lit('#8d8577', p, 0.35);
   ctx.fillRect(x0, y - tall, w * 0.24, tall);
-  const rise = u * (h.church ? 1.7 : 0.62);
+  if (chalet && !h.church) {
+    // Oben Holz, unten weiß verputzt
+    ctx.fillStyle = lit(h.tone ? '#8a5e3c' : '#75492f', p);
+    ctx.fillRect(x0, y - tall, w, tall * 0.55);
+  }
+  const onion = chalet && h.church;
+  const rise = u * (h.church ? (onion ? 0.5 : 1.7) : chalet ? 0.42 : 0.62);
+  const eave = chalet && !h.church ? 0.72 : 0.62;
   if (!h.church) {
     ctx.fillStyle = lit('#8a7263', p);
     ctx.fillRect(x + w * 0.2, y - tall - rise * 0.92, u * 0.13, rise * 0.6);
   }
-  const roof = h.church ? ['#5d6670', '#76818c'] : h.roof ? ['#8b4236', '#a55243'] : ['#a34c36', '#c4654a'];
+  const roof = onion ? ['#4d7a6c', '#6b9c8b'] : h.church ? ['#5d6670', '#76818c'] : brick && h.roof ? ['#6b5a47', '#8f7a5e'] : chalet ? ['#5a4436', '#7a6250'] : h.roof ? ['#8b4236', '#a55243'] : ['#a34c36', '#c4654a'];
   ctx.fillStyle = lit(roof[1], p);
   ctx.beginPath();
-  ctx.moveTo(x - w * 0.62, y - tall + 0.5);
+  ctx.moveTo(x - w * eave, y - tall + 0.5);
   ctx.lineTo(x, y - tall - rise);
-  ctx.lineTo(x + w * 0.62, y - tall + 0.5);
+  ctx.lineTo(x + w * eave, y - tall + 0.5);
   ctx.fill();
   ctx.fillStyle = lit(roof[0], p);
   ctx.beginPath();
-  ctx.moveTo(x - w * 0.62, y - tall + 0.5);
+  ctx.moveTo(x - w * eave, y - tall + 0.5);
   ctx.lineTo(x, y - tall - rise);
   ctx.lineTo(x - w * 0.12, y - tall + 0.5);
   ctx.fill();
 
+  if (onion) {
+    // Zwiebelturm
+    ctx.fillStyle = lit(roof[1], p);
+    ctx.beginPath();
+    ctx.arc(x, y - tall - rise * 0.95, u * 0.33, 0, Math.PI * 2);
+    ctx.moveTo(x - u * 0.2, y - tall - rise * 1.4);
+    ctx.lineTo(x, y - tall - rise * 3);
+    ctx.lineTo(x + u * 0.2, y - tall - rise * 1.4);
+    ctx.fill();
+  }
   const side = u * 0.17;
   const wy = y - tall * (h.church ? 0.82 : 0.68);
   h.lamps.forEach((dusk, n) => {
@@ -494,8 +564,11 @@ export function drawTerrain(ctx: Ctx, cam: Camera, world: World, p: Palette, see
       continue;
     }
     band(ctx, cam, s, 0, CELLS, 0, Infinity, lit(GROUND[s.kind], p));
-    if (s.kind === 'ridge') zones(ctx, cam, s, seed, p, [['#6c8a4d', 6, 34], ['#5d7b48', 40, 70], ['#506e43', 105, 110]]);
-    if (s.kind === 'ridge') {
+    const { alpine } = SCENERY[world.region.id];
+    if (s.kind === 'ridge' && alpine) mountain(ctx, cam, s, seed, p);
+    if (s.kind === 'heath') zones(ctx, cam, s, seed, p, [['#a87fae', 5, 26], ['#93709c', 34, 60], ['#7f6a80', 100, 110]]);
+    if (s.kind === 'ridge' && !alpine) zones(ctx, cam, s, seed, p, [['#6c8a4d', 6, 34], ['#5d7b48', 40, 70], ['#506e43', 105, 110]]);
+    if (s.kind === 'ridge' && !alpine) {
       const meadow: Field = { a: 0, b: CELLS, d0: 0, d1: Infinity, crop: 'pasture', color: '' };
       rows(ctx, cam, s, meadow, 5, 11, 1.3, lit('#a9c272', p), 0.32, [11, 47]);
       rows(ctx, cam, s, meadow, 10, 13, 1.5, lit('#3f5c38', p), 0.3, [8, 83]);
