@@ -1,39 +1,146 @@
 import './style.css';
 import { Sound } from './audio/audio';
-import { isWeather } from './air/weather';
+import { isWeather, weatherFor, type WeatherKind } from './air/weather';
 import { TUNING } from './config/tuning';
 import { Game } from './core/game';
-import { NO_CONTROLS } from './core/state';
+import { NO_CONTROLS, type RunResult } from './core/state';
 import { Input } from './input/input';
+import { BADGES, BadgeWatcher, type BadgeId } from './meta/badges';
+import { dailySeed, dayKey, dayLabel, dayStreak } from './meta/daily';
+import { GhostRecorder, loadGhost, saveGhost, type GhostTrack } from './meta/ghost';
+import { loadBadges, loadBest, loadDaily, saveBadge, saveBest, saveDaily } from './meta/storage';
 import { Renderer } from './render/renderer';
 import { Hud } from './ui/hud';
-import { hideResult, showPause, showResult, showTitle } from './ui/screens';
+import { fillTitle, focusTitle, onMenu, showBadges, showPause, showResult, showScreen, type MenuChoice } from './ui/screens';
 
 const input = new Input(document.body);
 const renderer = new Renderer(document.getElementById('view') as HTMLCanvasElement);
 const sound = new Sound();
 const hud = new Hud();
 
+interface Route {
+  seed: number;
+  weather: WeatherKind;
+  /** Kalendertag, wenn es eine Tagesstrecke ist */
+  day: string | null;
+}
+
 /** Mit ?seed=123 lässt sich dieselbe Strecke immer wieder fliegen. */
-const seedParam = new URLSearchParams(location.search).get('seed');
+const params = new URLSearchParams(location.search);
+const seedParam = params.get('seed');
 const fixedSeed = seedParam !== null && /^\d+$/.test(seedParam) ? Number(seedParam) : null;
 /** ?weather=blue, windy, showers oder cumulus erzwingt eine Wetterlage. */
-const weatherParam = new URLSearchParams(location.search).get('weather');
+const weatherParam = params.get('weather');
+const fixedWeather = isWeather(weatherParam) ? weatherParam : null;
+/** Wer eine Strecke in der Adresse nennt, will auch genau die fliegen. */
+const primary = fixedSeed !== null || fixedWeather ? 'free' : 'daily';
+
+const freeRoute = (seed: number): Route => ({ seed, weather: fixedWeather ?? weatherFor(seed), day: null });
+const randomRoute = () => freeRoute(Math.floor(Math.random() * 1e9));
+const dailyRoute = (date: Date): Route => ({ seed: dailySeed(date), weather: weatherFor(dailySeed(date)), day: dayKey(date) });
+const routeKey = (r: Route) => `${r.seed}:${r.weather}`;
+
 let game!: Game;
+let route!: Route;
+/** Die freie Strecke, die der Titel gerade anbietet */
+let offered!: Route;
+let recorder: GhostRecorder | null = null;
+let ghost: GhostTrack | null = null;
+let badges: BadgeWatcher | null = null;
+let newBadges: BadgeId[] = [];
+let badgesOpen = false;
 let paused = false;
 let rest = 0;
 
-function newGame(): void {
-  game = new Game(fixedSeed ?? Math.floor(Math.random() * 1e9), isWeather(weatherParam) ? weatherParam : undefined);
+function prepare(next: Route): void {
+  route = next;
+  recorder = null;
+  badges = null;
+  game = new Game(route.seed, route.weather);
   renderer.attach(game);
+  renderer.setGhost(null);
   sound.attach(game);
   hud.attach(game);
-  game.events.on('finished', ({ result }) => {
-    showResult(result);
-    input.clear();
-  });
+  game.events.on('finished', ({ result }) => finish(result));
   rest = 0;
   if (import.meta.env.DEV) Object.assign(window, { game, renderer });
+}
+
+function start(next: Route): void {
+  showScreen(null);
+  badgesOpen = false;
+  setPaused(false);
+  prepare(next);
+  newBadges = [];
+  badges = new BadgeWatcher(game, (id) => {
+    if (saveBadge(id)) newBadges.push(id);
+  });
+  recorder = new GhostRecorder(game);
+  ghost = loadGhost(routeKey(route));
+  renderer.setGhost(ghost);
+  game.start();
+  input.clear();
+}
+
+function finish(result: RunResult): void {
+  const { points } = result;
+  const { day } = route;
+  // Geister alter Strecken werden irgendwann gelöscht, die Tageswertung bleibt.
+  const before = Math.max(ghost?.points ?? 0, (day && loadDaily()[day]) || 0);
+  if (recorder) saveGhost(routeKey(route), recorder.finish(points));
+  if (day) saveDaily(day, points);
+  const newBest = saveBest(points);
+  showResult(result, {
+    newBest,
+    best: loadBest(),
+    newRouteBest: points > before,
+    routeBest: before,
+    badges: BADGES.filter((b) => newBadges.includes(b.id)),
+  });
+  input.clear();
+}
+
+function openTitle(): void {
+  const today = new Date();
+  const daily = dailyRoute(today);
+  offered = fixedSeed !== null ? freeRoute(fixedSeed) : randomRoute();
+  prepare(primary === 'daily' ? daily : offered);
+  const scores = loadDaily();
+  fillTitle({
+    primary,
+    dailyDate: dayLabel(today),
+    dailyWeather: daily.weather,
+    dailyBest: scores[daily.day!] ?? null,
+    streak: dayStreak(scores, today),
+    freeRoute: fixedSeed !== null ? `Strecke ${fixedSeed}` : 'Zufällige Strecke',
+    freeWeather: offered.weather,
+    best: loadBest(),
+    badges: BADGES.filter((b) => loadBadges().has(b.id)).length,
+  });
+  badgesOpen = false;
+  showScreen('title');
+}
+
+function closeBadges(): void {
+  badgesOpen = false;
+  showScreen('title');
+  focusTitle(primary);
+}
+
+function choose(choice: MenuChoice): void {
+  switch (choice) {
+    case 'daily': return start(dailyRoute(new Date()));
+    case 'free': return start(offered);
+    case 'again': return start(route);
+    case 'new': return start(randomRoute());
+    case 'title':
+      openTitle();
+      return focusTitle(primary);
+    case 'badges':
+      badgesOpen = true;
+      return showBadges(loadBadges());
+    case 'back': return closeBadges();
+  }
 }
 
 function setPaused(on: boolean): void {
@@ -41,23 +148,16 @@ function setPaused(on: boolean): void {
   showPause(paused);
 }
 
-function begin(): void {
-  showTitle(false, game.state.weather);
-  hideResult();
-  setPaused(false);
-  if (game.state.phase !== 'ready') newGame();
-  game.start();
-  input.clear();
-}
-
 /** Tasten, die nicht zum Fliegen gehören. */
 function handleMenuKeys(): void {
   if (input.take('mute')) hud.toast(sound.toggleMute() ? 'Ton aus' : 'Ton an', 'good');
   const { phase } = game.state;
-  if (input.take('restart') && phase !== 'ready') begin();
-  if (input.take('pause')) setPaused(!paused);
-  if (paused || phase === 'ready' || phase === 'finished') {
-    if (input.take('action')) paused ? setPaused(false) : begin();
+  if (input.take('restart') && phase !== 'ready') return start(route);
+  if (input.take('pause')) badgesOpen ? closeBadges() : setPaused(!paused);
+  if ((paused || phase === 'ready' || phase === 'finished') && input.take('action')) {
+    if (paused) setPaused(false);
+    else if (badgesOpen) closeBadges();
+    else choose(phase === 'finished' ? 'again' : primary);
   }
 }
 
@@ -75,6 +175,8 @@ function frame(now: number): void {
       while (rest >= TUNING.step) {
         renderer.remember();
         game.step(controls);
+        recorder?.record();
+        badges?.step();
         controls = { ...controls, action: NO_CONTROLS.action, exit: NO_CONTROLS.exit };
         rest -= TUNING.step;
       }
@@ -86,17 +188,21 @@ function frame(now: number): void {
 }
 
 // Safari gibt den Ton nur direkt in der Eingabe selbst frei.
-for (const type of ['pointerup', 'keydown'] as const) addEventListener(type, () => sound.unlock());
+// In der Capture-Phase, weil Menüknöpfe die Taste nicht weiterreichen.
+for (const type of ['pointerup', 'keydown'] as const) addEventListener(type, () => sound.unlock(), true);
 
 addEventListener('blur', () => setPaused(true));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     setPaused(true);
     sound.update(game, 0, false);
+  } else if (game.state.phase === 'ready' && route.day && route.day !== dayKey(new Date())) {
+    // Der Titel lag über Mitternacht offen.
+    openTitle();
   }
 });
 
 document.getElementById('boot')?.remove();
-newGame();
-showTitle(true, game.state.weather);
+onMenu(choose);
+openTitle();
 requestAnimationFrame(frame);

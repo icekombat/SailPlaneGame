@@ -62,9 +62,21 @@
         <li><kbd>→</kbd> weiterfliegen</li>
         <li><kbd>←</kbd> Bremsklappen</li>
       </ul>
-      <p id="title-weather" class="quiet"></p>
-      <button data-press="action">Start</button>
+      <div class="choices">
+        <button data-menu="daily"><b>Tagesstrecke</b><span id="daily-info"></span><span id="daily-best"></span></button>
+        <button data-menu="free" class="second"><b>Freier Flug</b><span id="free-info"></span></button>
+      </div>
+      <button data-menu="badges" class="second small">Abzeichen <span id="badge-count"></span></button>
       <p id="title-best" class="quiet"></p>
+    </section>
+
+    <section id="badges" class="screen" hidden>
+      <div>
+        <h2>Abzeichen</h2>
+        <p id="badges-count" class="quiet"></p>
+      </div>
+      <ul id="badge-list" class="badges"></ul>
+      <button data-menu="back">Zurück</button>
     </section>
 
     <section id="pause" class="screen" hidden>
@@ -84,8 +96,16 @@
         <div><dt>Gelandet um</dt><dd id="result-time"></dd></div>
         <div><dt>Größte Höhe</dt><dd id="result-alt"></dd></div>
       </dl>
-      <button data-press="action">Nochmal</button>
-      <p id="result-best" class="quiet"></p>
+      <p class="quiet records"><span id="result-route"></span><span id="result-best"></span></p>
+      <div id="result-new">
+        <p class="quiet">Neu verdient</p>
+        <ul id="result-badges" class="badges"></ul>
+      </div>
+      <div class="actions">
+        <button data-menu="again">Nochmal</button>
+        <button data-menu="new" class="second">Neue Strecke</button>
+        <button data-menu="title" class="second">Menü</button>
+      </div>
     </section>
 
     <script type="module" src="/src/main.ts"></script>

@@ -1,8 +1,7 @@
 import { WEATHER, type WeatherKind } from '../air/weather';
 import type { RunResult } from '../core/state';
+import { BADGES, type Badge } from '../meta/badges';
 import { clockText, km } from './format';
-
-const BEST_KEY = 'sailplane.best';
 
 const TITLES = { airfield: 'Am Platz gelandet', outlanding: 'Außenlandung', crash: 'Bruchlandung' } as const;
 const TEXTS = {
@@ -11,43 +10,97 @@ const TEXTS = {
   crash: 'Das hat gekracht. Nur die halbe Strecke zählt.',
 } as const;
 
-export const loadBest = (): number => {
-  try {
-    return Number(localStorage.getItem(BEST_KEY)) || 0;
-  } catch {
-    return 0;
-  }
-};
+export type MenuChoice = 'daily' | 'free' | 'badges' | 'back' | 'again' | 'new' | 'title';
 
-const show = (id: string, on: boolean) => {
-  document.getElementById(id)!.hidden = !on;
-};
-
-export function showTitle(on: boolean, weather: WeatherKind): void {
-  show('title', on);
-  const { name, tip } = WEATHER[weather];
-  document.getElementById('title-weather')!.textContent = `${name}: ${tip}`;
-  const best = loadBest();
-  document.getElementById('title-best')!.textContent = best ? `Bestleistung: ${best} Punkte` : '';
+export interface TitleInfo {
+  /** Welche Wahl die Leertaste startet */
+  primary: 'daily' | 'free';
+  dailyDate: string;
+  dailyWeather: WeatherKind;
+  /** null = heute noch nicht geflogen */
+  dailyBest: number | null;
+  streak: number;
+  freeRoute: string;
+  freeWeather: WeatherKind;
+  best: number;
+  badges: number;
 }
 
-export const showPause = (on: boolean) => show('pause', on);
-
-export function hideResult(): void {
-  show('result', false);
+export interface ResultInfo {
+  newBest: boolean;
+  best: number;
+  newRouteBest: boolean;
+  /** 0 = auf dieser Strecke gibt es noch keine Wertung */
+  routeBest: number;
+  badges: Badge[];
 }
 
-export function showResult(r: RunResult): void {
-  const best = loadBest();
-  const record = r.points > best;
-  if (record) {
-    try {
-      localStorage.setItem(BEST_KEY, String(r.points));
-    } catch {
-      // Ohne Speicher gibt es eben keine Bestleistung.
-    }
-  }
-  const set = (id: string, text: string) => (document.getElementById(id)!.textContent = text);
+const el = (id: string) => document.getElementById(id)!;
+const set = (id: string, text: string) => (el(id).textContent = text);
+const button = (choice: MenuChoice, parent: string) => el(parent).querySelector<HTMLElement>(`[data-menu='${choice}']`)!;
+
+/** Meldet jeden Menüknopf genau einmal, egal ob mit Maus, Finger oder Tastatur. */
+export function onMenu(handler: (choice: MenuChoice) => void): void {
+  const menuButton = (e: Event) => (e.target as Element).closest?.<HTMLElement>('[data-menu]');
+  document.addEventListener('click', (e) => {
+    const choice = menuButton(e)?.dataset.menu;
+    // Ein Doppeltipp soll nicht auch noch den Knopf treffen, der danach an derselben Stelle erscheint.
+    if (choice && e.detail < 2) handler(choice as MenuChoice);
+  });
+  document.addEventListener('keydown', (e) => {
+    if ((e.key !== 'Enter' && e.key !== ' ') || !menuButton(e)) return;
+    // Der Browser macht daraus einen Klick. Die Spielsteuerung darf die Taste nicht auch noch sehen.
+    e.stopPropagation();
+    if (e.repeat) e.preventDefault();
+  });
+}
+
+const SCREENS = ['title', 'badges', 'result'] as const;
+
+/** Zeigt genau einen der Bildschirme, bei null nur das Spiel. */
+export function showScreen(name: (typeof SCREENS)[number] | null): void {
+  for (const id of SCREENS) el(id).hidden = id !== name;
+}
+
+const focus = (target: HTMLElement) => target.focus({ preventScroll: true });
+
+export function fillTitle(info: TitleInfo): void {
+  set('daily-info', `${info.dailyDate} · ${WEATHER[info.dailyWeather].name}`);
+  const best = info.dailyBest === null ? 'Heute noch nicht geflogen' : `Heute: ${info.dailyBest} Punkte`;
+  set('daily-best', info.streak > 1 ? `${best} · ${info.streak} Tage in Folge` : best);
+  set('free-info', `${info.freeRoute} · ${WEATHER[info.freeWeather].name}`);
+  set('badge-count', `${info.badges} von ${BADGES.length}`);
+  set('title-best', info.best ? `Bestleistung: ${info.best} Punkte` : '');
+  for (const choice of ['daily', 'free'] as const) button(choice, 'title').classList.toggle('second', choice !== info.primary);
+}
+
+export const focusTitle = (choice: 'daily' | 'free') => focus(button(choice, 'title'));
+
+export const showPause = (on: boolean) => {
+  el('pause').hidden = !on;
+};
+
+function badgeItem(badge: Badge, earned: boolean): HTMLLIElement {
+  const item = document.createElement('li');
+  item.className = earned ? 'earned' : 'open';
+  const name = document.createElement('b');
+  name.textContent = badge.name;
+  const text = document.createElement('span');
+  text.textContent = badge.text;
+  item.append(name, text);
+  return item;
+}
+
+export function showBadges(earned: ReadonlySet<string>): void {
+  set('badges-count', `${BADGES.filter((b) => earned.has(b.id)).length} von ${BADGES.length} verdient`);
+  const sorted = [...BADGES].sort((a, b) => Number(earned.has(b.id)) - Number(earned.has(a.id)));
+  el('badge-list').replaceChildren(...sorted.map((b) => badgeItem(b, earned.has(b.id))));
+  showScreen('badges');
+  el('badge-list').scrollTop = 0;
+  focus(button('back', 'badges'));
+}
+
+export function showResult(r: RunResult, info: ResultInfo): void {
   set('result-title', TITLES[r.kind]);
   set('result-text', TEXTS[r.kind]);
   set('result-km', `${km(r.km)} km`);
@@ -56,7 +109,13 @@ export function showResult(r: RunResult): void {
   set('result-time', `${clockText(r.hour)} Uhr`);
   set('result-alt', `${Math.round(r.maxAlt)} m`);
   set('result-points', String(r.points));
-  set('result-best', record ? 'Neue Bestleistung!' : `Bestleistung: ${best}`);
-  document.getElementById('result')!.dataset.kind = r.kind;
-  show('result', true);
+  set('result-route', info.newRouteBest ? 'Neuer bester Flug auf dieser Strecke' : info.routeBest ? `Bester Flug auf dieser Strecke: ${info.routeBest}` : '');
+  set('result-best', info.newBest ? 'Neue Bestleistung!' : `Bestleistung: ${info.best}`);
+  el('result-badges').replaceChildren(...info.badges.map((b) => badgeItem(b, true)));
+  el('result-new').hidden = info.badges.length === 0;
+  const screen = el('result');
+  screen.dataset.kind = r.kind;
+  showScreen('result');
+  screen.scrollTop = 0;
+  focus(button('again', 'result'));
 }

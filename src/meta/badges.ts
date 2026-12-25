@@ -1,0 +1,79 @@
+import type { Game } from '../core/game';
+import type { RunResult } from '../core/state';
+import { distanceKm } from '../scoring/scoring';
+import { ridgeAt, type Ridge } from '../world/ridges';
+
+export const BADGES = [
+  { id: 'airfield', name: 'Heimgebracht', text: 'Auf einem Platz hinter dem Start landen.' },
+  { id: 'soft', name: 'Samtpfote', text: 'Ganz weich aufsetzen.' },
+  { id: 'centring', name: 'Feines Gehör', text: 'Dreimal hintereinander perfekt zentrieren.' },
+  { id: 'ridge', name: 'Hangflieger', text: 'Einen ganzen Höhenrücken unter 300 m über dem Boden abfliegen.' },
+  { id: 'rescue', name: 'Gerettet', text: 'Aus weniger als 150 m über dem Boden wieder über 800 m steigen.' },
+  { id: 'distance', name: 'Streckenflieger', text: 'In einem Flug 50 km weit kommen.' },
+  { id: 'late', name: 'Letztes Licht', text: 'Nach 20 Uhr heil landen.' },
+  { id: 'blue', name: 'Blauflieger', text: 'Bei Blauthermik auf einem Platz landen.' },
+  { id: 'windy', name: 'Sturmvogel', text: 'Bei starkem Wind auf einem Platz landen.' },
+  { id: 'showers', name: 'Regenflieger', text: 'Bei Schauern auf einem Platz landen.' },
+] as const;
+
+export type Badge = (typeof BADGES)[number];
+export type BadgeId = Badge['id'];
+
+/** Schaut einem Flug zu und meldet jedes verdiente Abzeichen einmal. */
+export class BadgeWatcher {
+  private readonly earned = new Set<BadgeId>();
+  private perfectTaps = 0;
+  private wasLow = false;
+  private ridge: Ridge | null = null;
+  private lastX: number;
+
+  constructor(private readonly game: Game, private readonly onEarn: (id: BadgeId) => void) {
+    this.lastX = game.state.glider.x;
+    game.events.on('tap', ({ quality }) => {
+      // „Zentriert“ heißt nur, dass es nichts mehr zu verbessern gab.
+      if (quality === 'centred') return;
+      this.perfectTaps = quality === 'perfect' ? this.perfectTaps + 1 : 0;
+      if (this.perfectTaps >= 3) this.earn('centring');
+    });
+    game.events.on('touchdown', ({ result }) => this.landed(result));
+  }
+
+  /** Nach jedem Simulationsschritt aufrufen. */
+  step(): void {
+    const { state: s, world } = this.game;
+    if (s.phase !== 'flying' && s.phase !== 'circling') return;
+    const { x, alt } = s.glider;
+    const agl = alt - world.heightAt(x);
+
+    if (distanceKm(x) >= 50) this.earn('distance');
+    if (agl < 150) this.wasLow = true;
+    if (this.wasLow && agl > 800) this.earn('rescue');
+    this.followRidge(x, agl);
+    this.lastX = x;
+  }
+
+  private followRidge(x: number, agl: number): void {
+    const here = ridgeAt(this.game.state.seed, x);
+    if (here && this.lastX < here.from) this.ridge = here;
+    if (!this.ridge) return;
+    if (x > this.ridge.to) this.earn('ridge');
+    if (!here || agl >= 300) this.ridge = null;
+  }
+
+  private landed(result: RunResult): void {
+    if (result.kind === 'crash') return;
+    if (result.soft) this.earn('soft');
+    if (result.hour >= 20) this.earn('late');
+    // Am Startplatz gibt es keinen Bonus, dort zählt eine Landung nicht.
+    if (result.kind !== 'airfield' || result.multiplier <= 1) return;
+    this.earn('airfield');
+    const { weather } = this.game.state;
+    if (weather !== 'cumulus') this.earn(weather);
+  }
+
+  private earn(id: BadgeId): void {
+    if (this.earned.has(id)) return;
+    this.earned.add(id);
+    this.onEarn(id);
+  }
+}
