@@ -7,6 +7,8 @@ import { drawClouds } from './clouds';
 import { drawThermalHints, drawThermalRing, Dust, Trail } from './effects';
 import { drawGlider, ELEVATION_SIN } from './glider';
 import { lit, paletteAt, type Palette } from './palette';
+import type { GhostTrack } from '../meta/ghost';
+import { drawCloudShadows } from './shadows';
 import { drawShowers } from './showers';
 import { drawRidges, drawSky } from './sky';
 import { drawRidgeWind, drawTerrain } from './terrain';
@@ -58,6 +60,9 @@ export class Renderer {
     });
   }
 
+  /** Geist, der in dieser Runde mitfliegt. */
+  setGhost(_track: GhostTrack | null): void {}
+
   /** Vor jedem Simulationsschritt aufrufen, damit dazwischen interpoliert werden kann. */
   remember(): void {
     this.previous.x = this.game.state.glider.x;
@@ -88,6 +93,7 @@ export class Renderer {
     if (s.weather === 'showers') drawShowers(ctx, cam, game.world, p, s.seed, s.time, s.hour);
     drawThermalHints(ctx, cam, p, game.air, game.world, s.seed, s.time, s.hour);
     drawTerrain(ctx, cam, game.world, p, s.seed, this.clock);
+    drawCloudShadows(ctx, cam, p, game);
     drawRidgeWind(ctx, cam, game.world, p, s.seed, this.clock);
     if (s.phase === 'launch') this.drawCable(p, x, alt);
     this.drawPlane(p, x, alt, dt);
