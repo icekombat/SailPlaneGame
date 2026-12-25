@@ -1,9 +1,12 @@
 import { WEATHER, type WeatherKind } from '../air/weather';
+import { REGION_IDS, REGIONS, type RegionId } from '../config/regions';
 import { LEVEL_IDS, LEVELS, type Level } from '../config/levels';
 import type { RunResult } from '../core/state';
 import { BADGES, type Badge } from '../meta/badges';
+import type { Wish } from '../meta/storage';
 import type { Surface } from '../world/world';
 import { clockText, km } from './format';
+import { drawGermany } from './germany';
 import { fillLevelInfo } from './level-info';
 
 const TITLES = { airfield: 'Am Platz gelandet', outlanding: 'Außenlandung', crash: 'Bruchlandung' } as const;
@@ -20,18 +23,19 @@ const CRASHES: Record<Surface, string> = {
   airfield: 'Zu hart aufgesetzt: Kurz vor dem Boden abfangen.',
 };
 
-export type MenuChoice = 'daily' | 'free' | 'badges' | 'info' | 'back' | 'again' | 'new' | 'title' | Level;
+export type MenuChoice = 'daily' | 'free' | 'badges' | 'info' | 'back' | 'again' | 'new' | 'title' | 'go' | 'surprise' | Level | `region:${RegionId}` | `weather:${WeatherKind | 'any'}`;
 
 export interface TitleInfo {
   /** Welche Wahl die Leertaste startet */
   primary: 'daily' | 'free';
   dailyDate: string;
   dailyWeather: WeatherKind;
+  dailyRegion: RegionId;
   /** null = heute noch nicht geflogen */
   dailyBest: number | null;
   streak: number;
-  freeRoute: string;
-  freeWeather: WeatherKind;
+  /** Nur wenn die Adresse eine bestimmte Strecke nennt */
+  fixedSeed: number | null;
   best: number;
   badges: number;
   level: Level;
@@ -39,6 +43,7 @@ export interface TitleInfo {
 
 export interface ResultInfo {
   level: Level;
+  region: RegionId;
   newBest: boolean;
   best: number;
   newRouteBest: boolean;
@@ -67,7 +72,7 @@ export function onMenu(handler: (choice: MenuChoice) => void): void {
   });
 }
 
-const SCREENS = ['title', 'badges', 'levels', 'result'] as const;
+const SCREENS = ['title', 'free', 'badges', 'levels', 'result'] as const;
 
 /** Zeigt genau einen der Bildschirme, bei null nur das Spiel. */
 export function showScreen(name: (typeof SCREENS)[number] | null): void {
@@ -77,10 +82,11 @@ export function showScreen(name: (typeof SCREENS)[number] | null): void {
 const focus = (target: HTMLElement) => target.focus({ preventScroll: true });
 
 export function fillTitle(info: TitleInfo): void {
-  set('daily-info', `${info.dailyDate} · ${WEATHER[info.dailyWeather].name}`);
+  set('daily-info', info.dailyDate);
+  set('daily-place', `${REGIONS[info.dailyRegion].name} · ${WEATHER[info.dailyWeather].name}`);
   const best = info.dailyBest === null ? 'Heute noch nicht geflogen' : `Heute: ${info.dailyBest} Punkte`;
   set('daily-best', info.streak > 1 ? `${best} · ${info.streak} Tage in Folge` : best);
-  set('free-info', `${info.freeRoute} · ${WEATHER[info.freeWeather].name}`);
+  set('free-info', `${info.fixedSeed === null ? '' : `Strecke ${info.fixedSeed} · `}Region und Wetter wählen`);
   set('badge-count', `${info.badges} von ${BADGES.length}`);
   set('level-text', LEVELS[info.level].text);
   for (const id of LEVEL_IDS) button(id, 'title').setAttribute('aria-pressed', String(id === info.level));
@@ -89,6 +95,35 @@ export function fillTitle(info: TitleInfo): void {
 }
 
 export const focusTitle = (choice: 'daily' | 'free' | 'badges' | 'info') => focus(button(choice, 'title'));
+
+function option(choice: MenuChoice, on: boolean, name: string, text = ''): HTMLButtonElement {
+  const item = document.createElement('button');
+  item.dataset.menu = choice;
+  item.setAttribute('aria-pressed', String(on));
+  const label = document.createElement('b');
+  label.textContent = name;
+  item.append(label);
+  if (text) {
+    const more = document.createElement('span');
+    more.textContent = text;
+    item.append(more);
+  }
+  return item;
+}
+
+/** Auswahl für den freien Flug. `picked` behält den Tastaturfokus, wenn sich die Liste neu aufbaut. */
+export function showFree(wish: Wish, best: number, picked: MenuChoice = 'go'): void {
+  drawGermany(el('germany'), wish.region);
+  el('region-list').replaceChildren(...REGION_IDS.map((id) => option(`region:${id}`, id === wish.region, REGIONS[id].name, REGIONS[id].text)));
+  const kinds = Object.values(WEATHER);
+  el('weather-list').replaceChildren(
+    option('weather:any', !wish.weather, 'Zufälliges Wetter'),
+    ...kinds.map((w) => option(`weather:${w.kind}`, w.kind === wish.weather, w.name)),
+  );
+  set('free-best', best ? `Bestleistung hier: ${best} Punkte` : 'Hier bist du noch nicht geflogen');
+  showScreen('free');
+  focus(el('free').querySelector<HTMLElement>(`button[data-menu='${picked}']`)!);
+}
 
 export const showPause = (on: boolean) => {
   el('pause').hidden = !on;
@@ -132,7 +167,7 @@ export function showResult(r: RunResult, info: ResultInfo): void {
   set('result-alt', `${Math.round(r.maxAlt)} m`);
   set('result-points', String(r.points));
   set('result-route', info.newRouteBest ? 'Neuer bester Flug auf dieser Strecke' : info.routeBest ? `Bester Flug auf dieser Strecke: ${info.routeBest}` : '');
-  set('result-level', `Stufe: ${LEVELS[info.level].name}`);
+  set('result-level', `${REGIONS[info.region].name} · ${LEVELS[info.level].name}`);
   set('result-best', info.newBest ? 'Neue Bestleistung!' : `Bestleistung: ${info.best}`);
   el('result-badges').replaceChildren(...info.badges.map((b) => badgeItem(b, true)));
   el('result-new').hidden = info.badges.length === 0;

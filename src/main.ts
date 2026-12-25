@@ -2,6 +2,7 @@ import './style.css';
 import { Sound } from './audio/audio';
 import { isWeather, weatherFor, type WeatherKind } from './air/weather';
 import { LEVEL_IDS, LEVELS, type Level } from './config/levels';
+import { isRegion, REGION_IDS, regionForDay, REGIONS, type RegionId } from './config/regions';
 import { TUNING } from './config/tuning';
 import { Game } from './core/game';
 import { NO_CONTROLS, type RunResult } from './core/state';
@@ -9,10 +10,10 @@ import { Input } from './input/input';
 import { BADGES, BadgeWatcher, type BadgeId } from './meta/badges';
 import { dailySeed, dayKey, dayLabel, dayStreak } from './meta/daily';
 import { GhostRecorder, loadGhost, saveGhost, type GhostTrack } from './meta/ghost';
-import { loadBadges, loadBest, loadDaily, loadLevel, saveBadge, saveBest, saveDaily, saveLevel } from './meta/storage';
+import { bestAnywhere, loadBadges, loadBest, loadDaily, loadLevel, loadWish, saveBadge, saveBest, saveDaily, saveLevel, saveWish, type Wish } from './meta/storage';
 import { Renderer } from './render/renderer';
 import { Hud } from './ui/hud';
-import { fillTitle, focusTitle, onMenu, showBadges, showLevelInfo, showPause, showResult, showScreen, type MenuChoice } from './ui/screens';
+import { fillTitle, focusTitle, onMenu, showBadges, showFree, showLevelInfo, showPause, showResult, showScreen, type MenuChoice } from './ui/screens';
 
 const input = new Input(document.body);
 const renderer = new Renderer(document.getElementById('view') as HTMLCanvasElement);
@@ -22,6 +23,7 @@ const hud = new Hud();
 interface Route {
   seed: number;
   weather: WeatherKind;
+  region: RegionId;
   /** Kalendertag, wenn es eine Tagesstrecke ist */
   day: string | null;
 }
@@ -33,14 +35,26 @@ const fixedSeed = seedParam !== null && /^\d+$/.test(seedParam) ? Number(seedPar
 /** ?weather=blue, windy, showers oder cumulus erzwingt eine Wetterlage. */
 const weatherParam = params.get('weather');
 const fixedWeather = isWeather(weatherParam) ? weatherParam : null;
+/** ?region=heide, rhoen oder alpen */
+const regionParam = params.get('region');
+const fixedRegion = isRegion(regionParam) ? regionParam : null;
 /** Wer eine Strecke in der Adresse nennt, will auch genau die fliegen. */
-const primary = fixedSeed !== null || fixedWeather ? 'free' : 'daily';
+const primary = fixedSeed !== null || fixedWeather || fixedRegion ? 'free' : 'daily';
 
-const freeRoute = (seed: number): Route => ({ seed, weather: fixedWeather ?? weatherFor(seed), day: null });
-const randomRoute = () => freeRoute(Math.floor(Math.random() * 1e9));
-const dailyRoute = (date: Date): Route => ({ seed: dailySeed(date), weather: weatherFor(dailySeed(date)), day: dayKey(date) });
+const saved = loadWish();
+let wish: Wish = { region: fixedRegion ?? saved.region, weather: fixedWeather ?? (fixedSeed === null ? saved.weather : null) };
+/** Nach „Überrasch mich“ bringt auch „Neue Strecke“ wieder eine Überraschung. */
+let surprised = false;
+
+const randomSeed = () => Math.floor(Math.random() * 1e9);
+const freeRoute = (seed: number): Route => ({ seed, weather: wish.weather ?? weatherFor(seed), region: wish.region, day: null });
+const surpriseRoute = (): Route => {
+  const seed = randomSeed();
+  return { seed, weather: weatherFor(seed), region: REGION_IDS[Math.floor(Math.random() * REGION_IDS.length)], day: null };
+};
+const dailyRoute = (date: Date): Route => ({ seed: dailySeed(date), weather: weatherFor(dailySeed(date)), region: regionForDay(date), day: dayKey(date) });
 /** Jede Stufe hat eigene Geister. */
-const routeKey = (r: Route) => `${r.seed}:${r.weather}${level === 'easy' ? '' : `:${level}`}`;
+const routeKey = (r: Route) => `${r.seed}:${r.weather}${level === 'easy' ? '' : `:${level}`}${r.region === 'rhoen' ? '' : `:${r.region}`}`;
 
 /** Wird nur im Titel gewechselt, nie während eines Flugs. */
 let level: Level = loadLevel();
@@ -53,7 +67,7 @@ let ghost: GhostTrack | null = null;
 let badges: BadgeWatcher | null = null;
 let newBadges: BadgeId[] = [];
 /** Vom Titel aus geöffnete Seite */
-let page: 'badges' | 'info' | null = null;
+let page: 'badges' | 'info' | 'free' | null = null;
 let paused = false;
 let rest = 0;
 
@@ -62,7 +76,7 @@ function prepare(next: Route): void {
   recorder = null;
   badges = null;
   const { aids, rules } = LEVELS[level];
-  game = new Game(route.seed, route.weather, rules);
+  game = new Game(route.seed, route.weather, rules, REGIONS[route.region]);
   renderer.attach(game, aids);
   renderer.setGhost(null);
   sound.attach(game);
@@ -95,11 +109,12 @@ function finish(result: RunResult): void {
   const before = Math.max(ghost?.points ?? 0, (day && loadDaily(level)[day]) || 0);
   if (recorder) saveGhost(routeKey(route), recorder.finish(points));
   if (day) saveDaily(day, points, level);
-  const newBest = saveBest(points, level);
+  const newBest = saveBest(points, level, route.region);
   showResult(result, {
     level,
     newBest,
-    best: loadBest(level),
+    region: route.region,
+    best: loadBest(level, route.region),
     newRouteBest: points > before,
     routeBest: before,
     badges: BADGES.filter((b) => newBadges.includes(b.id)),
@@ -110,7 +125,7 @@ function finish(result: RunResult): void {
 function openTitle(): void {
   const today = new Date();
   const daily = dailyRoute(today);
-  offered = fixedSeed !== null ? freeRoute(fixedSeed) : randomRoute();
+  offered = freeRoute(fixedSeed ?? randomSeed());
   prepare(primary === 'daily' ? daily : offered);
   showTitle(today, daily);
 }
@@ -120,12 +135,12 @@ function showTitle(today: Date, daily: Route): void {
     primary,
     dailyDate: dayLabel(today),
     dailyWeather: daily.weather,
+    dailyRegion: daily.region,
     dailyBest: loadDaily(level)[daily.day!] ?? null,
     // Für die Serie zählt jeder Tag, egal in welcher Stufe.
     streak: dayStreak(Object.assign({}, ...LEVEL_IDS.map(loadDaily)), today),
-    freeRoute: fixedSeed !== null ? `Strecke ${fixedSeed}` : 'Zufällige Strecke',
-    freeWeather: offered.weather,
-    best: loadBest(level),
+    fixedSeed,
+    best: bestAnywhere(level),
     badges: BADGES.filter((b) => loadBadges().has(b.id)).length,
     level,
   });
@@ -144,6 +159,22 @@ function chooseLevel(next: Level): void {
   focusTitle(primary);
 }
 
+/** Zeigt die Auswahl, dahinter schon die gewählte Landschaft. */
+function openFree(picked?: MenuChoice): void {
+  page = 'free';
+  offered = freeRoute(offered.seed);
+  prepare(offered);
+  showFree(wish, loadBest(level, wish.region), picked);
+}
+
+function pick(choice: MenuChoice): void {
+  const [kind, name] = choice.split(':');
+  if (kind === 'region' && isRegion(name)) wish = { ...wish, region: name };
+  if (kind === 'weather') wish = { ...wish, weather: isWeather(name) ? name : null };
+  saveWish(wish);
+  openFree(choice);
+}
+
 function closePage(): void {
   const from = page;
   page = null;
@@ -153,10 +184,18 @@ function closePage(): void {
 
 function choose(choice: MenuChoice): void {
   switch (choice) {
-    case 'daily': return start(dailyRoute(new Date()));
-    case 'free': return start(offered);
+    case 'daily':
+      surprised = false;
+      return start(dailyRoute(new Date()));
+    case 'free': return openFree();
+    case 'go':
+      surprised = false;
+      return start(offered);
+    case 'surprise':
+      surprised = true;
+      return start(surpriseRoute());
     case 'again': return start(route);
-    case 'new': return start(randomRoute());
+    case 'new': return start(surprised ? surpriseRoute() : freeRoute(randomSeed()));
     case 'title':
       openTitle();
       return focusTitle(primary);
@@ -170,6 +209,7 @@ function choose(choice: MenuChoice): void {
     case 'easy':
     case 'pilot':
     case 'pro': return chooseLevel(choice);
+    default: return pick(choice);
   }
 }
 
@@ -186,6 +226,7 @@ function handleMenuKeys(): void {
   if (input.take('pause')) page ? closePage() : setPaused(!paused);
   if ((paused || phase === 'ready' || phase === 'finished') && input.take('action')) {
     if (paused) setPaused(false);
+    else if (page === 'free') choose('go');
     else if (page) closePage();
     else choose(phase === 'finished' ? 'again' : primary);
   }

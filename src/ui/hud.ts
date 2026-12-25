@@ -136,7 +136,7 @@ export class Hud {
       return this.touch ? '„Zentrieren“ beim höchsten Ton, „Weiter“ zum Weiterfliegen' : 'Leertaste beim höchsten Ton: zentrieren   ·   → weiterfliegen';
     }
     if (s.phase !== 'flying') return '';
-    const field = game.world.nearestAirfield(g.x);
+    const field = game.world.nextAirfield(g.x);
     const before = field.x - field.halfLength - g.x;
     const landing = landingWindow(g, game.world);
     if (landing === 'now' || (g.brakes > 0.5 && landing === 'soon'))

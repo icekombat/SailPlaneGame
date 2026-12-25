@@ -16,6 +16,9 @@ export const BADGES = [
   { id: 'blue', name: 'Blauflieger', text: 'Bei Blauthermik auf einem Platz landen.' },
   { id: 'windy', name: 'Sturmvogel', text: 'Bei starkem Wind auf einem Platz landen.' },
   { id: 'showers', name: 'Regenflieger', text: 'Bei Schauern auf einem Platz landen.' },
+  { id: 'heide', name: 'Heideflieger', text: 'In der Lüneburger Heide auf einem Platz landen.' },
+  { id: 'rhoen', name: 'Wasserkuppe', text: 'In der Rhön auf einem Platz landen.' },
+  { id: 'alpen', name: 'Gipfelstürmer', text: 'In den Alpen auf einem Platz landen.' },
 ] as const;
 
 export type Badge = (typeof BADGES)[number];
@@ -69,6 +72,7 @@ export class BadgeWatcher {
     // Am Startplatz gibt es keinen Bonus, dort zählt eine Landung nicht.
     if (result.kind !== 'airfield' || result.multiplier <= 1) return;
     this.earn('airfield');
+    this.earn(this.game.world.region.id);
     if (this.level === 'pro') this.earn('pro');
     const { weather } = this.game.state;
     if (weather !== 'cumulus') this.earn(weather);

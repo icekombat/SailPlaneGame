@@ -19,7 +19,7 @@ export const WEATHER: Record<WeatherKind, Weather> = {
   showers: { kind: 'showers', name: 'Schauer', tip: 'Vor dem Regen steigt es, darin geht es steil abwärts', thermals: 1.06, wind: 1 },
 };
 
-export const isWeather = (name: string | null): name is WeatherKind => name !== null && name in WEATHER;
+export const isWeather = (name: string | null): name is WeatherKind => name !== null && Object.hasOwn(WEATHER, name);
 
 export function weatherFor(seed: number): WeatherKind {
   const r = hash(seed, 0, 250);

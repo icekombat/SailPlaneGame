@@ -76,6 +76,24 @@ kbd { display: inline-block; min-width: 28px; margin-right: 5px; padding: 3px 8p
 .screen .levels button { white-space: nowrap; padding: 8px 18px; border-radius: 9px; background: none; color: #fff; font-size: 16px; font-weight: 600; }
 .screen .levels button:hover { background: rgb(255 255 255 / 12%); }
 .screen .levels button[aria-pressed='true'] { background: #fff; color: var(--ink); }
+.picker { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 26px; width: min(720px, 100%); }
+#germany { width: 252px; }
+#germany .land { fill: rgb(150 190 120 / 55%); stroke: #fff; stroke-width: 2; stroke-linejoin: round; }
+#germany .river { fill: none; stroke: #8fc7ee; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; opacity: 0.85; }
+#germany .spot { cursor: pointer; }
+#germany .reach { fill: transparent; }
+#germany .dot { fill: #fff; stroke: var(--ink); stroke-width: 2.5; }
+#germany .spot:hover .dot, #germany .current .dot { fill: var(--sun); }
+#region-list { display: grid; gap: 8px; }
+.screen #region-list button { display: grid; gap: 2px; padding: 10px 16px; background: var(--glass); color: #fff; font-size: 18px; text-align: left; }
+#region-list span { font-size: 14.5px; font-weight: 450; line-height: 1.3; }
+#weather-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.screen #weather-list button { padding: 7px 13px; border-radius: 9px; background: var(--glass); color: #fff; font-size: 15px; }
+#weather-list b { font-weight: 600; }
+#free .picker button:hover { background: rgb(42 68 98 / 80%); }
+#free .picker button[aria-pressed='true'] { background: #fff; color: var(--ink); }
+#free { background: rgb(14 32 54 / 62%); }
+#free .quiet { min-height: auto; }
 .level-row { display: flex; align-items: center; gap: 10px; }
 .screen button.info { flex: none; width: 34px; height: 34px; padding: 0; border-radius: 50%; background: var(--glass); color: #fff; box-shadow: inset 0 0 0 2px rgb(255 255 255 / 70%); font: italic 700 19px/1 Georgia, serif; }
 .screen button.info:hover { background: rgb(42 68 98 / 80%); }
@@ -152,6 +170,13 @@ kbd { display: inline-block; min-width: 28px; margin-right: 5px; padding: 3px 8p
   #panel { top: 152px; }
   #toast { top: 262px; }
   .choices, #badge-list { grid-template-columns: 1fr; }
+  .picker { grid-template-columns: 112px minmax(0, 1fr); gap: 10px 14px; }
+  .picker > div { display: contents; }
+  #germany { width: 112px; }
+  #weather-list { grid-column: 1 / -1; justify-content: center; margin-top: 4px; }
+  .screen #region-list button { padding: 8px 12px; font-size: 16px; }
+  #region-list span { font-size: 13px; }
+  .screen .actions .second { padding-inline: 18px; font-size: 17px; }
   .level-row { gap: 6px; }
   .screen .levels button { padding-inline: 11px; font-size: 15px; }
   #level-table { font-size: 14px; }
@@ -173,6 +198,12 @@ kbd { display: inline-block; min-width: 28px; margin-right: 5px; padding: 3px 8p
   .screen button { padding: 9px 30px; font-size: 17px; }
   .screen button.small { padding: 6px 18px; font-size: 15px; }
   .screen .levels button { padding: 7px 16px; font-size: 14px; }
+  #germany { width: 152px; }
+  #region-list { gap: 5px; }
+  .screen #region-list button { padding: 5px 12px; font-size: 15px; }
+  #region-list span { font-size: 12.5px; }
+  #weather-list { margin-top: 7px; gap: 5px; }
+  .screen #weather-list button { padding: 5px 9px; font-size: 13px; }
   #level-text { margin-top: 0; }
   #title .quiet { min-height: auto; font-size: 14px !important; }
   .choices button { padding: 8px 12px; }

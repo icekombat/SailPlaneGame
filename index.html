@@ -63,7 +63,7 @@
         <li><kbd>←</kbd> Bremsklappen</li>
       </ul>
       <div class="choices">
-        <button data-menu="daily"><b>Tagesstrecke</b><span id="daily-info"></span><span id="daily-best"></span></button>
+        <button data-menu="daily"><b>Tagesstrecke</b><span id="daily-info"></span><span id="daily-place"></span><span id="daily-best"></span></button>
         <button data-menu="free" class="second"><b>Freier Flug</b><span id="free-info"></span></button>
       </div>
       <div class="level-row">
@@ -77,6 +77,23 @@
       <p id="level-text" class="quiet"></p>
       <button data-menu="badges" class="second small">Abzeichen <span id="badge-count"></span></button>
       <p id="title-best" class="quiet"></p>
+    </section>
+
+    <section id="free" class="screen" hidden>
+      <h2>Freier Flug</h2>
+      <div class="picker">
+        <svg id="germany" aria-hidden="true"></svg>
+        <div>
+          <div id="region-list" role="group" aria-label="Region"></div>
+          <div id="weather-list" role="group" aria-label="Wetter"></div>
+        </div>
+      </div>
+      <p id="free-best" class="quiet"></p>
+      <div class="actions">
+        <button data-menu="go">Losfliegen</button>
+        <button data-menu="surprise" class="second">Überrasch mich</button>
+        <button data-menu="back" class="second">Zurück</button>
+      </div>
     </section>
 
     <section id="badges" class="screen" hidden>

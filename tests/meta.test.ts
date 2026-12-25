@@ -7,7 +7,7 @@ import { Game } from '../src/core/game';
 import type { RunResult } from '../src/core/state';
 import { BADGES, BadgeWatcher, type BadgeId } from '../src/meta/badges';
 import { dailySeed, dayKey, dayLabel, dayStreak } from '../src/meta/daily';
-import { load, loadBadges, loadBest, loadDaily, loadLevel, save, saveBadge, saveBest, saveDaily, saveLevel } from '../src/meta/storage';
+import { bestAnywhere, load, loadBadges, loadBest, loadDaily, loadLevel, loadWish, save, saveBadge, saveBest, saveDaily, saveLevel, saveWish } from '../src/meta/storage';
 import { ridgeOnLeg } from '../src/world/ridges';
 import { World } from '../src/world/world';
 import { createPilot } from './bot';
@@ -98,10 +98,10 @@ describe('Abzeichen', () => {
 
   it('Landungen', () => {
     const cases: Array<[WeatherKind, Partial<RunResult>, BadgeId[]]> = [
-      ['cumulus', {}, ['airfield']],
-      ['blue', {}, ['airfield', 'blue']],
-      ['windy', { soft: true }, ['soft', 'airfield', 'windy']],
-      ['showers', { hour: 20 }, ['late', 'airfield', 'showers']],
+      ['cumulus', {}, ['airfield', 'rhoen']],
+      ['blue', {}, ['airfield', 'rhoen', 'blue']],
+      ['windy', { soft: true }, ['soft', 'airfield', 'rhoen', 'windy']],
+      ['showers', { hour: 20 }, ['late', 'airfield', 'rhoen', 'showers']],
       ['showers', { kind: 'outlanding', multiplier: 1, hour: 19.9 }, []],
       ['cumulus', { kind: 'outlanding', multiplier: 1, soft: true, hour: 20.2 }, ['soft', 'late']],
       ['blue', { kind: 'crash', multiplier: 0.5, hour: 20.2 }, []],
@@ -180,9 +180,9 @@ describe('Speicher', () => {
 
   it('merkt sich Bestleistung, Tageswertung und Abzeichen', () => {
     data.set('sailplane.best', '500');
-    expect(loadBest('easy')).toBe(500);
-    expect(saveBest(500, 'easy')).toBe(false);
-    expect(saveBest(620, 'easy')).toBe(true);
+    expect(loadBest('easy', 'rhoen')).toBe(500);
+    expect(saveBest(500, 'easy', 'rhoen')).toBe(false);
+    expect(saveBest(620, 'easy', 'rhoen')).toBe(true);
     expect(data.get('sailplane.best')).toBe('620');
 
     saveDaily('2026-05-31', 300, 'easy');
@@ -198,10 +198,10 @@ describe('Speicher', () => {
   it('trennt die Bestwerte der Stufen und merkt sich die Wahl', () => {
     expect(loadLevel()).toBe('easy');
     data.set('sailplane.best', '900');
-    expect(loadBest('pro')).toBe(0);
-    expect(saveBest(300, 'pro')).toBe(true);
+    expect(loadBest('pro', 'rhoen')).toBe(0);
+    expect(saveBest(300, 'pro', 'rhoen')).toBe(true);
     saveDaily('2026-05-31', 120, 'pilot');
-    expect([loadBest('easy'), loadBest('pilot'), loadBest('pro')]).toEqual([900, 0, 300]);
+    expect([loadBest('easy', 'rhoen'), loadBest('pilot', 'rhoen'), loadBest('pro', 'rhoen')]).toEqual([900, 0, 300]);
     expect([loadDaily('easy'), loadDaily('pilot')]).toEqual([{}, { '2026-05-31': 120 }]);
     saveLevel('pro');
     expect(loadLevel()).toBe('pro');
@@ -209,13 +209,29 @@ describe('Speicher', () => {
     expect(loadLevel()).toBe('easy');
   });
 
+  it('trennt die Bestwerte der Regionen und merkt sich die Auswahl', () => {
+    data.set('sailplane.best', '700');
+    expect([loadBest('easy', 'rhoen'), loadBest('easy', 'alpen')]).toEqual([700, 0]);
+    expect(saveBest(900, 'easy', 'alpen')).toBe(true);
+    expect([loadBest('easy', 'rhoen'), loadBest('easy', 'alpen'), loadBest('pilot', 'alpen')]).toEqual([700, 900, 0]);
+    expect(bestAnywhere('easy')).toBe(900);
+
+    expect(loadWish()).toEqual({ region: 'rhoen', weather: null });
+    saveWish({ region: 'heide', weather: 'windy' });
+    expect(loadWish()).toEqual({ region: 'heide', weather: 'windy' });
+    for (const junk of ['', 'null', '[]', '{"region":"toString","weather":"valueOf"}', '7']) {
+      data.set('sailplane.free', junk);
+      expect(loadWish(), junk).toEqual({ region: 'rhoen', weather: null });
+    }
+  });
+
   it('übersteht kaputte Daten', () => {
     for (const junk of ['', '{', 'null', '[]', '"x"', '-3', '{"a":1,"2026-05-31":"viel"}', '[1,null,{}]', 'NaN']) {
       for (const key of ['sailplane.best', 'sailplane.daily', 'sailplane.badges']) data.set(key, junk);
-      expect(loadBest('easy'), junk).toBe(0);
+      expect(loadBest('easy', 'rhoen'), junk).toBe(0);
       expect(loadDaily('easy'), junk).toEqual({});
       expect(loadBadges().size, junk).toBe(0);
-      expect(saveBest(10, 'easy'), junk).toBe(true);
+      expect(saveBest(10, 'easy', 'rhoen'), junk).toBe(true);
       expect(saveBadge('soft'), junk).toBe(true);
       saveDaily('2026-05-31', 7, 'easy');
       expect(loadDaily('easy'), junk).toEqual({ '2026-05-31': 7 });

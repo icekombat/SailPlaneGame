@@ -1,3 +1,5 @@
+import { isWeather, type WeatherKind } from '../air/weather';
+import { isRegion, REGION_IDS, type RegionId } from '../config/regions';
 import { isLevel, type Level } from '../config/levels';
 
 /** Einziger Zugang zum Speicher des Browsers. Verträgt gesperrten Speicher und kaputte Daten. */
@@ -6,9 +8,19 @@ const BEST_KEY = 'sailplane.best';
 const DAILY_KEY = 'sailplane.daily';
 const BADGES_KEY = 'sailplane.badges';
 const LEVEL_KEY = 'sailplane.level';
+const WISH_KEY = 'sailplane.free';
+
+/** Was man sich für den freien Flug ausgesucht hat, ohne Wetter entscheidet der Zufall. */
+export interface Wish {
+  region: RegionId;
+  weather: WeatherKind | null;
+}
 
 /** Jede Stufe hat eigene Bestwerte. Die leichteste behält die Schlüssel von früher. */
 const keyFor = (key: string, level: Level) => (level === 'easy' ? key : `${key}:${level}`);
+
+/** Auch jede Region hat eigene Bestleistungen. Die Rhön ist die Landschaft von früher. */
+const bestKey = (level: Level, region: RegionId) => keyFor(BEST_KEY, level) + (region === 'rhoen' ? '' : `:${region}`);
 
 /** Was sich nicht speichern ließ, gilt wenigstens bis zum Schließen der Seite. */
 const unsaved = new Map<string, string>();
@@ -37,15 +49,18 @@ export function save(key: string, value: unknown): boolean {
 
 const isScore = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 
-export function loadBest(level: Level): number {
-  const best = load(keyFor(BEST_KEY, level));
+export function loadBest(level: Level, region: RegionId): number {
+  const best = load(bestKey(level, region));
   return isScore(best) ? best : 0;
 }
 
+/** Der beste Flug überhaupt in dieser Stufe. */
+export const bestAnywhere = (level: Level) => Math.max(...REGION_IDS.map((id) => loadBest(level, id)));
+
 /** Liefert true bei neuer Bestleistung. */
-export function saveBest(points: number, level: Level): boolean {
-  if (points <= loadBest(level)) return false;
-  save(keyFor(BEST_KEY, level), points);
+export function saveBest(points: number, level: Level, region: RegionId): boolean {
+  if (points <= loadBest(level, region)) return false;
+  save(bestKey(level, region), points);
   return true;
 }
 
@@ -68,6 +83,15 @@ export function loadLevel(): Level {
 }
 
 export const saveLevel = (level: Level) => save(LEVEL_KEY, level);
+
+export function loadWish(): Wish {
+  const stored = load(WISH_KEY) as Partial<Record<keyof Wish, unknown>> | null;
+  const region = stored?.region;
+  const weather = stored?.weather;
+  return { region: isRegion(region) ? region : 'rhoen', weather: typeof weather === 'string' && isWeather(weather) ? weather : null };
+}
+
+export const saveWish = (wish: Wish) => save(WISH_KEY, wish);
 
 export function loadBadges(): Set<string> {
   const stored = load(BADGES_KEY);
