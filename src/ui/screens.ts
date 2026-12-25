@@ -1,14 +1,21 @@
 import { WEATHER, type WeatherKind } from '../air/weather';
 import type { RunResult } from '../core/state';
 import { BADGES, type Badge } from '../meta/badges';
+import type { Surface } from '../world/world';
 import { clockText, km } from './format';
 
 const TITLES = { airfield: 'Am Platz gelandet', outlanding: 'Außenlandung', crash: 'Bruchlandung' } as const;
 const TEXTS = {
   airfield: 'Sauber heimgebracht. Der Bonus gehört dir.',
   outlanding: 'Heil auf dem Acker. Die Strecke zählt, der Bonus ist weg.',
-  crash: 'Das hat gekracht. Nur die halbe Strecke zählt.',
 } as const;
+const CRASHES: Record<Surface, string> = {
+  forest: 'Im Wald kann man nicht landen.',
+  village: 'Zwischen Häusern kann man nicht landen.',
+  ridge: 'Am Hang kann man nicht landen.',
+  field: 'Zu hart aufgesetzt: Kurz vor dem Boden abfangen.',
+  airfield: 'Zu hart aufgesetzt: Kurz vor dem Boden abfangen.',
+};
 
 export type MenuChoice = 'daily' | 'free' | 'badges' | 'back' | 'again' | 'new' | 'title';
 
@@ -102,7 +109,7 @@ export function showBadges(earned: ReadonlySet<string>): void {
 
 export function showResult(r: RunResult, info: ResultInfo): void {
   set('result-title', TITLES[r.kind]);
-  set('result-text', TEXTS[r.kind]);
+  set('result-text', r.kind === 'crash' ? `${CRASHES[r.surface]} Nur die halbe Strecke zählt.` : TEXTS[r.kind]);
   set('result-km', `${km(r.km)} km`);
   set('result-factor', `×${r.multiplier.toLocaleString('de-DE')}`);
   set('result-soft', r.bonus ? `+${r.bonus} für weiches Aufsetzen` : '–');

@@ -7,6 +7,7 @@ import { TUNING } from '../src/config/tuning';
 import { Game } from '../src/core/game';
 import { showerLift, showerOnLeg, weatherFor } from '../src/air/weather';
 import { NO_CONTROLS } from '../src/core/state';
+import { landingWindow } from '../src/flight/approach';
 import { judgeLanding } from '../src/scoring/scoring';
 import { ridgeLift, ridgeOnLeg } from '../src/world/ridges';
 import { World } from '../src/world/world';
@@ -103,6 +104,36 @@ describe('Wertung', () => {
     expect(first.points).toBeGreaterThan(field.points);
     expect(field.points).toBeGreaterThan(forest.points);
     expect(judgeLanding(s, 'airfield', 1, 400).kind).toBe('crash');
+  });
+});
+
+describe('Landeanflug', () => {
+  // Fliegt an, zieht beim ersten oder letzten Augenblick im Fenster die Klappen und fängt ab.
+  const land = (seed: number, alt: number, last: boolean) => {
+    const game = new Game(seed, 'blue');
+    const s = game.state;
+    const field = game.world.airfield(2);
+    s.phase = 'flying';
+    Object.assign(s.glider, { x: field.x - 5200, alt, speed: 460 });
+    let braking = false;
+    while (s.phase === 'flying') {
+      const window = landingWindow(s.glider, game.world);
+      const next = landingWindow({ ...s.glider, x: s.glider.x + 60 }, game.world);
+      if (window === 'now' && (!last || next === 'late')) braking = true;
+      game.step({ stick: braking && s.glider.alt < 100 ? 1 : 0, brakes: braking, action: false, exit: false });
+      if (s.glider.x > field.x + 9000) break;
+    }
+    return s.result;
+  };
+  const share = (last: boolean) => {
+    const runs = Array.from({ length: 240 }, (_, i) => land(i + 1, [500, 800, 1200][i % 3], last));
+    return runs.filter((r) => r?.kind === 'airfield' && r.airfields === 1).length / runs.length;
+  };
+  it('gelingt immer, wenn man zieht, sobald die Anzeige es sagt', () => {
+    expect(share(false)).toBe(1);
+  });
+  it('gelingt auch im letzten Augenblick, außer ein Bart über dem Platz hebt einen darüber hinaus', () => {
+    expect(share(true)).toBeGreaterThan(0.95);
   });
 });
 

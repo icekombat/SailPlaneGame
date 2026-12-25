@@ -5,6 +5,7 @@ import { TUNING } from '../config/tuning';
 import type { TapQuality } from '../core/events';
 import type { Game } from '../core/game';
 import { clamp } from '../core/math';
+import { landingWindow } from '../flight/approach';
 import { arrivalHeight } from '../flight/flight';
 import { releaseQuality } from '../flight/launch';
 import { airfieldMultiplier, distanceKm } from '../scoring/scoring';
@@ -17,6 +18,7 @@ const TAP_TEXT: Record<TapQuality, [string, string]> = {
   good: ['Gut', 'good'],
   bad: ['Falsche Seite', 'bad'],
   centred: ['Zentriert', 'good'],
+  even: ['Hier steigt es überall gleich', 'good'],
   nolift: ['Hier steigt nichts', 'bad'],
 };
 
@@ -96,11 +98,11 @@ export class Hud {
     if (field.index === 0) field = world.airfield(1);
     const start = field.x - field.halfLength;
     const over = g.x >= start;
-    // Mit vollen Klappen kommt man etwa 3 Meter weit pro Meter Höhe.
-    const tooHigh = over && g.alt - world.heightAt(field.x) > (field.x + field.halfLength - g.x) / 2.8;
+    const landing = landingWindow(g, game.world);
+    const tooHigh = over && landing === 'late';
     const arrival = arrivalHeight(g, Math.max(0, start - g.x), world.heightAt(field.x));
-    this.el('field-name').textContent = over ? `Platz ${field.index}: über der Bahn` : `Platz ${field.index} in ${km(Math.max(0, start - g.x) / 1000)} km`;
-    this.el('field-arrival').textContent = tooHigh ? 'Zu hoch zum Landen' : over ? 'Jetzt landen?' : arrival >= 0 ? `Reicht, ${signed(Math.round(arrival / 10) * 10)} m` : `Zu tief, ${signed(Math.round(arrival / 10) * 10)} m`;
+    this.el('field-name').textContent = over ? `Platz ${field.index}` : `Platz ${field.index} in ${km(Math.max(0, start - g.x) / 1000)} km`;
+    this.el('field-arrival').textContent = landing === 'now' ? 'Jetzt landen?' : tooHigh ? 'Zu hoch zum Landen' : over ? 'Über der Bahn' : arrival >= 0 ? `Reicht, ${signed(Math.round(arrival / 10) * 10)} m` : `Zu tief, ${signed(Math.round(arrival / 10) * 10)} m`;
     this.el('field').className = `card ${tooHigh ? 'tight' : over || arrival > 120 ? 'ok' : arrival > -50 ? 'tight' : 'short'}`;
     this.el('field-bonus').textContent = `×${airfieldMultiplier(field.index).toLocaleString('de-DE')}`;
   }
@@ -113,15 +115,19 @@ export class Hud {
     if (s.phase === 'circling') {
       const c = s.circle!;
       if (c.time < 2.1) return 'Hör auf das Vario: Wo steigt es am stärksten?';
-      const base = g.lift < 20 && c.time > 4;
-      if (base) return this.touch ? 'Kaum noch Steigen. „Weiter“ fliegen' : 'Kaum noch Steigen. → weiterfliegen';
+      if (g.alt > cloudBase(s.hour) - 90) return this.touch ? 'Höher geht es nicht. „Weiter“ fliegen' : 'Höher geht es nicht. → weiterfliegen';
+      const known = c.samples.filter((v) => v !== null);
+      if (Math.max(...known) < 0) return this.touch ? 'Hier steigt nichts. „Weiter“ fliegen' : 'Hier steigt nichts. → weiterfliegen';
+      if (g.lift < 20 && c.time > 4 && Math.max(...known) < 30) return this.touch ? 'Kaum noch Steigen. „Weiter“ fliegen' : 'Kaum noch Steigen. → weiterfliegen';
       return this.touch ? '„Zentrieren“ beim höchsten Ton, „Weiter“ zum Weiterfliegen' : 'Leertaste beim höchsten Ton: zentrieren   ·   → weiterfliegen';
     }
     if (s.phase !== 'flying') return '';
     const field = game.world.nearestAirfield(g.x);
     const before = field.x - field.halfLength - g.x;
-    if (field.index > 0 && before < 1400 && g.x < field.x + field.halfLength && agl < 700)
-      return this.touch ? 'Landen? „Klappen“ halten, kurz vor dem Boden ▲' : 'Landen? ← Bremsklappen halten, kurz vor dem Boden ↑';
+    const landing = landingWindow(g, game.world);
+    if (landing === 'now' || (g.brakes > 0.5 && landing === 'soon'))
+      return this.touch ? 'Landen? Jetzt „Klappen“ halten, kurz vor dem Boden ▲' : 'Landen? Jetzt ← halten, kurz vor dem Boden ↑';
+    if (landing === 'soon' && before < 1400 && agl < 700) return 'Platz voraus: Gleich kannst du landen';
     const ridge = ridgeAt(s.seed, g.x) ?? ridgeAt(s.seed, g.x + 1800);
     if (ridge && g.x < ridge.to - 1200)
       return g.x < ridge.from + 600 ? 'Höhenrücken voraus: Dicht am Hang trägt der Wind' : agl < 330 ? 'Hangaufwind! Folge dem Gelände, bleib knapp darüber' : 'Tiefer am Hang trägt der Wind besser';

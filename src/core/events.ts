@@ -1,6 +1,7 @@
 import type { RunResult } from './state';
 
-export type TapQuality = 'perfect' | 'good' | 'bad' | 'centred' | 'nolift';
+/** `even`: Es steigt, aber ohne Kern, etwa vor einem Schauer oder am Hang. */
+export type TapQuality = 'perfect' | 'good' | 'bad' | 'centred' | 'even' | 'nolift';
 
 export interface GameEvents {
   launchStart: {};

@@ -119,6 +119,9 @@ export const TUNING = {
   },
 
   landing: {
+    /** Gemessen an brakeDrag: Meter Strecke pro Meter Höhe mit vollen Klappen, dazu das Abfangen */
+    brakeReach: 2.8,
+    flare: 300,
     crashSink: 200,
     softSink: 75,
     rolloutTime: 1.6,

@@ -51,6 +51,7 @@ export class Signals {
       case 'perfect':
         return this.bells([[0, A6], [0.08, D7]]);
       case 'good':
+      case 'even':
         return this.bells([[0, A6]], 0.09);
       case 'centred':
         return this.bells([[0, D7], [0.06, FS7], [0.12, A7]], 0.16, 0.8);

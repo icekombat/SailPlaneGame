@@ -85,7 +85,7 @@ function drawCirrus(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, seed
   ctx.globalAlpha = 1;
 }
 
-export function drawSky(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, hour: number): void {
+export function drawSky(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, hour: number, veil: boolean): void {
   const { width: w, height: h } = cam;
   const sky = ctx.createLinearGradient(0, 0, 0, cam.groundLine);
   sky.addColorStop(0, css(p.skyTop));
@@ -100,7 +100,7 @@ export function drawSky(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, 
   const r = Math.min(w, h) * (0.035 + 0.03 * t);
   // Abends leuchtet der ganze Horizont um die Sonne.
   halo(ctx, x, y, Math.max(w, h) * 0.75, 1 - 0.6 * smoothstep(17, 19.5, hour), p.sun, 0.34 + 0.2 * t);
-  drawCirrus(ctx, cam, p, 5, hour);
+  if (veil) drawCirrus(ctx, cam, p, 5, hour);
   halo(ctx, x, y, r * 7, 1, p.sun, 0.85);
   const disc = ctx.createRadialGradient(x, y, r * 0.5, x, y, r);
   disc.addColorStop(0, css(mix(p.sun, [255, 255, 255], 0.35)));

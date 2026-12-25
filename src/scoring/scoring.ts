@@ -19,6 +19,7 @@ export function judgeLanding(s: GameState, surface: Surface, airfieldIndex: numb
   const bonus = soft ? S.softLandingPoints : 0;
   return {
     kind,
+    surface,
     soft,
     km,
     multiplier,

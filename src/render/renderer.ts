@@ -92,7 +92,7 @@ export class Renderer {
     this.shake *= Math.exp(-5 * dt);
     ctx.save();
     ctx.translate(Math.sin(this.clock * 71) * this.shake * 14, Math.cos(this.clock * 83) * this.shake * 14);
-    drawSky(ctx, cam, p, s.hour);
+    drawSky(ctx, cam, p, s.hour, s.weather !== 'blue');
     drawRidges(ctx, cam, p, s.seed, s.hour);
     drawClouds(ctx, cam, p, game.air, s.seed, s.time, s.hour);
     if (s.weather === 'showers') drawShowers(ctx, cam, game.world, p, s.seed, s.time, s.hour);

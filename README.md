@@ -9,7 +9,13 @@ npm test         # Physik, Spielregeln und Balance mit Testpiloten
 npm run build    # fertiges Spiel als eine Datei: dist/index.html, läuft per Doppelklick
 ```
 
-`?seed=123` an der Adresse ergibt immer dieselbe Strecke.
+`?seed=123` an der Adresse ergibt immer dieselbe Strecke, `?weather=cumulus`, `blue`, `windy` oder `showers` die Wetterlage.
+
+- **Tagesstrecke:** jeden Tag für alle dieselbe Strecke mit demselben Wetter.
+- **Geist:** Der beste Flug auf einer Strecke fliegt beim nächsten Mal mit.
+- **Abzeichen:** zehn besondere Flüge.
+
+Bestwerte, Abzeichen und Geister liegen nur im Browser (`localStorage`).
 
 ## Steuerung
 
@@ -24,5 +30,5 @@ npm run build    # fertiges Spiel als eine Datei: dist/index.html, läuft per Do
 ## Aufbau
 
 Der Spielkern (`core`, `flight`, `air`, `circling`, `world`, `scoring`) rechnet nur und kennt den Browser nicht.
-`render`, `audio` und `ui` lesen den Zustand aus `core/state.ts` und reagieren auf `core/events.ts`, ändern aber nichts daran.
+`render`, `audio`, `ui` und `meta` lesen den Zustand aus `core/state.ts` und reagieren auf `core/events.ts`, ändern aber nichts daran.
 Alle Werte zum Abstimmen stehen in `src/config/tuning.ts`.

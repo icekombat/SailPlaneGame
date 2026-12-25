@@ -58,7 +58,7 @@ export function tapCentre(s: GameState, air: Air): TapQuality | null {
   c.cooldown = C.tapCooldown;
 
   const thermal = air.nearest(c.cx);
-  if (!thermal || air.stage(thermal, s.time).lift <= 0.05) return 'nolift';
+  if (!thermal || air.stage(thermal, s.time).lift <= 0.05) return s.glider.vario > 0 ? 'even' : 'nolift';
 
   const core = air.core(thermal, s.time);
   const dx = core.x - c.targetX;

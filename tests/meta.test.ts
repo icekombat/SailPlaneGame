@@ -52,7 +52,7 @@ describe('Abzeichen', () => {
   }
   const land = (game: Game, change: Partial<RunResult>) => {
     const result: RunResult = {
-      kind: 'airfield', soft: false, km: 16, multiplier: 1.25, bonus: 0, points: 200, hour: 14, airfields: 0, maxAlt: 900, ...change,
+      kind: 'airfield', surface: 'airfield', soft: false, km: 16, multiplier: 1.25, bonus: 0, points: 200, hour: 14, airfields: 0, maxAlt: 900, ...change,
     };
     game.events.emit('touchdown', { result });
   };

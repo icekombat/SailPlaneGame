@@ -1,4 +1,5 @@
 import type { WeatherKind } from '../air/weather';
+import type { Surface } from '../world/world';
 
 export type Phase = 'ready' | 'launch' | 'flying' | 'circling' | 'rollout' | 'finished';
 
@@ -47,6 +48,7 @@ export type LandingKind = 'airfield' | 'outlanding' | 'crash';
 
 export interface RunResult {
   kind: LandingKind;
+  surface: Surface;
   soft: boolean;
   km: number;
   multiplier: number;
