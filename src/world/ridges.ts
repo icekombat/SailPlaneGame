@@ -67,10 +67,10 @@ export function peaksOf(land: Land, ridge: Ridge): Peak[] {
   let list = legs.get(ridge.index);
   if (!list) {
     const r = (n: number, channel: number) => hash(land.seed, ridge.index * 16 + n, channel);
-    const count = Math.max(2, Math.round((ridge.to - ridge.from) / peaks.spacing));
+    const count = Math.max(1, Math.round((ridge.to - ridge.from) / peaks.spacing));
     const gap = (ridge.to - ridge.from) / count;
     // Der höchste Gipfel steht nie ganz vorn, und der erste Bergzug ist etwas niedriger.
-    const highest = 1 + Math.floor(r(0, 236) * (count - 1));
+    const highest = Math.min(count - 1, 1 + Math.floor(r(0, 236) * (count - 1)));
     const size = ridge.height * (ridge.index === 0 ? peaks.first : 1);
     list = Array.from({ length: count }, (_, n) => ({
       x: ridge.from + gap * (n + 0.58 + 0.2 * (r(n, 237) - 0.5)),
@@ -92,14 +92,17 @@ export function ridgeHeight(land: Land, x: number): number {
   if (peaks) {
     let top = 0;
     for (const p of peaksOf(land, ridge)) {
-      const t = Math.abs(x - p.x) / (x < p.x ? p.front : p.back);
+      const t = Math.max(0, Math.abs(x - p.x) / (x < p.x ? p.front : p.back) - peaks.flat) / (1 - peaks.flat);
       // Oben spitz, am Fuß flach auslaufend
       if (t < 1) top = Math.max(top, p.height * (0.72 * (1 - t) + 0.28 * (1 - t) ** 3));
     }
     const floor = ridge.height * (1 - peaks.notch) * 0.75;
-    const crags = (noise(land.seed, x / 230, 234) - 0.5) * 80 + (noise(land.seed, x / 90, 235) - 0.5) * 34;
+    // Niedrige und ebene Berge sind weniger zerklüftet.
+    const size = Math.min(1, ridge.height / 900);
+    const rough = size * (1 - 0.8 * peaks.flat);
+    const crags = ((noise(land.seed, x / 230, 234) - 0.5) * 80 + (noise(land.seed, x / 90, 235) - 0.5) * 34) * rough;
     // Weicher Übergang, damit die Scharten keine Knicke bekommen
-    const soft = Math.max(top, floor) + 60 * Math.exp(-(((top - floor) / 90) ** 2));
+    const soft = Math.max(top, floor) + 60 * size * Math.exp(-(((top - floor) / (90 * size)) ** 2));
     return Math.max(0, soft + crags * smoothstep(0.1, 0.5, shape)) * shape;
   }
   // Kuppen und Sättel: man muss dem Gelände folgen, um im Aufwindband zu bleiben.

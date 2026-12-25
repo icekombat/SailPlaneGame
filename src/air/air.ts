@@ -74,7 +74,7 @@ export class Air {
     const first = i === 1;
     const helper = i === 2 || i === 5;
     // Unter Wolkenstraßen steht nur jeder zweite Bart: genug, um sich von unten hochzuarbeiten.
-    if (i >= 1 && (first || ((helper || r(0) >= this.world.region.gaps) && (i % 2 === 0 || this.weather === 'blue' || !streetAt(this.world, x))))) {
+    if (i >= 1 && (first || (this.world.surfaceAt(x) !== 'water' && (helper || r(0) >= this.world.region.gaps) && (i % 2 === 0 || this.weather === 'blue' || !streetAt(this.world, x))))) {
       const period = T.minPeriod + r(3) * (T.maxPeriod - T.minPeriod);
       thermal = {
         id: i,

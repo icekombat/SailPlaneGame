@@ -1,3 +1,4 @@
+import { REGION_IDS } from '../config/regions';
 import type { Level } from '../config/levels';
 import type { Game } from '../core/game';
 import type { RunResult } from '../core/state';
@@ -16,13 +17,23 @@ export const BADGES = [
   { id: 'blue', name: 'Blauflieger', text: 'Bei Blauthermik auf einem Platz landen.' },
   { id: 'windy', name: 'Sturmvogel', text: 'Bei starkem Wind auf einem Platz landen.' },
   { id: 'showers', name: 'Regenflieger', text: 'Bei Schauern auf einem Platz landen.' },
+  { id: 'kueste', name: 'Seewind', text: 'An der Nordseeküste auf einem Platz landen.' },
+  { id: 'seen', name: 'Seenflieger', text: 'In der Seenplatte auf einem Platz landen.' },
   { id: 'heide', name: 'Heideflieger', text: 'In der Lüneburger Heide auf einem Platz landen.' },
+  { id: 'teuto', name: 'Hermannsflug', text: 'Im Teutoburger Wald auf einem Platz landen.' },
+  { id: 'sachsen', name: 'Felsenflieger', text: 'In der Sächsischen Schweiz auf einem Platz landen.' },
   { id: 'rhoen', name: 'Wasserkuppe', text: 'In der Rhön auf einem Platz landen.' },
+  { id: 'alb', name: 'Traufsegler', text: 'Auf der Schwäbischen Alb auf einem Platz landen.' },
+  { id: 'schwarzwald', name: 'Über den Tannen', text: 'Im Schwarzwald auf einem Platz landen.' },
   { id: 'alpen', name: 'Gipfelstürmer', text: 'In den Alpen auf einem Platz landen.' },
+  { id: 'tour', name: 'Von der Küste zu den Alpen', text: 'In allen neun Regionen auf einem Platz landen.' },
 ] as const;
 
 export type Badge = (typeof BADGES)[number];
 export type BadgeId = Badge['id'];
+
+/** Wer in jeder Region an einem Platz gelandet ist, hat ganz Deutschland beflogen. */
+export const tourDone = (earned: ReadonlySet<string>) => REGION_IDS.every((id) => earned.has(id));
 
 /** Schaut einem Flug zu und meldet jedes verdiente Abzeichen einmal. */
 export class BadgeWatcher {

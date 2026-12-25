@@ -221,7 +221,7 @@ function hamlet(ctx: Ctx, seed: number, n: number, x: number, y: number, u: numb
 const FAR_FIELDS = ['#9dbb6a', '#d8c67e', '#86aa5c', '#c9b86f', '#a9c777', '#93b266'];
 
 /** Weites, plattes Land bis zum Horizont: Felder, Baumreihen, Kirchtürme und Windräder. */
-function plain(ctx: Ctx, cam: Camera, p: Palette, seed: number, clock: number) {
+function plain(ctx: Ctx, cam: Camera, p: Palette, seed: number, clock: number, look: Extract<Backdrop, { kind: 'plain' }>) {
   const zoom = zoomOf(cam);
   const u = cam.ui;
   const horizon = cam.groundLine - 40 * u;
@@ -231,6 +231,31 @@ function plain(ctx: Ctx, cam: Camera, p: Palette, seed: number, clock: number) {
   land.addColorStop(1, css(mix(p.hillNear, haze, 0.1)));
   ctx.fillStyle = land;
   ctx.fillRect(0, horizon, cam.width, cam.height - horizon);
+
+  const wet = css(mix(p.skyLow, [96, 150, 176], 0.4));
+  const sea = look.water === 'sea';
+  if (sea) {
+    // Die See reicht bis zum Horizont, davor liegt das Land hinter dem Deich.
+    const water = ctx.createLinearGradient(0, horizon, 0, horizon + 18 * u);
+    water.addColorStop(0, css(mix(p.skyLow, [70, 128, 160], 0.45)));
+    water.addColorStop(1, css(mix(p.skyLow, [96, 158, 178], 0.6)));
+    ctx.fillStyle = water;
+    ctx.fillRect(0, horizon, cam.width, 18 * u);
+    const drift = shiftOf(cam, 0.03) - clock * 0.4;
+    for (let n = Math.floor(drift / 260) - 1; n <= Math.floor((drift + cam.width / zoom) / 260) + 1; n++) {
+      if (hash(seed, n, 470) > 0.55) continue;
+      // Containerschiffe am Horizont
+      const x = (n * 260 + 120 * hash(seed, n, 471) - drift) * zoom;
+      const w = (22 + 16 * hash(seed, n, 472)) * u;
+      ctx.fillStyle = css(mix([64, 82, 104], p.skyLow, 0.35));
+      ctx.fillRect(x, horizon - 1.5 * u, w, 3.6 * u);
+      ctx.fillRect(x + w * 0.8, horizon - 7 * u, w * 0.1, 6 * u);
+      for (let k = 0; k < 5; k++) {
+        ctx.fillStyle = css(mix(k % 2 ? [186, 92, 72] : [92, 128, 158], p.skyLow, 0.35));
+        ctx.fillRect(x + w * (0.06 + k * 0.14), horizon - (3.4 + 1.6 * hash(seed, n * 8 + k, 473)) * u, w * 0.13, 3 * u);
+      }
+    }
+  }
 
   // Von hinten nach vorn: Jede Reihe liegt tiefer im Bild, ist größer und zieht schneller vorbei.
   const depths = [
@@ -247,12 +272,20 @@ function plain(ctx: Ctx, cam: Camera, p: Palette, seed: number, clock: number) {
     const each = (gap: number, reach: number, draw: (n: number, x: number) => void) => {
       for (let n = Math.floor(offset / gap) - reach; n <= Math.floor((offset + cam.width / zoom) / gap) + reach; n++) draw(n, sx(n * gap));
     };
+    if (sea && row < 2) {
+      if (row === 0) each(420, 1, (n, x) => {
+        if (hash(seed, n, 450) > look.turbines) return;
+        for (let k = 0; k < 6; k++) turbine(ctx, x + k * 26 * zoom, horizon + 1, 34 * u, clock * 1.2 + k * 1.7, css(mix(mix([250, 251, 250], p.tint, p.tintAmount * 0.8), haze, 0.4)));
+      });
+      return;
+    }
     // Flache Feldstreifen
     each(60 + row * 55, 1, (n, x) => {
       const w = (60 + row * 55) * zoom;
       const color = FAR_FIELDS[Math.floor(hash(seed, n, 440 + row) * FAR_FIELDS.length)];
-      ctx.globalAlpha = (1 - d.haze) * 0.8;
-      ctx.fillStyle = lit(color, p);
+      const lake = look.water === 'lakes' && hash(seed, n, 475 + row) < 0.36;
+      ctx.globalAlpha = lake ? 1 : (1 - d.haze) * 0.8;
+      ctx.fillStyle = lake ? wet : lit(color, p);
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.lineTo(x + w + 1, y);
@@ -263,7 +296,7 @@ function plain(ctx: Ctx, cam: Camera, p: Palette, seed: number, clock: number) {
     });
     if (row < 3) each(row ? 640 : 420, 1, (n, x) => {
       const r = hash(seed, n, 450 + row);
-      if (r < 0.5) {
+      if (r < look.turbines) {
         // Windpark, vorn einzelne große Räder
         const count = row ? 3 : 5;
         for (let k = 0; k < count; k++) {
@@ -298,14 +331,64 @@ function plain(ctx: Ctx, cam: Camera, p: Palette, seed: number, clock: number) {
   });
 }
 
+/** Tafelberge der Sächsischen Schweiz: senkrechte Sandsteinwände über bewaldetem Fuß */
+function tableRange(ctx: Ctx, cam: Camera, seed: number, p: Palette, layer: number, parallax: number, gap: number, tall: number, base: number, haze: number) {
+  const zoom = zoomOf(cam);
+  const offset = shiftOf(cam, parallax);
+  const bottom = cam.groundLine - base * cam.ui;
+  const stone = css(mix(mix([206, 176, 128], p.tint, p.tintAmount), p.skyLow, haze));
+  const shade = css(mix(mix([128, 112, 104], p.tint, p.tintAmount), p.skyLow, haze), 0.55);
+  const wood = css(mix(mix([62, 98, 72], p.tint, p.tintAmount), p.skyLow, haze));
+  for (let n = Math.floor(offset / gap) - 1; n <= Math.floor((offset + cam.width / zoom) / gap) + 1; n++) {
+    const r = (c: number) => hash(seed, n, 480 + layer * 10 + c);
+    if (r(0) < 0.18) continue;
+    const x = ((n + 0.5 + 0.4 * (r(1) - 0.5)) * gap - offset) * zoom;
+    const h = tall * (0.55 + 0.45 * r(2)) * zoom;
+    const half = gap * (0.13 + 0.13 * r(3)) * zoom;
+    const wall = h * 0.42;
+    // Schuttkegel mit Wald
+    ctx.fillStyle = wood;
+    ctx.beginPath();
+    ctx.moveTo(x - half * 3, bottom + 4);
+    ctx.quadraticCurveTo(x - half * 1.5, bottom - h * 0.25, x - half, bottom - h + wall);
+    ctx.lineTo(x + half, bottom - h + wall);
+    ctx.quadraticCurveTo(x + half * 1.5, bottom - h * 0.25, x + half * 3, bottom + 4);
+    ctx.fill();
+    // Felswand aus Pfeilern
+    const count = 9;
+    for (let k = 0; k < count; k++) {
+      const a = x - half + (2 * half * k) / count;
+      const w = (2 * half) / count;
+      const top = bottom - h + h * 0.06 * hash(seed, n * 16 + k, 488 + layer);
+      const foot = bottom - h + wall * (0.95 + 0.35 * hash(seed, n * 16 + k, 489 + layer));
+      ctx.fillStyle = stone;
+      ctx.fillRect(a, top, w + 0.6, foot - top);
+      ctx.fillStyle = shade;
+      ctx.fillRect(a, top, w * (k < 3 ? 0.8 : 0.35), foot - top);
+    }
+    ctx.fillStyle = wood;
+    ctx.beginPath();
+    ctx.moveTo(x - half * 1.02, bottom - h + h * 0.05);
+    for (let k = 0; k <= 12; k++) ctx.lineTo(x - half + (half * k) / 6, bottom - h - h * (0.02 + 0.05 * hash(seed, n * 16 + k, 487)));
+    ctx.lineTo(x + half * 1.02, bottom - h + h * 0.05);
+    ctx.fill();
+  }
+}
+
 export function drawBackdrop(ctx: Ctx, cam: Camera, p: Palette, seed: number, hour: number, clock: number, look: Backdrop): void {
   const haze = p.skyLow;
   let deep = 0.3;
   if (look.kind === 'hills') {
     const [far, middle, near] = look.sizes;
-    hillRange(ctx, cam, seed, 1, 0.05, far, 40, p.hillFar, p);
-    hillRange(ctx, cam, seed, 2, 0.13, middle, 18, p.hillMid, p);
-    hillRange(ctx, cam, seed, 3, 0.28, near, 2, p.hillNear, p);
+    const fir = mix([34, 66, 64], p.tint, p.tintAmount);
+    hillRange(ctx, cam, seed, 1, 0.05, far, 40, mix(p.hillFar, fir, look.dark * 0.5), p);
+    hillRange(ctx, cam, seed, 2, 0.13, middle, 18, mix(p.hillMid, fir, look.dark * 0.8), p);
+    hillRange(ctx, cam, seed, 3, 0.28, near, 2, mix(p.hillNear, fir, look.dark), p);
+  } else if (look.kind === 'tables') {
+    hillRange(ctx, cam, seed, 1, 0.04, 200, 30, p.hillFar, p);
+    tableRange(ctx, cam, seed, p, 1, 0.07, 330, 170, 18, 0.5);
+    tableRange(ctx, cam, seed, p, 2, 0.14, 420, 190, 4, 0.24);
+    hillRange(ctx, cam, seed, 3, 0.28, 110, 0, p.hillNear, p);
   } else if (look.kind === 'peaks') {
     const stone: RGB = [104, 116, 142];
     peakRange(ctx, cam, seed, p, { layer: 1, parallax: 0.04, gap: 400, tall: 400, base: 20, snow: 0.52, color: mix(p.hillFar, stone, 0.25) });
@@ -313,7 +396,7 @@ export function drawBackdrop(ctx: Ctx, cam: Camera, p: Palette, seed: number, ho
     peakRange(ctx, cam, seed, p, { layer: 3, parallax: 0.19, gap: 250, tall: 180, base: 0, snow: 2, color: mix(p.hillMid, stone, 0.3) });
     hillRange(ctx, cam, seed, 3, 0.3, 150, -8, p.hillNear, p);
   } else {
-    plain(ctx, cam, p, seed, clock);
+    plain(ctx, cam, p, seed, clock, look);
     deep = 0.09;
   }
   const veil = ctx.createLinearGradient(0, cam.groundLine - cam.height * deep, 0, cam.groundLine);

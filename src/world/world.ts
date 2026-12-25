@@ -6,7 +6,7 @@ import { ridgeAt, ridgeHeight, type Land } from './ridges';
 
 const W = TUNING.world;
 
-export type Surface = 'airfield' | 'field' | 'heath' | 'forest' | 'village' | 'ridge';
+export type Surface = 'airfield' | 'field' | 'heath' | 'forest' | 'water' | 'village' | 'ridge';
 
 export interface Airfield {
   index: number;
@@ -50,10 +50,23 @@ export class World implements Land {
     const from = i * W.segmentSize;
     const field = this.nearestAirfield(from + W.segmentSize / 2);
     if (Math.abs(from + W.segmentSize / 2 - field.x) < field.halfLength + W.segmentSize * 0.75) return 'field';
-    if (ridgeAt(this, from + W.segmentSize / 2)) return 'ridge';
+    if (ridgeAt(this, from + W.segmentSize / 2) && !this.isPlateau(from)) return 'ridge';
     const r = hash(this.seed, i, 220);
-    const { field: fields, forest, heath } = this.region.ground;
-    return r < fields ? 'field' : r < fields + forest ? 'forest' : r < fields + forest + heath ? 'heath' : 'village';
+    const { field: fields, forest, heath, water } = this.region.ground;
+    if (r < fields) return 'field';
+    if (r < fields + forest) return 'forest';
+    if (r < fields + forest + heath) return 'heath';
+    // Am Start gibt es immer festen Boden unter den Bärten.
+    if (r < fields + forest + heath + water) return i * W.segmentSize < W.dryStart ? 'field' : 'water';
+    return 'village';
+  }
+
+  /** Auf einer weiten Hochfläche liegen Felder und Dörfer wie im Tal. */
+  private isPlateau(from: number): boolean {
+    const { peaks } = this.region.ridge;
+    if (!peaks || peaks.flat < 0.7) return false;
+    const rise = (a: number, b: number) => Math.abs(ridgeHeight(this, from + b * W.segmentSize) - ridgeHeight(this, from + a * W.segmentSize));
+    return ridgeHeight(this, from + W.segmentSize / 2) > 150 && rise(0, 0.5) < 35 && rise(0.5, 1) < 35;
   }
 
   surfaceAt(x: number): Surface {

@@ -222,6 +222,82 @@ function mountain(ctx: Ctx, cam: Camera, seg: Segment, seed: number, p: Palette)
   }
 }
 
+/** Felswand an steilen Kanten: senkrechte Pfeiler mit Licht und Schatten */
+function cliffs(ctx: Ctx, cam: Camera, seg: Segment, seed: number, p: Palette, color: string) {
+  for (let k = 0; k < CELLS; k++) {
+    const steep = smoothstep(0.13, 0.24, Math.abs(seg.slopes[k]));
+    if (steep <= 0) continue;
+    const id = seg.index * CELLS + k;
+    const x = px(cam, seg, k, 0);
+    const w = px(cam, seg, k + 1, 0) - x + 0.8;
+    if (x > cam.width || x + w < 0) continue;
+    const tall = (20 + 26 * hash(seed, id, 640)) * steep * cam.ui;
+    const y0 = py(cam, seg, k, 0);
+    const y1 = py(cam, seg, k + 1, 0);
+    // Rechte Flanken liegen in der Sonne.
+    ctx.fillStyle = lit(color, p);
+    ctx.beginPath();
+    ctx.moveTo(x, y0);
+    ctx.lineTo(x + w, y1);
+    ctx.lineTo(x + w, y1 + tall * (0.75 + 0.3 * hash(seed, id, 641)));
+    ctx.lineTo(x, y0 + tall);
+    ctx.fill();
+    ctx.fillStyle = lit('#3f4650', p, seg.slopes[k] > 0 ? 0.34 : 0.14);
+    ctx.fill();
+    ctx.fillStyle = lit('#4a4238', p, 0.32);
+    ctx.fillRect(x, y0 + 1, w * (0.25 + 0.3 * hash(seed, id, 642)), tall * 0.95);
+  }
+}
+
+/** Offenes Wasser bis zu den Nachbarn, mit unruhigem Ufer */
+function openWater(ctx: Ctx, cam: Camera, seg: Segment, world: World, p: Palette, seed: number, clock: number) {
+  const water = (i: number) => world.segmentSurface(i) === 'water';
+  const top = cam.sy(seg.lowest);
+  const surface = ctx.createLinearGradient(0, top, 0, cam.height);
+  surface.addColorStop(0, css(mix(p.skyLow, [92, 150, 178], 0.45)));
+  surface.addColorStop(1, css(mix(p.skyTop, [38, 92, 120], 0.5)));
+  const left = water(seg.index - 1) ? 0 : 1.1;
+  const right = water(seg.index + 1) ? 0 : 1.1;
+  const deep = (cam.height + 20 - top) / cam.ui;
+  const shore = (d: number, side: number) => side * (1 + 1.6 * noise(seed, d / 13 + seg.index * 40, side === left ? 645 : 646));
+  const outline = (grow: number) => {
+    ctx.beginPath();
+    const at = (k: number, d: number) => [px(cam, seg, k, d) + (k >= CELLS ? 0.7 : 0), py(cam, seg, Math.round(k), d)] as const;
+    const steps = 14;
+    for (let n = 0; n <= steps; n++) {
+      const d = 1.5 + (deep * n) / steps;
+      ctx.lineTo(...at(left ? Math.max(0, shore(d, left) - grow) : 0, d));
+    }
+    for (let n = steps; n >= 0; n--) {
+      const d = 1.5 + (deep * n) / steps;
+      ctx.lineTo(...at(right ? CELLS - Math.max(0, shore(d, right) - grow) : CELLS, d));
+    }
+    ctx.closePath();
+    ctx.fill();
+  };
+  ctx.fillStyle = lit('#d9c79a', p);
+  outline(0.5);
+  ctx.fillStyle = surface;
+  outline(0);
+  // Glitzern und kleine Wellen
+  ctx.strokeStyle = css(p.sun, 0.55);
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 1.2 * cam.ui;
+  ctx.beginPath();
+  for (let n = 0; n < 60; n++) {
+    const id = seg.index * 64 + n;
+    const d = 5 + hash(seed, id, 647) ** 1.6 * deep * 0.95;
+    const k = 4 + hash(seed, id, 648) * (CELLS - 8);
+    const len = (4 + 9 * hash(seed, id, 649)) * cam.ui * (1 + d / 120) * (0.6 + 0.4 * Math.sin(clock * 1.5 + n));
+    const x = px(cam, seg, k, d);
+    if (x < -40 || x > cam.width + 40) continue;
+    const y = py(cam, seg, Math.round(k), d);
+    ctx.moveTo(x - len, y);
+    ctx.lineTo(x + len, y);
+  }
+  ctx.stroke();
+}
+
 function lakeSurface(ctx: Ctx, cam: Camera, world: World, l: Lake, p: Palette, seed: number, clock: number) {
   const x = cam.sx(l.x) - l.d * cam.ui * SLANT;
   const y = cam.sy(world.heightAt(l.x)) + l.d * cam.ui;
@@ -546,7 +622,7 @@ export function drawRidgeWind(ctx: Ctx, cam: Camera, world: World, p: Palette, s
   }
 }
 
-const GROUND = { forest: '#2f5539', ridge: '#7d9a55', village: '#9cba69', heath: '#9a86a0' } as const;
+const GROUND = { forest: '#2f5539', ridge: '#7d9a55', village: '#9cba69', heath: '#9a86a0', water: '#6f9fb8' } as const;
 
 export function drawTerrain(ctx: Ctx, cam: Camera, world: World, p: Palette, seed: number, clock: number): void {
   const deep = cam.height - cam.groundLine;
@@ -558,6 +634,9 @@ export function drawTerrain(ctx: Ctx, cam: Camera, world: World, p: Palette, see
   const visible: Segment[] = [];
   for (let i = from; i <= to; i++) visible.push(segmentOf(world, seed, i));
 
+  const look = SCENERY[world.region.id];
+  const green = look.heath === 'green';
+  const meadows = !look.alpine && !look.wooded;
   ctx.lineCap = 'butt';
   ctx.lineJoin = 'round';
   for (const s of visible) {
@@ -566,12 +645,13 @@ export function drawTerrain(ctx: Ctx, cam: Camera, world: World, p: Palette, see
       for (const k of s.tracks) track(ctx, cam, s, k, p);
       continue;
     }
-    band(ctx, cam, s, 0, CELLS, 0, Infinity, lit(GROUND[s.kind], p));
-    const { alpine } = SCENERY[world.region.id];
-    if (s.kind === 'ridge' && alpine) mountain(ctx, cam, s, seed, p);
-    if (s.kind === 'heath') zones(ctx, cam, s, seed, p, [['#a87fae', 5, 26], ['#93709c', 34, 60], ['#7f6a80', 100, 110]]);
-    if (s.kind === 'ridge' && !alpine) zones(ctx, cam, s, seed, p, [['#6c8a4d', 6, 34], ['#5d7b48', 40, 70], ['#506e43', 105, 110]]);
-    if (s.kind === 'ridge' && !alpine) {
+    band(ctx, cam, s, 0, CELLS, 0, Infinity, lit(s.kind === 'heath' && green ? '#93a95f' : s.kind === 'water' ? '#8fae62' : s.kind === 'ridge' && look.wooded ? '#3f6440' : GROUND[s.kind], p));
+    if (s.kind === 'ridge' && look.alpine) mountain(ctx, cam, s, seed, p);
+    if (s.kind === 'heath') zones(ctx, cam, s, seed, p, green ? [['#a3b566', 5, 26], ['#8aa05a', 34, 60], ['#768f50', 100, 110]] : [['#a87fae', 5, 26], ['#93709c', 34, 60], ['#7f6a80', 100, 110]]);
+    if (s.kind === 'water') openWater(ctx, cam, s, world, p, seed, clock);
+    if (s.kind === 'ridge' && look.wooded) zones(ctx, cam, s, seed, p, [['#36593b', 6, 34], ['#2d4f36', 60, 80]]);
+    if (s.kind === 'ridge' && meadows) zones(ctx, cam, s, seed, p, [['#6c8a4d', 6, 34], ['#5d7b48', 40, 70], ['#506e43', 105, 110]]);
+    if (s.kind === 'ridge' && meadows) {
       const meadow: Field = { a: 0, b: CELLS, d0: 0, d1: Infinity, crop: 'pasture', color: '' };
       rows(ctx, cam, s, meadow, 5, 11, 1.3, lit('#a9c272', p), 0.32, [11, 47]);
       rows(ctx, cam, s, meadow, 10, 13, 1.5, lit('#3f5c38', p), 0.3, [8, 83]);
@@ -579,6 +659,7 @@ export function drawTerrain(ctx: Ctx, cam: Camera, world: World, p: Palette, see
     if (s.kind === 'village') zones(ctx, cam, s, seed, p, [['#8dae5d', 8, 22], ['#80a354', 44, 60]]);
     for (const f of s.fields) field(ctx, cam, s, f, p);
   }
+  if (look.cliffs) for (const s of visible) cliffs(ctx, cam, s, seed, p, look.cliffs);
   for (const s of visible) if (s.lake) lakeSurface(ctx, cam, world, s.lake, p, seed, clock);
   roads(ctx, cam, world, p, seed, from, to, clock);
 

@@ -3,6 +3,8 @@ export interface Peaks {
   spacing: number;
   /** So tief reichen die Scharten, als Anteil der Gipfelhöhe */
   notch: number;
+  /** Anteil der Breite, der oben eben ist: 0 = Spitze, 1 = Tafel */
+  flat: number;
   /** Der erste Bergzug ist niedriger, als Anteil der Höhe */
   first: number;
   /** Sinken im Lee der Gipfel */
@@ -47,15 +49,49 @@ export interface Region {
   gaps: number;
   base: number;
   /** Anteile der Geländearten außerhalb von Plätzen und Hängen */
-  ground: { field: number; forest: number; heath: number; village: number };
+  ground: { field: number; forest: number; heath: number; water: number; village: number };
 }
 
-export type RegionId = 'heide' | 'rhoen' | 'alpen';
+export type RegionId = 'kueste' | 'seen' | 'heide' | 'teuto' | 'sachsen' | 'rhoen' | 'alb' | 'schwarzwald' | 'alpen';
 
 const HILLY_RIDGE = { offset: 4200, minLength: 4600, maxLength: 6400, minHeight: 230, maxHeight: 340, up: 1700, down: 1700, waves: 1, peaks: null };
 
 /** Von Nord nach Süd. */
 export const REGIONS: Record<RegionId, Region> = {
+  kueste: {
+    id: 'kueste',
+    name: 'Nordseeküste',
+    text: 'An der Seewindfront trägt es weit, aber tief. Im Watt kannst du nicht landen.',
+    lon: 8.6,
+    lat: 53.68,
+    hills: [4, 2],
+    plain: 3,
+    ridges: 0,
+    streets: 0.85,
+    ridge: HILLY_RIDGE,
+    street: { minLength: 6400, maxLength: 7600 },
+    thermals: 1.05,
+    gaps: 0,
+    base: 0.95,
+    ground: { field: 0.56, forest: 0.04, heath: 0, water: 0.26, village: 0.14 },
+  },
+  seen: {
+    id: 'seen',
+    name: 'Seenplatte',
+    text: 'Über den Seen steigt nichts. Such die Bärte über Feldern und Wald.',
+    lon: 12.7,
+    lat: 53.4,
+    hills: [9, 4],
+    plain: 6,
+    ridges: 0,
+    streets: 0.3,
+    ridge: HILLY_RIDGE,
+    street: { minLength: 5200, maxLength: 7000 },
+    thermals: 1.08,
+    gaps: 0.05,
+    base: 1,
+    ground: { field: 0.36, forest: 0.28, heath: 0, water: 0.28, village: 0.08 },
+  },
   heide: {
     id: 'heide',
     name: 'Lüneburger Heide',
@@ -71,7 +107,44 @@ export const REGIONS: Record<RegionId, Region> = {
     thermals: 1,
     gaps: 0.12,
     base: 0.96,
-    ground: { field: 0.5, forest: 0.2, heath: 0.22, village: 0.08 },
+    ground: { field: 0.5, forest: 0.2, heath: 0.22, water: 0, village: 0.08 },
+  },
+  teuto: {
+    id: 'teuto',
+    name: 'Teutoburger Wald',
+    text: 'Ein langer, niedriger Kamm. Bleib dicht dran, dann trägt er dich weit.',
+    lon: 8.7,
+    lat: 51.98,
+    hills: [50, 16],
+    plain: 18,
+    ridges: 0.92,
+    streets: 0,
+    ridge: { offset: 2700, minLength: 9000, maxLength: 9700, minHeight: 150, maxHeight: 220, up: 1300, down: 1300, waves: 1.3, peaks: null },
+    street: { minLength: 5200, maxLength: 7200 },
+    thermals: 0.98,
+    gaps: 0.15,
+    base: 0.95,
+    ground: { field: 0.5, forest: 0.32, heath: 0, water: 0, village: 0.18 },
+  },
+  sachsen: {
+    id: 'sachsen',
+    name: 'Sächsische Schweiz',
+    text: 'Tafelberge: An der Felskante steigt es kräftig, oben ist es ruhig.',
+    lon: 14.05,
+    lat: 50.95,
+    hills: [70, 24],
+    plain: 26,
+    ridges: 0.8,
+    streets: 0.1,
+    ridge: {
+      offset: 3300, minLength: 7400, maxLength: 9000, minHeight: 330, maxHeight: 460, up: 900, down: 900, waves: 1,
+      peaks: { spacing: 2000, notch: 0.9, flat: 0.45, first: 0.75, lee: 80 },
+    },
+    street: { minLength: 5200, maxLength: 7000 },
+    thermals: 1,
+    gaps: 0.25,
+    base: 1,
+    ground: { field: 0.36, forest: 0.5, heath: 0, water: 0, village: 0.14 },
   },
   rhoen: {
     id: 'rhoen',
@@ -88,7 +161,44 @@ export const REGIONS: Record<RegionId, Region> = {
     thermals: 1,
     gaps: 0.12,
     base: 1,
-    ground: { field: 0.52, forest: 0.32, heath: 0, village: 0.16 },
+    ground: { field: 0.52, forest: 0.32, heath: 0, water: 0, village: 0.16 },
+  },
+  alb: {
+    id: 'alb',
+    name: 'Schwäbische Alb',
+    text: 'Vorn der steile Trauf mit gutem Hangwind, dahinter die weite Hochfläche.',
+    lon: 9.45,
+    lat: 48.52,
+    hills: [80, 24],
+    plain: 28,
+    ridges: 0.75,
+    streets: 0.2,
+    ridge: {
+      offset: 3300, minLength: 7600, maxLength: 9000, minHeight: 300, maxHeight: 390, up: 1100, down: 1700, waves: 1,
+      peaks: { spacing: 9000, notch: 0.9, flat: 0.8, first: 0.75, lee: 50 },
+    },
+    street: { minLength: 5200, maxLength: 7000 },
+    thermals: 1.02,
+    gaps: 0.15,
+    base: 1.05,
+    ground: { field: 0.42, forest: 0.24, heath: 0.22, water: 0, village: 0.12 },
+  },
+  schwarzwald: {
+    id: 'schwarzwald',
+    name: 'Schwarzwald',
+    text: 'Hohe Rücken und starke Bärte. Zwischen den Tannen gibt es kaum Felder.',
+    lon: 8.15,
+    lat: 48.15,
+    hills: [170, 45],
+    plain: 30,
+    ridges: 0.62,
+    streets: 0.12,
+    ridge: { offset: 3600, minLength: 6200, maxLength: 7800, minHeight: 380, maxHeight: 520, up: 2000, down: 2000, waves: 1.5, peaks: null },
+    street: { minLength: 5200, maxLength: 7000 },
+    thermals: 1.06,
+    gaps: 0.32,
+    base: 1.12,
+    ground: { field: 0.14, forest: 0.76, heath: 0, water: 0, village: 0.1 },
   },
   alpen: {
     id: 'alpen',
@@ -102,13 +212,13 @@ export const REGIONS: Record<RegionId, Region> = {
     streets: 0,
     ridge: {
       offset: 2900, minLength: 8200, maxLength: 9400, minHeight: 900, maxHeight: 1120, up: 1300, down: 1300, waves: 1,
-      peaks: { spacing: 2150, notch: 0.72, first: 0.57, lee: 140 },
+      peaks: { spacing: 2150, notch: 0.72, flat: 0, first: 0.57, lee: 140 },
     },
     street: { minLength: 5200, maxLength: 7200 },
     thermals: 1.12,
     gaps: 0.45,
     base: 1.3,
-    ground: { field: 0.24, forest: 0.6, heath: 0, village: 0.16 },
+    ground: { field: 0.24, forest: 0.6, heath: 0, water: 0, village: 0.16 },
   },
 };
 

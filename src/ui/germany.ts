@@ -40,7 +40,7 @@ export function drawGermany(svg: Element, current: RegionId): void {
     const [x, y] = at(REGIONS[id].lon, REGIONS[id].lat);
     const spot = node('g', { 'data-menu': `region:${id}`, class: id === current ? 'spot current' : 'spot', transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` }, svg);
     // Die unsichtbare Fläche macht den Punkt mit dem Finger gut zu treffen.
-    node('circle', { r: '26', class: 'reach' }, spot);
-    node('circle', { r: id === current ? '10' : '7', class: 'dot' }, spot);
+    node('circle', { r: '19', class: 'reach' }, spot);
+    node('circle', { r: id === current ? '10' : '6.5', class: 'dot' }, spot);
   }
 }

@@ -194,6 +194,18 @@ function build(world: World, seed: number, index: number): Segment {
     }
   }
 
+  if (kind === 'water') {
+    for (let n = 0; n < 3; n++) if (r(n, 630) < 0.6) add(from + (0.16 + 0.68 * r(n, 631)) * SEG, 26 + 80 * r(n, 632), r(n, 633) < 0.6 ? 'sail0' : 'sail1', 0.62);
+    for (const [side, next] of [[0, index - 1], [1, index + 1]] as const) {
+      if (world.segmentSurface(next) === 'water') continue;
+      for (let n = 0; n < 40; n++) {
+        const id = side * 64 + n;
+        const d = 2 + r(id, 634) * 200;
+        add(from + (side ? 1 - 0.05 * r(id, 635) : 0.05 * r(id, 635)) * SEG, d, n % 9 === 0 ? 'bush0' : 'reed', 0.24 + 0.12 * r(id, 636));
+      }
+    }
+  }
+
   if (kind === 'heath') {
     for (let n = 0; n < 170; n++) {
       const x = from + r(n, 600) * SEG;
@@ -204,7 +216,7 @@ function build(world: World, seed: number, index: number): Segment {
       if (group > 0.62 && t < 0.55) add(x, d, t < 0.4 ? 'juniper0' : 'juniper1', 0.36 + 0.3 * r(n, 604));
       else if (group < 0.27 && t < 0.3) add(x, d, t < 0.16 ? 'birch0' : 'pine1', 0.75 + 0.3 * r(n, 604));
       else if (t > 0.94) add(x, d, t > 0.97 ? 'rock1' : 'rock2', 0.17 + 0.14 * r(n, 604));
-      else add(x, d, t < 0.5 ? 'heather0' : 'heather1', 0.17);
+      else add(x, d, look.heath === 'green' ? (t < 0.5 ? 'tuft0' : 'tuft1') : t < 0.5 ? 'heather0' : 'heather1', 0.17);
     }
     // Eine Herde Heidschnucken
     const flock = from + SEG * (0.25 + 0.5 * r(0, 605));
@@ -225,6 +237,24 @@ function build(world: World, seed: number, index: number): Segment {
         else if (t < 0.22) add(x, d, t < 0.2 ? 'cow0' : 'cow1', 0.2);
         else add(x, d, t < 0.6 ? 'tuft0' : 'tuft1', 0.15);
       } else if (t < 0.34) add(x, d, t < 0.12 ? 'rock0' : t < 0.24 ? 'rock1' : 'rock2', 0.1 + 0.2 * r(n, 614) ** 2);
+    }
+  } else if (kind === 'ridge' && look.wooded) {
+    const slopeAt = (x: number) => slopes[Math.min(CELLS, Math.max(0, Math.round((x - from) / CELL)))];
+    for (let d = 1, row = 0; d < DEEPEST; d += 12 * nearer(d), row++) {
+      const count = Math.round(28 / (1 + d / 220));
+      for (let n = 0; n < count; n++) {
+        const id = row * 40 + n;
+        const x = from + ((n + 0.1 + 0.8 * r(id, 550)) / count) * SEG;
+        // An der Felskante hält sich kein Baum, und ein paar Lichtungen lockern den Wald auf.
+        if (look.cliffs && d < 42 && Math.abs(slopeAt(x)) > 0.16) continue;
+        if (noise(seed, x / 300 + d / 70, 556) > look.wooded * 0.8 + 0.12) {
+          if (r(id, 557) < 0.5) add(x, d, r(id, 557) < 0.1 ? 'rock1' : r(id, 557) < 0.3 ? 'tuft0' : 'bush1', 0.18);
+          continue;
+        }
+        const t = r(id, 551);
+        const leaves = noise(seed, x / 420 + d / 60, 552) * 0.75 + r(id, 553) * 0.25 > look.leafy;
+        add(x, d + 5 * r(id, 554), leaves ? look.leaves[t < 0.4 ? 0 : t < 0.6 ? 1 : 2] : look.conifers[t < 0.4 ? 0 : t < 0.7 ? 1 : 2], (leaves ? 0.6 : 0.66) + 0.3 * r(id, 555));
+      }
     }
   } else if (kind === 'ridge') {
     for (let n = 0; n < 24; n++) {
@@ -266,8 +296,8 @@ function build(world: World, seed: number, index: number): Segment {
       add(from + r(n, 516) * SEG, n < 12 ? 1 + 8 * t : 27 + 160 * t * t * (n % 3 ? 0.35 : 1) + (t > 0.05 ? 12 : 0), n % 4 ? (n % 2 ? 'leaf1' : 'leaf0') : 'bush1', n % 4 ? 0.42 + 0.22 * t : 0.28);
     }
   }
-  if (kind === 'village' && look.houses === 'brick') add(from + SEG * 0.965, 1.5, 'windmill', 1.8);
-  if (kind === 'ridge' && look.summit) {
+  if (kind === 'village' && look.landmark) add(from + SEG * 0.965, 1.5, look.landmark.sprite, look.landmark.size);
+  if (look.summit && (kind === 'ridge' || world.region.ridge.peaks)) {
     const leg = Math.floor((from + SEG / 2) / TUNING.world.airfieldSpacing);
     // Auf dem ersten Rücken steht es immer.
     const top = leg < 2 || hash(seed, leg, 615) < look.summit.chance ? summitOn(world, leg) : null;

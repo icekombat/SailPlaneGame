@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Air } from '../src/air/air';
 import { cloudBase } from '../src/air/day';
 import { streetOnLeg } from '../src/air/streets';
 import { isRegion, REGION_IDS, regionForDay, REGIONS } from '../src/config/regions';
@@ -69,6 +70,35 @@ describe('Regionen', () => {
       for (let t = 0; t < 20 && game.state.phase === 'circling'; t += TUNING.step) game.step(NO_CONTROLS);
       expect(s.glider.alt, `Strecke ${seed}`).toBeGreaterThan(game.world.heightAt(peak.x) + 60);
     }
+  });
+
+  it('über Wasser gibt es keine Bärte, und am Start ist fester Boden', () => {
+    let wet = 0;
+    for (const id of ['kueste', 'seen'] as const)
+      for (let seed = 0; seed < 30; seed++) {
+        const world = new World(seed, REGIONS[id]);
+        const air = new Air(seed, world);
+        for (const t of air.thermalsBetween(0, 90000)) if (t.id > 1) expect(world.surfaceAt(t.x)).not.toBe('water');
+        for (let x = 0; x < 4000; x += 100) expect(world.surfaceAt(x)).not.toBe('water');
+        for (let x = 0; x < 90000; x += 650) if (world.surfaceAt(x) === 'water') wet++;
+      }
+    expect(wet).toBeGreaterThan(500);
+  });
+
+  it('auf der Hochfläche der Alb kann man landen, am Trauf steigt es', () => {
+    let fields = 0;
+    for (let seed = 0; seed < 30; seed++) {
+      const world = new World(seed, REGIONS.alb);
+      for (let leg = 0; leg < 4; leg++) {
+        const ridge = ridgeOnLeg(world, leg);
+        if (!ridge) continue;
+        let best = 0;
+        for (let x = ridge.from; x < ridge.from + 2500; x += 50) best = Math.max(best, ridgeLift(world, x, 100, 1));
+        expect(best, `Strecke ${seed}/${leg}`).toBeGreaterThan(60);
+        for (let x = ridge.from; x < ridge.to; x += 400) if (world.surfaceAt(x) === 'field') fields++;
+      }
+    }
+    expect(fields).toBeGreaterThan(50);
   });
 
   it('der Norden ist platt, die Alpen sind es nicht', () => {

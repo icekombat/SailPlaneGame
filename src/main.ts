@@ -7,7 +7,7 @@ import { TUNING } from './config/tuning';
 import { Game } from './core/game';
 import { NO_CONTROLS, type RunResult } from './core/state';
 import { Input } from './input/input';
-import { BADGES, BadgeWatcher, type BadgeId } from './meta/badges';
+import { BADGES, BadgeWatcher, tourDone, type BadgeId } from './meta/badges';
 import { dailySeed, dayKey, dayLabel, dayStreak } from './meta/daily';
 import { GhostRecorder, loadGhost, saveGhost, type GhostTrack } from './meta/ghost';
 import { bestAnywhere, loadBadges, loadBest, loadDaily, loadLevel, loadWish, saveBadge, saveBest, saveDaily, saveLevel, saveWish, type Wish } from './meta/storage';
@@ -94,6 +94,7 @@ function start(next: Route): void {
   newBadges = [];
   badges = new BadgeWatcher(game, level, (id) => {
     if (saveBadge(id)) newBadges.push(id);
+    if (tourDone(loadBadges()) && saveBadge('tour')) newBadges.push('tour');
   });
   recorder = new GhostRecorder(game);
   ghost = loadGhost(routeKey(route));

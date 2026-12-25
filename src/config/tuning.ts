@@ -149,6 +149,8 @@ export const TUNING = {
     airfieldJitter: 1500,
     airfieldHalfLength: 850,
     segmentSize: 1300,
+    /** Bis hierhin gibt es kein Wasser */
+    dryStart: 4200,
   },
 
   landing: {

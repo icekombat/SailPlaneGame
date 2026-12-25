@@ -16,6 +16,7 @@ const TEXTS = {
 } as const;
 const CRASHES: Record<Surface, string> = {
   heath: 'In der Heide liegen Findlinge, da kann man nicht landen.',
+  water: 'Das war nasser als geplant. Auf Wasser kann man nicht landen.',
   forest: 'Im Wald kann man nicht landen.',
   village: 'Zwischen Häusern kann man nicht landen.',
   ridge: 'Am Hang kann man nicht landen.',
@@ -114,7 +115,8 @@ function option(choice: MenuChoice, on: boolean, name: string, text = ''): HTMLB
 /** Auswahl für den freien Flug. `picked` behält den Tastaturfokus, wenn sich die Liste neu aufbaut. */
 export function showFree(wish: Wish, best: number, picked: MenuChoice = 'go'): void {
   drawGermany(el('germany'), wish.region);
-  el('region-list').replaceChildren(...REGION_IDS.map((id) => option(`region:${id}`, id === wish.region, REGIONS[id].name, REGIONS[id].text)));
+  el('region-list').replaceChildren(...REGION_IDS.map((id) => option(`region:${id}`, id === wish.region, REGIONS[id].name)));
+  set('region-text', REGIONS[wish.region].text);
   const kinds = Object.values(WEATHER);
   el('weather-list').replaceChildren(
     option('weather:any', !wish.weather, 'Zufälliges Wetter'),
