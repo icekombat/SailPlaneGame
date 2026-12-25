@@ -6,6 +6,7 @@ import { distanceKm } from '../scoring/scoring';
 import { ridgeAt, type Ridge } from '../world/ridges';
 
 export const BADGES = [
+  { id: 'school', name: 'Flugschein', text: 'Alle Lektionen der Flugschule schaffen.' },
   { id: 'airfield', name: 'Heimgebracht', text: 'Auf einem Platz hinter dem Start landen.' },
   { id: 'soft', name: 'Samtpfote', text: 'Ganz weich aufsetzen.' },
   { id: 'centring', name: 'Feines Gehör', text: 'Dreimal hintereinander perfekt zentrieren.' },

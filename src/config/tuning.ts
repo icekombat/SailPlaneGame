@@ -123,6 +123,21 @@ export const TUNING = {
     leeTop: 800,
   },
 
+  /** Leewellen hinter hohen Bergen bei starkem Wind */
+  wave: {
+    /** Erste Welle hinter dem Fuß des Gebirges, danach alle `length` Meter eine schwächere */
+    offset: 1200,
+    length: 2700,
+    strengths: [1, 0.6],
+    width: 520,
+    lift: 135,
+    sink: 60,
+    lowest: 350,
+    fullFrom: 750,
+    /** So weit reicht sie über die Wolkenbasis hinaus */
+    above: 900,
+  },
+
   street: {
     legOffset: 4400,
     cloudSpacing: 760,

@@ -55,6 +55,19 @@ export class Game {
     this.events.emit('launchStart', {});
   }
 
+  /** Beginnt ohne Windenstart mitten im Flug, für Übungen. */
+  startInAir(x: number, alt: number, time: number): void {
+    if (this.state.phase !== 'ready') return;
+    Object.assign(this.state, { time, hour: hourAt(time) });
+    Object.assign(this.state.glider, { x, alt, speed: TUNING.flight.bestSpeed });
+    this.enter('flying');
+  }
+
+  /** Beendet eine Übung, ohne dass jemand landen muss. */
+  halt(): void {
+    this.enter('finished');
+  }
+
   step(controls: Controls, dt: number = TUNING.step): void {
     const s = this.state;
     if (s.phase === 'ready' || s.phase === 'finished') return;

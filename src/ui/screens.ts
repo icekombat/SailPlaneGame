@@ -3,6 +3,7 @@ import { REGION_IDS, REGIONS, type RegionId } from '../config/regions';
 import { LEVEL_IDS, LEVELS, type Level } from '../config/levels';
 import type { RunResult } from '../core/state';
 import { BADGES, type Badge } from '../meta/badges';
+import { LESSONS, type LessonId } from '../school/lessons';
 import type { Wish } from '../meta/storage';
 import type { Surface } from '../world/world';
 import { clockText, km } from './format';
@@ -24,7 +25,7 @@ const CRASHES: Record<Surface, string> = {
   airfield: 'Zu hart aufgesetzt: Kurz vor dem Boden abfangen.',
 };
 
-export type MenuChoice = 'daily' | 'free' | 'badges' | 'info' | 'back' | 'again' | 'new' | 'title' | 'go' | 'surprise' | Level | `region:${RegionId}` | `weather:${WeatherKind | 'any'}`;
+export type MenuChoice = 'daily' | 'free' | 'badges' | 'info' | 'back' | 'again' | 'new' | 'title' | 'go' | 'surprise' | 'school' | 'fly' | 'demo' | 'leave' | `lesson:${LessonId}` | Level | `region:${RegionId}` | `weather:${WeatherKind | 'any'}`;
 
 export interface TitleInfo {
   /** Welche Wahl die Leertaste startet */
@@ -39,6 +40,7 @@ export interface TitleInfo {
   fixedSeed: number | null;
   best: number;
   badges: number;
+  lessons: number;
   level: Level;
 }
 
@@ -73,7 +75,7 @@ export function onMenu(handler: (choice: MenuChoice) => void): void {
   });
 }
 
-const SCREENS = ['title', 'free', 'badges', 'levels', 'result'] as const;
+const SCREENS = ['title', 'school', 'lesson', 'lesson-end', 'free', 'badges', 'levels', 'result'] as const;
 
 /** Zeigt genau einen der Bildschirme, bei null nur das Spiel. */
 export function showScreen(name: (typeof SCREENS)[number] | null): void {
@@ -89,13 +91,16 @@ export function fillTitle(info: TitleInfo): void {
   set('daily-best', info.streak > 1 ? `${best} · ${info.streak} Tage in Folge` : best);
   set('free-info', `${info.fixedSeed === null ? '' : `Strecke ${info.fixedSeed} · `}Region und Wetter wählen`);
   set('badge-count', `${info.badges} von ${BADGES.length}`);
+  set('school-progress', info.lessons === LESSONS.length ? '✓' : `${info.lessons} von ${LESSONS.length}`);
   set('level-text', LEVELS[info.level].text);
   for (const id of LEVEL_IDS) button(id, 'title').setAttribute('aria-pressed', String(id === info.level));
-  set('title-best', info.best ? `Bestleistung: ${info.best} Punkte` : '');
+  set('title-best', info.best ? `Bestleistung: ${info.best} Punkte` : info.lessons ? '' : 'Neu beim Segelfliegen? Die Flugschule zeigt dir, wie du steigst.');
+  // Wer noch nie geflogen ist, soll die Flugschule nicht übersehen.
+  button('school', 'title').classList.toggle('second', info.best > 0 || info.lessons > 0);
   for (const choice of ['daily', 'free'] as const) button(choice, 'title').classList.toggle('second', choice !== info.primary);
 }
 
-export const focusTitle = (choice: 'daily' | 'free' | 'badges' | 'info') => focus(button(choice, 'title'));
+export const focusTitle = (choice: 'daily' | 'free' | 'badges' | 'info' | 'school') => focus(button(choice, 'title'));
 
 function option(choice: MenuChoice, on: boolean, name: string, text = ''): HTMLButtonElement {
   const item = document.createElement('button');

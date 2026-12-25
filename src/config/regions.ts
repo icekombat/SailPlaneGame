@@ -9,6 +9,8 @@ export interface Peaks {
   first: number;
   /** Sinken im Lee der Gipfel */
   lee: number;
+  /** Bei starkem Wind stehen dahinter Leewellen */
+  wave: boolean;
 }
 
 /** Eine Gegend Deutschlands: was das Gelände und die Luft dort besonders macht. */
@@ -138,7 +140,7 @@ export const REGIONS: Record<RegionId, Region> = {
     streets: 0.1,
     ridge: {
       offset: 3300, minLength: 7400, maxLength: 9000, minHeight: 330, maxHeight: 460, up: 900, down: 900, waves: 1,
-      peaks: { spacing: 2000, notch: 0.9, flat: 0.45, first: 0.75, lee: 80 },
+      peaks: { spacing: 2000, notch: 0.9, flat: 0.45, first: 0.75, lee: 80, wave: false },
     },
     street: { minLength: 5200, maxLength: 7000 },
     thermals: 1,
@@ -175,7 +177,7 @@ export const REGIONS: Record<RegionId, Region> = {
     streets: 0.2,
     ridge: {
       offset: 3300, minLength: 7600, maxLength: 9000, minHeight: 300, maxHeight: 390, up: 1100, down: 1700, waves: 1,
-      peaks: { spacing: 9000, notch: 0.9, flat: 0.8, first: 0.75, lee: 50 },
+      peaks: { spacing: 9000, notch: 0.9, flat: 0.8, first: 0.75, lee: 50, wave: false },
     },
     street: { minLength: 5200, maxLength: 7000 },
     thermals: 1.02,
@@ -212,7 +214,7 @@ export const REGIONS: Record<RegionId, Region> = {
     streets: 0,
     ridge: {
       offset: 2900, minLength: 8200, maxLength: 9400, minHeight: 900, maxHeight: 1120, up: 1300, down: 1300, waves: 1,
-      peaks: { spacing: 2150, notch: 0.72, flat: 0, first: 0.57, lee: 140 },
+      peaks: { spacing: 2150, notch: 0.72, flat: 0, first: 0.57, lee: 140, wave: true },
     },
     street: { minLength: 5200, maxLength: 7200 },
     thermals: 1.12,

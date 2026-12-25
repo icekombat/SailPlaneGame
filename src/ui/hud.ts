@@ -1,5 +1,6 @@
 import { cloudBase, thermalPower } from '../air/day';
 import { streetAt } from '../air/streets';
+import { crestsBetween, waveTop } from '../air/waves';
 import { showerOnLeg, WEATHER, type WeatherKind } from '../air/weather';
 import type { Aids } from '../config/levels';
 import type { Region } from '../config/regions';
@@ -12,6 +13,8 @@ import { arrivalHeight } from '../flight/flight';
 import { releaseQuality } from '../flight/launch';
 import { airfieldMultiplier, distanceKm } from '../scoring/scoring';
 import { leeAt, ridgeAt } from '../world/ridges';
+import type { Lesson } from '../school/lessons';
+import { showGoal, updateGoal } from './school';
 import { clockText, km, signed } from './format';
 
 const D = TUNING.display;
@@ -24,14 +27,16 @@ const TAP_TEXT: Record<TapQuality, [string, string]> = {
   nolift: ['Hier steigt nichts', 'bad'],
 };
 
-/** Zeigt den Spielzustand an, verändert ihn aber nie. */
 /** Ohne Hänge oder Wolkenstraßen gilt bei Wind ein anderer Rat. */
 const tipFor = (weather: WeatherKind, region: Region) =>
   weather === 'windy' && !region.ridges ? 'Schwache Bärte, halte dich an die Wolkenstraßen' : WEATHER[weather].tip;
 
+/** Zeigt den Spielzustand an, verändert ihn aber nie. */
 export class Hud {
   private readonly el = (id: string) => document.getElementById(id)!;
   private aids!: Aids;
+  private lesson: Lesson | null = null;
+  private demo = false;
   private needle = 0;
   private toastTimer = 0;
   private readonly touch = matchMedia('(pointer: coarse)').matches;
@@ -47,8 +52,11 @@ export class Hud {
     this.el('dial-ticks').innerHTML = ticks.join('');
   }
 
-  attach(game: Game, aids: Aids): void {
+  attach(game: Game, aids: Aids, lesson: Lesson | null = null, demo = false): void {
     this.aids = aids;
+    this.lesson = lesson;
+    this.demo = demo;
+    showGoal(lesson, demo ? `Vorführung · ${this.touch ? 'tippen' : 'Leertaste'}: selbst fliegen` : lesson?.goal);
     this.toastTimer = 0;
     game.events.on('released', ({ quality }) =>
       this.toast(quality > 0.85 ? 'Perfekt ausgeklinkt!' : quality > 0.4 ? 'Ausgeklinkt' : 'Zu früh oder zu spät', quality > 0.4 ? 'good' : 'bad'));
@@ -91,7 +99,8 @@ export class Hud {
     this.el('climb').textContent = signed(climb, 1);
     this.el('climb').style.color = climb > 0.1 ? '#ffb27a' : '#a9cdf5';
 
-    this.updateAirfield(game);
+    if (this.lesson) updateGoal(this.lesson, game);
+    else this.updateAirfield(game);
 
     const launching = s.phase === 'launch';
     this.el('launch').hidden = !launching;
@@ -100,8 +109,15 @@ export class Hud {
       this.el('launch').classList.toggle('now', releaseQuality(s.launchAngle) > 0.75);
     }
     document.body.dataset.phase = s.phase;
-    this.el('action-label').textContent = launching ? 'Ausklinken' : s.phase === 'circling' ? 'Zentrieren' : 'Kreisen';
-    this.el('hint').textContent = this.aids.hints ? this.hint(game, agl) : '';
+    this.el('action-label').textContent = this.demo ? 'Selbst fliegen' : launching ? 'Ausklinken' : s.phase === 'circling' ? 'Zentrieren' : 'Kreisen';
+    this.el('hint').textContent = this.lesson ? this.coach(this.lesson, game) : this.aids.hints ? this.hint(game, agl) : '';
+  }
+
+  private coach(lesson: Lesson, game: Game): string {
+    const circling = game.state.phase === 'circling';
+    // Beim Vormachen erklärt derselbe Text, was der Fluglehrer gerade tut.
+    if (this.demo) return lesson.coach(game, circling ? 'zentrieren' : 'Jetzt');
+    return lesson.coach(game, this.touch ? (circling ? '„Zentrieren“' : '„Kreisen“') : 'Leertaste');
   }
 
   private updateAirfield(game: Game): void {
@@ -131,7 +147,10 @@ export class Hud {
     if (s.phase === 'circling') {
       const c = s.circle!;
       if (c.time < 2.1) return 'Hör auf das Vario: Wo steigt es am stärksten?';
-      if (g.alt > cloudBase(s.hour, game.world.region) - 90) return this.touch ? 'Höher geht es nicht. „Weiter“ fliegen' : 'Höher geht es nicht. → weiterfliegen';
+      const base = cloudBase(s.hour, game.world.region);
+      const wave = s.weather === 'windy' && crestsBetween(game.world, g.x - 700, g.x + 700).length > 0;
+      if (wave && g.lift > 40) return 'Leewelle! Sie trägt dich bis über die Wolken';
+      if (g.alt > (wave ? waveTop(base) : base) - 90) return this.touch ? 'Höher geht es nicht. „Weiter“ fliegen' : 'Höher geht es nicht. → weiterfliegen';
       const known = c.samples.filter((v) => v !== null);
       if (Math.max(...known) < 0) return this.touch ? 'Hier steigt nichts. „Weiter“ fliegen' : 'Hier steigt nichts. → weiterfliegen';
       if (g.lift < 20 && c.time > 4 && Math.max(...known) < 30) return this.touch ? 'Kaum noch Steigen. „Weiter“ fliegen' : 'Kaum noch Steigen. → weiterfliegen';
@@ -144,6 +163,10 @@ export class Hud {
     if (landing === 'now' || (g.brakes > 0.5 && landing === 'soon'))
       return this.touch ? 'Landen? Jetzt „Klappen“ halten, kurz vor dem Boden ▲' : 'Landen? Jetzt ← halten, kurz vor dem Boden ↑';
     if (landing === 'soon' && before < 1400 && agl < 700) return 'Platz voraus: Gleich kannst du landen';
+    if (s.weather === 'windy' && agl > 450) {
+      if (g.lift > 35 && crestsBetween(game.world, g.x - 600, g.x + 600).length) return `Leewelle! ${act}: einkreisen und bis über die Wolken steigen`;
+      if (crestsBetween(game.world, g.x + 300, g.x + 2200).length) return 'Linsenwolke voraus: Darunter trägt die Leewelle';
+    }
     const ridge = ridgeAt(game.world, g.x) ?? ridgeAt(game.world, g.x + 1800);
     if (game.world.region.ridge.peaks && ridge) {
       const short = missingHeight(g, game.world, 2400) > 0;

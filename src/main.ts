@@ -5,14 +5,17 @@ import { LEVEL_IDS, LEVELS, type Level } from './config/levels';
 import { isRegion, REGION_IDS, regionForDay, REGIONS, type RegionId } from './config/regions';
 import { TUNING } from './config/tuning';
 import { Game } from './core/game';
-import { NO_CONTROLS, type RunResult } from './core/state';
+import { NO_CONTROLS, type Controls, type RunResult } from './core/state';
 import { Input } from './input/input';
 import { BADGES, BadgeWatcher, tourDone, type BadgeId } from './meta/badges';
 import { dailySeed, dayKey, dayLabel, dayStreak } from './meta/daily';
 import { GhostRecorder, loadGhost, saveGhost, type GhostTrack } from './meta/ghost';
-import { bestAnywhere, loadBadges, loadBest, loadDaily, loadLevel, loadWish, saveBadge, saveBest, saveDaily, saveLevel, saveWish, type Wish } from './meta/storage';
+import { bestAnywhere, loadBadges, loadBest, loadDaily, loadLessons, loadLevel, loadWish, saveBadge, saveBest, saveDaily, saveLesson, saveLevel, saveWish, type Wish } from './meta/storage';
+import { createInstructor } from './school/instructor';
+import { judgeLesson, LESSONS, lessonGame, startLesson, type Lesson, type Outcome } from './school/lessons';
 import { Renderer } from './render/renderer';
 import { Hud } from './ui/hud';
+import { showLesson, showLessonEnd, showSchool } from './ui/school';
 import { fillTitle, focusTitle, onMenu, showBadges, showFree, showLevelInfo, showPause, showResult, showScreen, type MenuChoice } from './ui/screens';
 
 const input = new Input(document.body);
@@ -67,23 +70,75 @@ let ghost: GhostTrack | null = null;
 let badges: BadgeWatcher | null = null;
 let newBadges: BadgeId[] = [];
 /** Vom Titel aus geöffnete Seite */
-let page: 'badges' | 'info' | 'free' | null = null;
+let page: 'badges' | 'info' | 'free' | 'school' | 'lesson' | 'lesson-end' | null = null;
+/** Laufende oder gerade erklärte Lektion */
+let lesson: Lesson | null = null;
+/** Fluglehrer, der die Lektion vorfliegt */
+let instructor: (() => Controls) | null = null;
 let paused = false;
 let rest = 0;
 
 function prepare(next: Route): void {
   route = next;
+  lesson = null;
+  instructor = null;
+  attach(new Game(route.seed, route.weather, LEVELS[level].rules, REGIONS[route.region]), level);
+  game.events.on('finished', ({ result }) => finish(result));
+}
+
+/** Schließt Bild, Ton und Anzeigen an ein neues Spiel an. */
+function attach(next: Game, assistance: Level): void {
+  game = next;
   recorder = null;
   badges = null;
-  const { aids, rules } = LEVELS[level];
-  game = new Game(route.seed, route.weather, rules, REGIONS[route.region]);
+  const { aids } = LEVELS[assistance];
   renderer.attach(game, aids);
   renderer.setGhost(null);
   sound.attach(game);
-  hud.attach(game, aids);
-  game.events.on('finished', ({ result }) => finish(result));
+  hud.attach(game, aids, lesson, instructor !== null);
   rest = 0;
   if (import.meta.env.DEV) Object.assign(window, { game, renderer });
+}
+
+function openSchool(): void {
+  page = 'school';
+  showSchool(loadLessons());
+}
+
+/** Erklärseite, dahinter schon die Landschaft der Übung. Geübt wird immer mit allen Hilfen. */
+function openLesson(next: Lesson): void {
+  page = 'lesson';
+  lesson = next;
+  instructor = null;
+  attach(lessonGame(lesson), 'easy');
+  renderer.camera.snap();
+  showLesson(lesson);
+}
+
+function flyLesson(next: Lesson, demo: boolean): void {
+  showScreen(null);
+  page = null;
+  setPaused(false);
+  lesson = next;
+  const fresh = lessonGame(lesson);
+  instructor = demo ? createInstructor(lesson, fresh) : null;
+  attach(fresh, 'easy');
+  startLesson(lesson, game);
+  renderer.remember();
+  renderer.camera.snap();
+  input.clear();
+}
+
+function endLesson(done: Lesson, outcome: Outcome): void {
+  const demo = instructor !== null;
+  game.halt();
+  if (!demo && outcome === 'done') {
+    saveLesson(done.id);
+    if (LESSONS.every((l) => loadLessons().has(l.id))) saveBadge('school');
+  }
+  page = 'lesson-end';
+  showLessonEnd(done, outcome, LESSONS[LESSONS.indexOf(done) + 1]?.id ?? null, demo);
+  input.clear();
 }
 
 function start(next: Route): void {
@@ -143,6 +198,7 @@ function showTitle(today: Date, daily: Route): void {
     fixedSeed,
     best: bestAnywhere(level),
     badges: BADGES.filter((b) => loadBadges().has(b.id)).length,
+    lessons: LESSONS.filter((l) => loadLessons().has(l.id)).length,
     level,
   });
   page = null;
@@ -178,6 +234,9 @@ function pick(choice: MenuChoice): void {
 
 function closePage(): void {
   const from = page;
+  if (from === 'lesson' || from === 'lesson-end') return openSchool();
+  // Hinter der Flugschule kann noch die Landschaft einer Übung liegen.
+  if (from === 'school') openTitle();
   page = null;
   showScreen('title');
   focusTitle(from ?? primary);
@@ -207,10 +266,21 @@ function choose(choice: MenuChoice): void {
       page = 'info';
       return showLevelInfo(level);
     case 'back': return closePage();
+    case 'school': return openSchool();
+    case 'fly': return flyLesson(lesson!, false);
+    case 'demo': return flyLesson(lesson!, true);
+    case 'leave':
+      setPaused(false);
+      if (lesson) return openSchool();
+      openTitle();
+      return focusTitle(primary);
     case 'easy':
     case 'pilot':
     case 'pro': return chooseLevel(choice);
-    default: return pick(choice);
+    default: {
+      const chosen = LESSONS.find((l) => choice === `lesson:${l.id}`);
+      return chosen ? openLesson(chosen) : pick(choice);
+    }
   }
 }
 
@@ -223,11 +293,14 @@ function setPaused(on: boolean): void {
 function handleMenuKeys(): void {
   if (input.take('mute')) hud.toast(sound.toggleMute() ? 'Ton aus' : 'Ton an', 'good');
   const { phase } = game.state;
-  if (input.take('restart') && phase !== 'ready') return start(route);
+  if (input.take('restart') && phase !== 'ready' && !page) return lesson ? flyLesson(lesson, false) : start(route);
+  // Wer während der Vorführung eingreift, übernimmt selbst.
+  if (instructor && lesson && !page && !paused && input.take('action')) return flyLesson(lesson, false);
   if (input.take('pause')) page ? closePage() : setPaused(!paused);
   if ((paused || phase === 'ready' || phase === 'finished') && input.take('action')) {
     if (paused) setPaused(false);
     else if (page === 'free') choose('go');
+    else if (page === 'lesson' || page === 'lesson-end') choose('fly');
     else if (page) closePage();
     else choose(phase === 'finished' ? 'again' : primary);
   }
@@ -246,7 +319,12 @@ function frame(now: number): void {
       let controls = input.controls();
       while (rest >= TUNING.step) {
         renderer.remember();
-        game.step(controls);
+        game.step(instructor ? instructor() : controls);
+        const outcome = lesson && !page && judgeLesson(lesson, game);
+        if (lesson && outcome) {
+          endLesson(lesson, outcome);
+          break;
+        }
         recorder?.record();
         badges?.step();
         controls = { ...controls, action: NO_CONTROLS.action, exit: NO_CONTROLS.exit };
@@ -268,7 +346,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     setPaused(true);
     sound.update(game, 0, false);
-  } else if (game.state.phase === 'ready' && route.day && route.day !== dayKey(new Date())) {
+  } else if (game.state.phase === 'ready' && !lesson && route.day && route.day !== dayKey(new Date())) {
     // Der Titel lag über Mitternacht offen.
     openTitle();
   }

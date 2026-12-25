@@ -17,6 +17,7 @@ import { drawCloudShadows } from './shadows';
 import { drawShowers } from './showers';
 import { drawSky } from './sky';
 import { drawRidgeWind, drawTerrain } from './terrain';
+import { drawWaves, waveCeiling } from './waves';
 
 /** Der gezeichnete Kreis ist größer als der geflogene, sonst sähe man ihn kaum. */
 const RING_X = 78;
@@ -92,7 +93,8 @@ export class Renderer {
     const circle = s.circle;
     const moving = s.phase === 'flying' || s.phase === 'launch' || s.phase === 'rollout';
     const base = cloudBase(s.hour, game.world.region);
-    cam.follow(circle ? circle.cx : x, moving ? g.speed * Math.cos(g.pitch) : 0, alt, base, dt);
+    const waving = s.weather === 'windy';
+    cam.follow(circle ? circle.cx : x, moving ? g.speed * Math.cos(g.pitch) : 0, alt, waving ? waveCeiling(game.world, x, base) : base, dt);
 
     const p = paletteAt(s.hour);
     this.shake *= Math.exp(-5 * dt);
@@ -102,6 +104,7 @@ export class Renderer {
     drawSky(ctx, cam, p, s.hour, s.weather !== 'blue', cover);
     drawBackdrop(ctx, cam, p, s.seed, s.hour, this.clock, SCENERY[game.world.region.id].backdrop);
     drawClouds(ctx, cam, p, game.air, s.seed, s.time, s.hour);
+    if (waving) drawWaves(ctx, cam, p, game.world, s.seed, s.hour, this.clock, this.aids.air);
     if (s.weather === 'showers') drawShowers(ctx, cam, game.world, p, s.seed, s.time, s.hour);
     drawThermalHints(ctx, cam, p, game.air, game.world, s.seed, s.time, s.hour, this.aids.air);
     drawTerrain(ctx, cam, game.world, p, s.seed, this.clock);

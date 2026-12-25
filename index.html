@@ -19,6 +19,10 @@
         <span id="clock">11:00</span> <span id="weather"></span>
         <div id="daybar"><i id="sun"></i></div>
       </div>
+      <div id="goal">
+        <span id="goal-text"></span>
+        <div><i id="goal-bar"></i></div>
+      </div>
       <div id="field" class="card">
         <div><span id="field-name"></span><b id="field-arrival"></b></div>
         <strong id="field-bonus"></strong>
@@ -75,8 +79,48 @@
       <button data-menu="info" class="info" aria-label="Was bedeuten die Stufen?" title="Was bedeuten die Stufen?">i</button>
       </div>
       <p id="level-text" class="quiet"></p>
-      <button data-menu="badges" class="second small">Abzeichen <span id="badge-count"></span></button>
+      <div class="extras">
+        <button data-menu="school" class="second small">Flugschule <span id="school-progress"></span></button>
+        <button data-menu="badges" class="second small">Abzeichen <span id="badge-count"></span></button>
+      </div>
       <p id="title-best" class="quiet"></p>
+    </section>
+
+    <section id="school" class="screen" hidden>
+      <div>
+        <h2>Flugschule</h2>
+        <p id="school-count" class="quiet"></p>
+      </div>
+      <div id="lesson-list"></div>
+      <button data-menu="back" class="second">Zurück</button>
+    </section>
+
+    <section id="lesson" class="screen" hidden>
+      <h2 id="lesson-title"></h2>
+      <div class="lesson-page">
+        <svg id="lesson-art" aria-hidden="true"></svg>
+        <dl>
+          <div><dt>Was da steigt</dt><dd id="lesson-why"></dd></div>
+          <div><dt>Woran du es erkennst</dt><dd id="lesson-look"></dd></div>
+          <div><dt>So fliegst du</dt><dd id="lesson-fly"></dd></div>
+        </dl>
+      </div>
+      <p class="lesson-goal">Deine Übung: <b id="lesson-goal"></b></p>
+      <div class="actions">
+        <button data-menu="fly">Selbst fliegen</button>
+        <button data-menu="demo" class="second">Zeig es mir</button>
+        <button data-menu="back" class="second">Zurück</button>
+      </div>
+    </section>
+
+    <section id="lesson-end" class="screen" hidden>
+      <h2 id="lesson-end-title"></h2>
+      <p id="lesson-end-text"></p>
+      <div class="actions">
+        <button id="lesson-next" data-menu="school">Nächste Lektion</button>
+        <button data-menu="fly">Nochmal</button>
+        <button data-menu="back" class="second">Zur Flugschule</button>
+      </div>
     </section>
 
     <section id="free" class="screen" hidden>
@@ -114,7 +158,10 @@
 
     <section id="pause" class="screen" hidden>
       <h2>Pause</h2>
-      <button data-press="action">Weiterfliegen</button>
+      <div class="actions">
+        <button data-press="action">Weiterfliegen</button>
+        <button data-menu="leave" class="second">Flug beenden</button>
+      </div>
       <p class="quiet keys-only">P Pause · M Ton · R Neustart</p>
     </section>
 

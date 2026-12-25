@@ -8,6 +8,7 @@ const BEST_KEY = 'sailplane.best';
 const DAILY_KEY = 'sailplane.daily';
 const BADGES_KEY = 'sailplane.badges';
 const LEVEL_KEY = 'sailplane.level';
+const SCHOOL_KEY = 'sailplane.school';
 const WISH_KEY = 'sailplane.free';
 
 /** Was man sich für den freien Flug ausgesucht hat, ohne Wetter entscheidet der Zufall. */
@@ -92,6 +93,16 @@ export function loadWish(): Wish {
 }
 
 export const saveWish = (wish: Wish) => save(WISH_KEY, wish);
+
+/** Geschaffte Lektionen der Flugschule */
+export function loadLessons(): Set<string> {
+  const stored = load(SCHOOL_KEY);
+  return new Set(Array.isArray(stored) ? stored.filter((id) => typeof id === 'string') : []);
+}
+
+export function saveLesson(id: string): void {
+  save(SCHOOL_KEY, [...loadLessons().add(id)]);
+}
 
 export function loadBadges(): Set<string> {
   const stored = load(BADGES_KEY);

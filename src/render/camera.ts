@@ -15,12 +15,18 @@ export class Camera {
     this.height = height;
   }
 
+  /** Beim nächsten Bild sofort am Ziel sein, statt dorthin zu gleiten. */
+  snap(): void {
+    this.started = false;
+  }
+
   follow(focusX: number, velocity: number, alt: number, cloudBase: number, dt: number): void {
     // Im Hochformat muss trotzdem genug Strecke voraus sichtbar sein.
     const minHeight = (2500 * this.height) / this.width;
     const wanted = Math.max(1500 + alt * 0.75, cloudBase + 520, minHeight);
     if (!this.started) {
       this.x = focusX;
+      this.velocity = velocity;
       this.viewHeight = wanted;
       this.started = true;
     }

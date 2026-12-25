@@ -5,6 +5,7 @@ import { hash, noise } from '../core/random';
 import { ridgeLift } from '../world/ridges';
 import type { World } from '../world/world';
 import { streetAt, streetLift } from './streets';
+import { waveLift } from './waves';
 import { showerLift, WEATHER, type WeatherKind } from './weather';
 import { coverAt } from './veil';
 import { cloudBase, hourAt, thermalPower, windPower } from './day';
@@ -158,6 +159,7 @@ export class Air {
     }
     if (this.weather !== 'blue') lift += streetLift(this.world, x, alt, base, power);
     if (this.weather === 'showers') lift += showerLift(this.seed, x, alt, base, time);
+    if (this.weather === 'windy') lift += waveLift(this.world, x, alt, alt - this.world.heightAt(x), base);
     return lift + ridgeLift(this.world, x, alt - this.world.heightAt(x), windPower(hour) * weather.wind);
   }
 }
