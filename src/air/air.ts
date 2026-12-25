@@ -48,19 +48,20 @@ export class Air {
     const r = (channel: number) => hash(this.seed, i, 100 + channel);
     let thermal: Thermal | null = null;
     const x = i * T.cellSize + (r(1) - 0.5) * 2 * T.jitter;
-    // Zelle 1 ist immer ein guter, frischer Bart: der erste Einstieg soll gelingen.
+    // Die ersten Bärte sind immer gut und frisch, wenn man ankommt: der Einstieg soll gelingen.
     const first = i === 1;
-    // Unter Wolkenstraßen gibt es keine einzelnen Bärte, dort trägt das ganze Band.
-    if (i >= 1 && (first || (r(0) >= T.emptyChance && !streetAt(this.seed, x)))) {
+    const helper = i === 2 || i === 5;
+    // Unter Wolkenstraßen steht nur jeder zweite Bart: genug, um sich von unten hochzuarbeiten.
+    if (i >= 1 && (first || ((helper || r(0) >= T.emptyChance) && (i % 2 === 0 || !streetAt(this.seed, x))))) {
       const period = T.minPeriod + r(3) * (T.maxPeriod - T.minPeriod);
       thermal = {
         id: i,
         x: first ? i * T.cellSize : x,
-        z: TUNING.circle.radius * (1 + (r(2) < 0.5 ? -1 : 1) * (0.45 + 0.65 * r(6))),
-        strength: T.strength * (first ? 1.1 : 0.6 + 0.8 * r(4)),
+        z: TUNING.circle.radius * (1 + (r(2) < 0.5 ? -1 : 1) * (first ? T.minOffset : T.minOffset + (T.maxOffset - T.minOffset) * r(6))),
+        strength: T.strength * (first ? 1.1 : helper ? 1 : 0.6 + 0.8 * r(4)),
         radius: T.radius * (0.9 + 0.35 * r(5)),
-        period: first ? T.maxPeriod : period,
-        offset: first ? 0.2 : r(7),
+        period: first || helper ? T.maxPeriod : period,
+        offset: first ? 0.2 : i === 2 ? 0.08 : i === 5 ? 0.87 : r(7),
       };
     }
     this.cache.set(i, thermal);

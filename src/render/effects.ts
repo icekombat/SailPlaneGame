@@ -71,7 +71,7 @@ export function drawThermalHints(ctx: CanvasRenderingContext2D, cam: Camera, p: 
       ctx.arc(cam.sx(x), cam.sy(ground + 30 + up * span), Math.max(0.1, r), 0, Math.PI * 2);
       ctx.fill();
     }
-    if (t.strength > 145 && stage.lift > 0.5 && power > 0.5) birds(ctx, cam, p, t.x, base * 0.62, time, t.id);
+    if (t.strength > 165 && stage.lift > 0.5 && power > 0.5) birds(ctx, cam, p, t.x, base * 0.62, time, t.id);
   }
 }
 

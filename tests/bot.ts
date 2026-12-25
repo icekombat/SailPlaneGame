@@ -46,6 +46,8 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
         if (ridge) {
           if (g.alt - game.world.heightAt(g.x + 450) < 130) c.stick = 1;
         } else if (g.alt - ground < 45) c.stick = 1;
+        // Wer hoch ist, setzt die Höhe in Tempo um.
+        else if (!c.brakes && g.alt > base * 0.6) c.stick = -0.5 * Math.min(1, (g.alt / base - 0.6) / 0.3);
       }
       lastLift = g.lift;
     } else if (s.phase === 'circling') {
@@ -56,7 +58,7 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
         const top = Math.max(...known);
         const low = Math.min(...known);
         if (opts.centres && top - low > 25 && g.vario > top - (top - low) * 0.08) c.action = true;
-        if (g.alt > cloudBase(s.hour) - 110 || avg < 15) {
+        if (g.alt > cloudBase(s.hour) - 110 || (avg < 15 && circle.time > (opts.centres ? 5 : 2.2))) {
           c.exit = true;
           ignoreUntil = s.time + 2.2;
         }

@@ -52,7 +52,7 @@ export function drawClouds(ctx: CanvasRenderingContext2D, cam: Camera, p: Palett
     streetClouds(street).forEach((x, i) => {
       if (x < cam.left - 900 || x > cam.right + 900) return;
       const id = 100000 + leg * 64 + i;
-      drawCloud(ctx, cam, p, seed, base, { id, x, strength: 75 + 45 * hash(seed, id, 420) }, { lift: 1, growth: 0.8, fray: 0, alpha });
+      drawCloud(ctx, cam, p, seed, base, { id, x, strength: TUNING.air.strength * (0.55 + 0.33 * hash(seed, id, 420)) }, { lift: 1, growth: 0.8, fray: 0, alpha });
     });
   }
 }
@@ -60,7 +60,7 @@ export function drawClouds(ctx: CanvasRenderingContext2D, cam: Camera, p: Palett
 function drawCloud(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, seed: number, base: number, t: Pick<Thermal, 'id' | 'x' | 'strength'>, stage: ThermalStage) {
   if (stage.alpha <= 0.01) return;
   const k = cam.scale;
-  const power = t.strength / 135;
+  const power = t.strength / TUNING.air.strength;
   const w = (270 + 230 * power) * (0.35 + 0.65 * stage.growth) * (1 + 0.18 * stage.fray) * k;
   const h = (200 + 170 * power) * (0.25 + 0.75 * stage.growth) * (1 - 0.42 * stage.fray) * k;
   const x = cam.sx(t.x);

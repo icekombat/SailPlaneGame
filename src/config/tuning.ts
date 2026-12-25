@@ -59,8 +59,11 @@ export const TUNING = {
     cellSize: 2700,
     jitter: 650,
     emptyChance: 0.12,
-    strength: 135,
-    radius: 150,
+    strength: 158,
+    radius: 128,
+    /** Seitlicher Versatz des Kerns beim Einkreisen, in Kreisradien. Macht Zentrieren wichtig. */
+    minOffset: 0.85,
+    maxOffset: 1.5,
     ringSink: 16,
     ambientSink: 7,
     /** Sinken unter zerfallenden Wolken, als Anteil der Bartstärke. */
@@ -114,7 +117,7 @@ export const TUNING = {
 
   scoring: {
     pointsPerKm: 10,
-    airfieldBonusStep: 0.5,
+    airfieldBonusStep: 0.25,
     outlandingFactor: 1,
     crashFactor: 0.5,
     softLandingPoints: 50,

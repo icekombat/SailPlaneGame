@@ -3,17 +3,20 @@ import { flyBot, type BotOptions } from './bot';
 const SEEDS = Array.from({ length: 40 }, (_, i) => 1000 + i);
 const median = (list: number[]) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 
+const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
+
 /** Lässt viele Testpiloten fliegen und fasst zusammen, wie es ihnen erging. */
 export function fleet(name: string, opts: BotOptions) {
   const runs = SEEDS.map((seed) => flyBot(seed, opts));
   const count = (kind: string) => runs.filter((r) => r.result!.kind === kind).length;
   const row = {
-    km: median(runs.map((r) => r.result!.km)),
-    points: median(runs.map((r) => r.result!.points)),
+    km: mean(runs.map((r) => r.result!.km)),
+    points: mean(runs.map((r) => r.result!.points)),
     seconds: median(runs.map((r) => r.time)),
     minSeconds: Math.min(...runs.map((r) => r.time)),
     maxSeconds: Math.max(...runs.map((r) => r.time)),
-    early: runs.filter((r) => r.time < 90).length,
+    /** Runden, die früh scheitern, ohne einen Platz zu erreichen */
+    earlyFail: runs.filter((r) => r.time < 90 && r.result!.kind !== 'airfield').length,
     circles: median(runs.map((r) => r.circles)),
     airfield: count('airfield'),
     outlanding: count('outlanding'),
