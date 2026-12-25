@@ -5,6 +5,7 @@ import { approach, clamp, lerp } from '../core/math';
 import { Camera } from './camera';
 import { drawClouds } from './clouds';
 import { drawThermalHints, drawThermalRing, Dust, Trail } from './effects';
+import { GhostPlane } from './ghost';
 import { drawGlider, ELEVATION_SIN } from './glider';
 import { lit, paletteAt, type Palette } from './palette';
 import type { GhostTrack } from '../meta/ghost';
@@ -21,6 +22,7 @@ export class Renderer {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly trail = new Trail();
   private readonly dust = new Dust();
+  private readonly ghost = new GhostPlane(RING_X);
   private game!: Game;
   private previous = { x: 0, alt: 0 };
   /** Abstand des gezeichneten Flugzeugs von seiner echten Position, in Pixeln */
@@ -49,6 +51,7 @@ export class Renderer {
   attach(game: Game): void {
     this.game = game;
     this.trail.clear();
+    this.ghost.reset();
     this.offset = { x: 0, y: 0 };
     this.remember();
     game.events.on('touchdown', ({ result }) => {
@@ -61,7 +64,9 @@ export class Renderer {
   }
 
   /** Geist, der in dieser Runde mitfliegt. */
-  setGhost(_track: GhostTrack | null): void {}
+  setGhost(track: GhostTrack | null): void {
+    this.ghost.setTrack(track);
+  }
 
   /** Vor jedem Simulationsschritt aufrufen, damit dazwischen interpoliert werden kann. */
   remember(): void {
@@ -96,9 +101,29 @@ export class Renderer {
     drawCloudShadows(ctx, cam, p, game);
     drawRidgeWind(ctx, cam, game.world, p, s.seed, this.clock);
     if (s.phase === 'launch') this.drawCable(p, x, alt);
+    if (this.ghost.active) this.drawGhost(p, x, alt, alpha, dt);
     this.drawPlane(p, x, alt, dt);
     this.dust.draw(ctx, dt, cam.ui);
     ctx.restore();
+  }
+
+  private drawGhost(p: Palette, x: number, alt: number, alpha: number, dt: number): void {
+    const { camera: cam, game } = this;
+    const { time, phase } = game.state;
+    this.ghost.draw(this.ctx, cam, p, game.world, {
+      // Derselbe Augenblick zwischen zwei Schritten, in dem auch das eigene Flugzeug gezeichnet wird.
+      time: time - (1 - alpha) * TUNING.step,
+      phase,
+      x,
+      px: cam.sx(x) + this.offset.x,
+      py: cam.sy(alt) + this.offset.y,
+      size: this.planeSize(),
+    }, dt);
+  }
+
+  private planeSize(): number {
+    const { ui, scale } = this.camera;
+    return 9.5 * ui * clamp(0.75 + scale * 0.65, 0.85, 1.15);
   }
 
   private drawPlane(p: Palette, x: number, alt: number, dt: number): void {
@@ -128,7 +153,7 @@ export class Renderer {
     }
 
     const px = cam.sx(x) + this.offset.x;
-    const size = 9.5 * cam.ui * clamp(0.75 + cam.scale * 0.65, 0.85, 1.15);
+    const size = this.planeSize();
     const grounded = s.phase === 'ready' || s.phase === 'rollout' || s.phase === 'finished';
     const py = cam.sy(alt) + this.offset.y - (grounded || s.phase === 'launch' ? size * 0.45 : 0);
 
