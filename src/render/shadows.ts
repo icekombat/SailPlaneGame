@@ -11,7 +11,7 @@ export function drawCloudShadows(ctx: CanvasRenderingContext2D, cam: Camera, _p:
   const { seed, time, hour, weather } = game.state;
   if (weather === 'blue') return;
   // Abends ist das Licht zu flach und zu weich für klare Schatten.
-  const sun = 1 - 0.95 * smoothstep(17, 19.4, hour);
+  const sun = (1 - 0.95 * smoothstep(17, 19.4, hour)) * (1 - 0.9 * game.air.cover(time));
   const patch = (x: number, half: number, alpha: number) => {
     const rx = half * cam.scale;
     const cx = cam.sx(x);

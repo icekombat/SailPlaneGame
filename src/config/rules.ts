@@ -1,0 +1,15 @@
+/** Erschwernisse der höheren Stufen. Ohne sie gilt die ruhige Luft der leichtesten Stufe. */
+export interface Rules {
+  /** Bärte stehen schräg im Wind, beim Steigen wandert der Kern unter einem weg */
+  drift: boolean;
+  /** Das Vario hinkt hinterher */
+  lag: boolean;
+  /** Engere, böige Bärte mit kräftigem Sinken am Rand */
+  torn: boolean;
+  /** Wer zu langsam fliegt, verliert Auftrieb und Höhe */
+  stall: boolean;
+  /** Hohe Wolken nehmen der Thermik zeitweise die Sonne */
+  veil: boolean;
+}
+
+export const CALM: Rules = { drift: false, lag: false, torn: false, stall: false, veil: false };

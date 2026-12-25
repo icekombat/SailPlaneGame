@@ -27,8 +27,14 @@ export interface Glider {
   brakes: number;
   /** Steigen der umgebenden Luft */
   lift: number;
-  /** Energiekompensiertes Variometer */
+  /** Energiekompensiertes Steigen, wie es wirklich ist */
   vario: number;
+  /** Was das Variometer anzeigt und hören lässt */
+  reading: number;
+  /** Sekunden, die schon zu langsam geflogen wird */
+  slow: number;
+  /** Restliche Sekunden eines Strömungsabrisses */
+  stall: number;
 }
 
 export interface Circle {

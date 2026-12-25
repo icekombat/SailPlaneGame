@@ -2,9 +2,11 @@ import { Air } from '../air/air';
 import { hourAt } from '../air/day';
 import { weatherFor, type WeatherKind } from '../air/weather';
 import { enterCircle, exitCircle, stepCircle, tapCentre } from '../circling/circling';
+import { CALM, type Rules } from '../config/rules';
 import { TUNING } from '../config/tuning';
-import { stepFlight } from '../flight/flight';
+import { readVario, stepFlight } from '../flight/flight';
 import { release, stepLaunch } from '../flight/launch';
+import { stepWithStall } from '../flight/stall';
 import { judgeLanding } from '../scoring/scoring';
 import { World } from '../world/world';
 import { EventBus } from './events';
@@ -17,10 +19,11 @@ export class Game {
   readonly air: Air;
   readonly world: World;
   readonly state: GameState;
+  private covered = false;
 
-  constructor(seed: number, weather: WeatherKind = weatherFor(seed)) {
+  constructor(seed: number, weather: WeatherKind = weatherFor(seed), readonly rules: Rules = CALM) {
     this.world = new World(seed);
-    this.air = new Air(seed, this.world, weather);
+    this.air = new Air(seed, this.world, weather, rules);
     const x = TUNING.world.startX;
     this.state = {
       seed,
@@ -30,7 +33,7 @@ export class Game {
       hour: TUNING.day.startHour,
       phaseTime: 0,
       glider: {
-        x, alt: this.world.heightAt(x), speed: 0, pitch: 0, heading: 0, bank: 0, brakes: 0, lift: 0, vario: 0,
+        x, alt: this.world.heightAt(x), speed: 0, pitch: 0, heading: 0, bank: 0, brakes: 0, lift: 0, vario: 0, reading: 0, slow: 0, stall: 0,
       },
       launchAngle: 0,
       circle: null,
@@ -57,10 +60,12 @@ export class Game {
     s.time += dt;
     s.phaseTime += dt;
     s.hour = hourAt(s.time);
+    this.watchSky();
 
     switch (s.phase) {
       case 'launch':
         stepLaunch(s, this.world.heightAt(TUNING.world.startX), dt);
+        readVario(s.glider, false, dt);
         if ((controls.action && s.launchAngle > 0.35) || s.launchAngle >= TUNING.launch.autoRelease) {
           const quality = release(s);
           this.enter('flying');
@@ -80,17 +85,29 @@ export class Game {
     s.maxAlt = Math.max(s.maxAlt, s.glider.alt);
   }
 
+  private watchSky(): void {
+    const covered = this.air.cover(this.state.time) > 0.25;
+    if (covered === this.covered) return;
+    this.covered = covered;
+    this.events.emit('veil', { covered });
+  }
+
   private stepFlying(controls: Controls, dt: number): void {
     const s = this.state;
     const g = s.glider;
-    if (controls.action) {
+    // Im Strömungsabriss lässt sich nicht einkreisen.
+    if (controls.action && g.stall <= 0) {
+      g.slow = 0;
       enterCircle(s);
       this.enter('circling');
       this.events.emit('circleStart', {});
       return;
     }
     const before = g.alt;
-    stepFlight(g, controls, this.air.liftAt(g.x, g.alt, s.time), dt);
+    const lift = this.air.liftAt(g.x, g.alt, s.time);
+    if (!this.rules.stall) stepFlight(g, controls, lift, dt);
+    else if (stepWithStall(g, controls, lift, before - this.world.heightAt(g.x), dt)) this.events.emit('stall', {});
+    readVario(g, this.rules.lag, dt);
     this.countAirfields();
     this.checkGround((before - g.alt) / dt);
   }
@@ -139,7 +156,7 @@ export class Game {
     g.speed *= Math.exp(-(crash ? 6 : 2.4) * dt);
     g.x += g.speed * dt;
     g.alt = this.world.heightAt(g.x);
-    g.vario = 0;
+    g.vario = g.reading = 0;
     g.lift = 0;
     g.pitch += ((crash ? -0.35 : 0) - g.pitch) * approach(10, dt);
     g.bank += ((crash ? 0.5 : 0) - g.bank) * approach(6, dt);

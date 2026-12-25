@@ -4,6 +4,7 @@ import { Sound } from '../src/audio/audio';
 import { db, LEVEL, noiseRms } from '../src/audio/levels';
 import { clashes, composePhrase, midiToHz, moodAt, type Phrase } from '../src/audio/score';
 import { BeepClock, climbLevel, climbPitch, climbRate, sinkAmount, sinkPitch, VARIO_BAND, VARIO_PARTIALS, varioMode, type Edge } from '../src/audio/vario';
+import { LEVEL_IDS, LEVELS } from '../src/config/levels';
 import { TUNING } from '../src/config/tuning';
 import { Game } from '../src/core/game';
 import { NO_CONTROLS } from '../src/core/state';
@@ -310,7 +311,7 @@ describe('Sound', () => {
         frame();
         most = Math.max(most, stats.live.size - lasting);
       }
-      game = new Game(round + 2, 'showers');
+      game = new Game(round + 2, 'showers', LEVELS[LEVEL_IDS[round % 3]].rules);
       sound.attach(game);
     }
     expect(stats.contexts).toBe(1);

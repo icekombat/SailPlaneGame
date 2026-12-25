@@ -3,6 +3,7 @@ import type { Aids } from '../config/levels';
 import { TUNING } from '../config/tuning';
 import type { Game } from '../core/game';
 import { approach, clamp, lerp } from '../core/math';
+import { buffet } from '../flight/stall';
 import { Camera } from './camera';
 import { drawClouds } from './clouds';
 import { drawThermalHints, drawThermalRing, Dust, Trail } from './effects';
@@ -95,7 +96,8 @@ export class Renderer {
     this.shake *= Math.exp(-5 * dt);
     ctx.save();
     ctx.translate(Math.sin(this.clock * 71) * this.shake * 14, Math.cos(this.clock * 83) * this.shake * 14);
-    drawSky(ctx, cam, p, s.hour, s.weather !== 'blue');
+    const cover = game.air.cover(s.time);
+    drawSky(ctx, cam, p, s.hour, s.weather !== 'blue', cover);
     drawRidges(ctx, cam, p, s.seed, s.hour);
     drawClouds(ctx, cam, p, game.air, s.seed, s.time, s.hour);
     if (s.weather === 'showers') drawShowers(ctx, cam, game.world, p, s.seed, s.time, s.hour);
@@ -103,6 +105,11 @@ export class Renderer {
     drawTerrain(ctx, cam, game.world, p, s.seed, this.clock);
     drawCloudShadows(ctx, cam, p, game);
     if (this.aids.air) drawRidgeWind(ctx, cam, game.world, p, s.seed, this.clock);
+    // Ohne direkte Sonne liegt alles in mattem Licht.
+    if (cover > 0) {
+      ctx.fillStyle = `rgba(58,72,92,${0.2 * cover})`;
+      ctx.fillRect(-20, -20, cam.width + 40, cam.height + 40);
+    }
     if (s.phase === 'launch') this.drawCable(p, x, alt);
     if (this.ghost.active) this.drawGhost(p, x, alt, alpha, dt);
     this.drawPlane(p, x, alt, dt);
@@ -155,12 +162,14 @@ export class Renderer {
       this.offset.y *= fade;
     }
 
-    const px = cam.sx(x) + this.offset.x;
+    // Vor dem Strömungsabriss schüttelt sich das Flugzeug.
+    const rattle = game.rules.stall && s.phase === 'flying' ? buffet(g) * 2.2 * cam.ui : 0;
+    const px = cam.sx(x) + this.offset.x + Math.sin(this.clock * 83) * rattle;
     const size = this.planeSize();
     const grounded = s.phase === 'ready' || s.phase === 'rollout' || s.phase === 'finished';
-    const py = cam.sy(alt) + this.offset.y - (grounded || s.phase === 'launch' ? size * 0.45 : 0);
+    const py = cam.sy(alt) + this.offset.y - (grounded || s.phase === 'launch' ? size * 0.45 : 0) + Math.sin(this.clock * 97) * rattle;
 
-    if (s.phase === 'flying' || s.phase === 'circling') this.trail.add(cam.toWorldX(px), cam.toAlt(py), this.aids.trail ? g.vario : 0, this.clock);
+    if (s.phase === 'flying' || s.phase === 'circling') this.trail.add(cam.toWorldX(px), cam.toAlt(py), this.aids.trail ? g.reading : 0, this.clock);
     this.trail.draw(ctx, cam, this.clock);
 
     // Der Schatten am Boden macht die Höhe greifbar.

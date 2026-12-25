@@ -39,6 +39,11 @@ export function stepFlight(g: Glider, controls: Controls, lift: number, dt: numb
   g.bank += (0 - g.bank) * approach(6, dt);
 }
 
+/** Führt die Anzeige des Varios nach, auf Wunsch träge wie bei einem echten Gerät. */
+export function readVario(g: Glider, lag: boolean, dt: number): void {
+  g.reading = lag ? g.reading + (g.vario - g.reading) * approach(1 / TUNING.lag.seconds, dt) : g.vario;
+}
+
 /** Ankunftshöhe über Grund bei bestem Gleiten, mit etwas Reserve für Sinken unterwegs. */
 export function arrivalHeight(g: Glider, distance: number, groundAlt: number): number {
   const energyHeight = Math.max(0, g.speed ** 2 - F.bestSpeed ** 2) / (2 * F.gravity);

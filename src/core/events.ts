@@ -9,6 +9,9 @@ export interface GameEvents {
   circleStart: {};
   circleEnd: {};
   tap: { quality: TapQuality };
+  stall: {};
+  /** Hohe Wolken ziehen auf oder ab */
+  veil: { covered: boolean };
   airfieldPassed: { count: number };
   touchdown: { result: RunResult };
   finished: { result: RunResult };

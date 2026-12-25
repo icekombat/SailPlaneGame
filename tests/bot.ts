@@ -1,6 +1,8 @@
 import { cloudBase } from '../src/air/day';
+import { CALM, type Rules } from '../src/config/rules';
+import { TUNING } from '../src/config/tuning';
 import { Game } from '../src/core/game';
-import type { Controls } from '../src/core/state';
+import type { Circle, Controls } from '../src/core/state';
 import { arrivalHeight } from '../src/flight/flight';
 import { releaseQuality } from '../src/flight/launch';
 import type { WeatherKind } from '../src/air/weather';
@@ -14,15 +16,24 @@ export interface BotOptions {
   minLift: number;
   /** Landet, sobald der nächste Platz sonst nicht mehr sicher ist */
   lands: boolean;
+  /** Drückt bei trägem Vario entsprechend früher */
+  leads?: boolean;
 }
 
-export const SKILLED: BotOptions = { centres: true, minLift: 50, lands: true };
+export const SKILLED: BotOptions = { centres: true, minLift: 50, lands: true, leads: true };
 
 /** Ein Testpilot. Nutzt nur, was auch ein Spieler sieht und hört. */
 export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Controls {
   const s = game.state;
   let lastLift = 0;
   let ignoreUntil = 0;
+  const lead = opts.leads ? Math.atan((2 * Math.PI * TUNING.lag.seconds) / TUNING.circle.period) : 0;
+  const atBest = (circle: Circle, reading: number, top: number, low: number) => {
+    if (!game.rules.lag) return reading > top - (top - low) * 0.08;
+    // Im Takt der letzten Runde: am Ort des höchsten Tons, oder früher, wer das Nachhinken kennt.
+    const best = ((circle.samples.indexOf(top) + 0.5) / circle.samples.length) * 2 * Math.PI - lead;
+    return Math.cos(circle.angle - best) > 0.98;
+  };
   return () => {
     const g = s.glider;
     const c: Controls = { stick: 0, brakes: false, action: false, exit: false };
@@ -50,6 +61,8 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
         // Wer hoch ist, setzt die Höhe in Tempo um.
         else if (!c.brakes && g.alt > base * 0.6) c.stick = -0.5 * Math.min(1, (g.alt / base - 0.6) / 0.3);
       }
+      // Wer das Schütteln spürt, lässt nach.
+      if (game.rules.stall && c.stick > 0 && g.speed < TUNING.flight.bestSpeed * TUNING.stall.ratio) c.stick = 0;
       lastLift = g.lift;
     } else if (s.phase === 'circling') {
       const circle = s.circle!;
@@ -58,7 +71,7 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
       if (circle.time > 2.2) {
         const top = Math.max(...known);
         const low = Math.min(...known);
-        if (opts.centres && top - low > 25 && g.vario > top - (top - low) * 0.08) c.action = true;
+        if (opts.centres && top - low > 25 && atBest(circle, g.reading, top, low)) c.action = true;
         if (g.alt > cloudBase(s.hour) - 110 || (avg < 15 && circle.time > (opts.centres ? 5 : 2.2))) {
           c.exit = true;
           ignoreUntil = s.time + 2.2;
@@ -70,8 +83,8 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
 }
 
 /** Fliegt eine Runde zu Ende. */
-export function flyBot(seed: number, opts: BotOptions, weather?: WeatherKind, dt = 1 / 60) {
-  const game = new Game(seed, weather);
+export function flyBot(seed: number, opts: BotOptions, weather?: WeatherKind, dt = 1 / 60, rules: Rules = CALM) {
+  const game = new Game(seed, weather, rules);
   const s = game.state;
   const pilot = createPilot(game, opts);
   const stats = { circles: 0, circleTime: 0 };

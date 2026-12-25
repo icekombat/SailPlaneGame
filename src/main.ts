@@ -60,8 +60,8 @@ function prepare(next: Route): void {
   route = next;
   recorder = null;
   badges = null;
-  game = new Game(route.seed, route.weather);
-  const { aids } = LEVELS[level];
+  const { aids, rules } = LEVELS[level];
+  game = new Game(route.seed, route.weather, rules);
   renderer.attach(game, aids);
   renderer.setGhost(null);
   sound.attach(game);

@@ -48,6 +48,9 @@ export class Hud {
     game.events.on('released', ({ quality }) =>
       this.toast(quality > 0.85 ? 'Perfekt ausgeklinkt!' : quality > 0.4 ? 'Ausgeklinkt' : 'Zu früh oder zu spät', quality > 0.4 ? 'good' : 'bad'));
     if (aids.verdict) game.events.on('tap', ({ quality }) => this.toast(...TAP_TEXT[quality]));
+    game.events.on('stall', () => this.toast('Strömungsabriss! Zu langsam', 'bad', 1.6));
+    game.events.on('veil', ({ covered }) =>
+      this.toast(covered ? 'Hohe Wolken: Thermik wird schwach' : 'Die Sonne kommt wieder durch', covered ? 'bad' : 'good', 2.6));
     game.events.on('airfieldPassed', ({ count }) =>
       this.toast(`Platz ${count} überflogen, nächster Bonus ×${airfieldMultiplier(count + 1).toLocaleString('de-DE')}`, 'good', 2.4));
   }
@@ -77,7 +80,7 @@ export class Hud {
 
     // Ohne Ton bleibt die Nadel, sonst wäre das Vario ganz weg.
     this.el('panel').classList.toggle('blind', !this.aids.needle && !muted);
-    const climb = g.vario * D.climbToMs;
+    const climb = g.reading * D.climbToMs;
     this.needle += (clamp(climb, -5.4, 5.4) - this.needle) * Math.min(1, dt * 12);
     this.el('needle').setAttribute('transform', `rotate(${this.needle * 27} 60 60)`);
     this.el('climb').textContent = signed(climb, 1);

@@ -4,6 +4,7 @@ import { TUNING } from '../config/tuning';
 import type { Game } from '../core/game';
 import { clamp, smoothstep } from '../core/math';
 import { noise } from '../core/random';
+import { buffet } from '../flight/stall';
 import { ridgeLift } from '../world/ridges';
 import { db, FLAT_Q, LEVEL, noiseRms } from './levels';
 import { filterNode, gainNode, Glide } from './param';
@@ -50,7 +51,8 @@ export function surroundings(game: Game): Surroundings {
     ridge,
     wind: Math.min(MAX_WIND, speed ** 2 + 1.2 * ridge),
     hiss: Math.min(MAX_HISS, speed ** 3),
-    brakes: moving ? g.brakes * clamp(speed, 0, 1) : 0,
+    // Kurz vor dem Strömungsabriss rüttelt es wie mit Klappen.
+    brakes: moving ? Math.max(g.brakes * clamp(speed, 0, 1), game.rules.stall && phase === 'flying' ? buffet(g) : 0) : 0,
     rain: airborne || phase === 'rollout' ? rainAt(game) : 0,
     roll: phase === 'rollout' && result?.kind !== 'crash' ? clamp(speed * 1.5, 0, 1) : 0,
     winch: phase === 'launch' ? 1 : 0,

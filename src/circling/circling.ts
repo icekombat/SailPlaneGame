@@ -1,6 +1,7 @@
 import type { Air } from '../air/air';
 import { TUNING } from '../config/tuning';
 import { approach } from '../core/math';
+import { readVario } from '../flight/flight';
 import type { TapQuality } from '../core/events';
 import type { Circle, Controls, GameState } from '../core/state';
 
@@ -47,8 +48,9 @@ export function stepCircle(s: GameState, air: Air, controls: Controls, dt: numbe
   g.lift = air.liftAt(g.x, g.alt, s.time, planeZ(c));
   g.vario = g.lift - C.sink - C.brakeSink * g.brakes;
   g.alt += g.vario * dt;
+  readVario(g, air.rules.lag, dt);
 
-  c.samples[Math.floor((c.angle / (2 * Math.PI)) * SAMPLE_COUNT) % SAMPLE_COUNT] = g.vario;
+  c.samples[Math.floor((c.angle / (2 * Math.PI)) * SAMPLE_COUNT) % SAMPLE_COUNT] = g.reading;
 }
 
 /** Verlegt den Kreis dorthin, wo das Flugzeug gerade ist. Lohnt sich beim stärksten Steigen. */
@@ -57,10 +59,10 @@ export function tapCentre(s: GameState, air: Air): TapQuality | null {
   if (c.cooldown > 0) return null;
   c.cooldown = C.tapCooldown;
 
-  const thermal = air.nearest(c.cx);
+  const thermal = air.nearest(c.cx, s.glider.alt, s.time);
   if (!thermal || air.stage(thermal, s.time).lift <= 0.05) return s.glider.vario > 0 ? 'even' : 'nolift';
 
-  const core = air.core(thermal, s.time);
+  const core = air.core(thermal, s.time, s.glider.alt);
   const dx = core.x - c.targetX;
   const dz = core.z - c.targetZ;
   const distance = Math.hypot(dx, dz);

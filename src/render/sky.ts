@@ -85,12 +85,15 @@ function drawCirrus(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, seed
   ctx.globalAlpha = 1;
 }
 
-export function drawSky(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, hour: number, veil: boolean): void {
+export function drawSky(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, hour: number, cirrus: boolean, cover: number): void {
   const { width: w, height: h } = cam;
+  // Eine hohe Wolkenschicht nimmt dem Himmel das Blau und der Sonne die Kraft.
+  const grey = (c: RGB): RGB => mix(c, mix(p.cloudShade, p.skyLow, 0.35), 0.72 * cover);
+  const shine = 1 - 0.75 * cover;
   const sky = ctx.createLinearGradient(0, 0, 0, cam.groundLine);
-  sky.addColorStop(0, css(p.skyTop));
-  sky.addColorStop(0.55, css(p.skyMid));
-  sky.addColorStop(1, css(p.skyLow));
+  sky.addColorStop(0, css(grey(p.skyTop)));
+  sky.addColorStop(0.55, css(grey(p.skyMid)));
+  sky.addColorStop(1, css(grey(p.skyLow)));
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
   stars(ctx, cam, hour);
@@ -99,15 +102,17 @@ export function drawSky(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, 
   const { x, y } = sunPosition(cam, hour);
   const r = Math.min(w, h) * (0.035 + 0.03 * t);
   // Abends leuchtet der ganze Horizont um die Sonne.
-  halo(ctx, x, y, Math.max(w, h) * 0.75, 1 - 0.6 * smoothstep(17, 19.5, hour), p.sun, 0.34 + 0.2 * t);
-  if (veil) drawCirrus(ctx, cam, p, 5, hour);
-  halo(ctx, x, y, r * 7, 1, p.sun, 0.85);
+  halo(ctx, x, y, Math.max(w, h) * 0.75, 1 - 0.6 * smoothstep(17, 19.5, hour), p.sun, (0.34 + 0.2 * t) * shine);
+  if (cirrus) drawCirrus(ctx, cam, p, 5, hour);
+  halo(ctx, x, y, r * 7, 1, p.sun, 0.85 * shine);
   const disc = ctx.createRadialGradient(x, y, r * 0.5, x, y, r);
   disc.addColorStop(0, css(mix(p.sun, [255, 255, 255], 0.35)));
   disc.addColorStop(0.9, css(p.sun));
   disc.addColorStop(1, css(p.sun, 0));
+  ctx.globalAlpha = 1 - 0.6 * cover;
   ctx.fillStyle = disc;
   ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  ctx.globalAlpha = 1;
 }
 
 function ridge(ctx: CanvasRenderingContext2D, cam: Camera, seed: number, layer: number, parallax: number, size: number, base: number, color: RGB, haze: RGB, rim: RGB) {

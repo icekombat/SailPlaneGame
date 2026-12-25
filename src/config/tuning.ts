@@ -73,6 +73,38 @@ export const TUNING = {
     coreDrift: 55,
   },
 
+  /** Schräg stehende Bärte: Versatz zwischen Boden und Wolkenbasis bei normalem Wind */
+  drift: { lean: 320 },
+  /** Zeitkonstante des trägen Varios in Sekunden */
+  lag: { seconds: 0.3 },
+  torn: {
+    radius: 0.86,
+    strength: 1.08,
+    ringSink: 2.5,
+    /** Schwankung der Bartstärke durch Böen, als Anteil */
+    gust: 0.28,
+    gustRate: 1.4,
+  },
+  stall: {
+    /** Zu langsam unterhalb dieses Anteils von bestSpeed. Voll gezogen pendelt sich pullRatio ein. */
+    ratio: 0.72,
+    /** So lange schüttelt es, bevor die Strömung abreißt */
+    warning: 1,
+    seconds: 0.9,
+    sink: 95,
+    /** Darunter wird gelandet */
+    minHeight: 110,
+  },
+  veil: {
+    /** Höchstens einmal je so viele Sekunden */
+    every: 72,
+    chance: 0.8,
+    length: 32,
+    ramp: 7,
+    /** Was von der Thermik übrig bleibt */
+    left: 0.4,
+  },
+
   ridge: {
     /** Abstand vom vorigen Flugplatz */
     legOffset: 4200,

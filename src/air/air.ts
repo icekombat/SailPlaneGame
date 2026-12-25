@@ -1,10 +1,12 @@
+import { CALM, type Rules } from '../config/rules';
 import { TUNING } from '../config/tuning';
-import { curve, smoothstep } from '../core/math';
-import { hash } from '../core/random';
+import { clamp, curve, smoothstep } from '../core/math';
+import { hash, noise } from '../core/random';
 import { ridgeLift } from '../world/ridges';
 import type { World } from '../world/world';
 import { streetAt, streetLift } from './streets';
 import { showerLift, WEATHER, type WeatherKind } from './weather';
+import { coverAt } from './veil';
 import { cloudBase, hourAt, thermalPower, windPower } from './day';
 
 const T = TUNING.air;
@@ -42,7 +44,25 @@ export class Air {
     private readonly seed: number,
     private readonly world: World,
     readonly weather: WeatherKind = 'cumulus',
+    readonly rules: Rules = CALM,
   ) {}
+
+  /** Wie dicht hohe Wolken vor der Sonne stehen, 0..1. */
+  cover(time: number): number {
+    return this.rules.veil ? coverAt(this.seed, time) : 0;
+  }
+
+  /** Anteil der Thermik, den die Sonne gerade noch antreibt. */
+  sunlight(time: number): number {
+    return 1 - (1 - TUNING.veil.left) * this.cover(time);
+  }
+
+  /** Versatz eines schräg stehenden Barts in dieser Höhe. Oben trifft er seine Wolke. */
+  lean(alt: number, time: number): number {
+    if (!this.rules.drift) return 0;
+    const height = clamp(alt / cloudBase(hourAt(time)), 0, 1);
+    return -TUNING.drift.lean * WEATHER[this.weather].wind * (1 - height);
+  }
 
   private cell(i: number): Thermal | null {
     const known = this.cache.get(i);
@@ -93,20 +113,25 @@ export class Air {
   }
 
   /** Der Kern wandert langsam, deshalb muss man beim Kurbeln nachzentrieren. */
-  core(thermal: Thermal, time: number): { x: number; z: number } {
+  core(thermal: Thermal, time: number, alt: number): { x: number; z: number } {
     const a = time * 0.3 + thermal.id * 1.7;
     return {
-      x: thermal.x + Math.sin(a) * T.coreDrift,
+      x: thermal.x + this.lean(alt, time) + Math.sin(a) * T.coreDrift,
       z: thermal.z + Math.sin(a * 0.8 + 2) * T.coreDrift,
     };
   }
 
   /** Nächster Bart, solange man noch in seiner Reichweite ist. */
-  nearest(x: number, reach = 420): Thermal | null {
+  nearest(x: number, alt: number, time: number, reach = 420): Thermal | null {
     let best: Thermal | null = null;
-    for (const t of this.thermalsBetween(x - reach, x + reach)) {
-      const d = Math.abs(t.x - x);
-      if (d <= reach && (!best || d < Math.abs(best.x - x))) best = t;
+    let nearest = reach;
+    // Schräg im Wind steht der Bart unten weit vor seiner Wolke.
+    const foot = x - this.lean(alt, time);
+    for (const t of this.thermalsBetween(foot - reach, foot + reach)) {
+      const d = Math.abs(t.x - foot);
+      if (d > nearest) continue;
+      nearest = d;
+      best = t;
     }
     return best;
   }
@@ -115,18 +140,21 @@ export class Air {
   liftAt(x: number, alt: number, time: number, z?: number): number {
     const hour = hourAt(time);
     const weather = WEATHER[this.weather];
-    const power = thermalPower(hour) * weather.thermals;
+    const power = thermalPower(hour) * weather.thermals * this.sunlight(time);
     const base = cloudBase(hour);
     const column = (0.35 + 0.65 * smoothstep(60, 300, alt)) * (1 - smoothstep(base - 90, base, alt));
+    const { torn } = this.rules;
+    const rough = torn ? TUNING.torn : { radius: 1, strength: 1, ringSink: 1 };
     let lift = -T.ambientSink * Math.min(1, power * 2);
     for (const t of this.thermalsBetween(x - 900, x + 900)) {
       const stage = this.stage(t, time);
-      const core = this.core(t, time);
+      const core = this.core(t, time, alt);
       const dz = z === undefined ? 0 : z - core.z;
       const d = Math.hypot(x - core.x, dz);
-      const s = t.radius;
-      lift += t.strength * power * stage.lift * column * Math.exp(-(d * d) / (2 * s * s));
-      if (stage.lift > 0) lift -= T.ringSink * power * stage.lift * Math.exp(-(((d - 2.7 * s) / s) ** 2));
+      const s = t.radius * rough.radius;
+      const gust = torn ? 1 + TUNING.torn.gust * (2 * noise(this.seed + t.id, time * TUNING.torn.gustRate, 272) - 1) : 1;
+      lift += t.strength * rough.strength * gust * power * stage.lift * column * Math.exp(-(d * d) / (2 * s * s));
+      if (stage.lift > 0) lift -= T.ringSink * rough.ringSink * power * stage.lift * Math.exp(-(((d - 2.7 * s) / s) ** 2));
     }
     if (this.weather !== 'blue') lift += streetLift(this.seed, x, alt, base, power);
     if (this.weather === 'showers') lift += showerLift(this.seed, x, alt, base, time);

@@ -1,3 +1,5 @@
+import { CALM, type Rules } from './rules';
+
 /** Was dem Spieler außer Landschaft, Wolken, Bussarden und Ton noch hilft. */
 export interface Aids {
   /** Flimmern in der Thermik und Windstreifen am Hang */
@@ -17,26 +19,29 @@ export interface Aids {
 }
 
 /**
- * Alle Stufen fliegen in derselben Luft, nur die Hilfen fallen weg.
- * So bleiben Strecken vergleichbar, und die Balance gilt für alle.
+ * Strecke, Wolken und Wetter sind in jeder Stufe gleich. Nach oben fallen Hilfen weg,
+ * und die Luft wird anspruchsvoller.
  */
 export const LEVELS = {
   easy: {
     name: 'Flugschüler',
     text: 'Alle Hilfen: Aufwinde sind sichtbar, Hinweise begleiten dich.',
     aids: { air: true, trail: true, hints: true, ring: true, needle: true, arrival: true, verdict: true },
+    rules: CALM,
   },
   pilot: {
     name: 'Pilot',
-    text: 'Aufwinde sind unsichtbar, keine Hinweise. Achte auf Wolken und Bussarde.',
+    text: 'Aufwinde sind unsichtbar. Zu langsam reißt die Strömung ab, manchmal verschwindet die Sonne.',
     aids: { air: false, trail: false, hints: false, ring: true, needle: true, arrival: true, verdict: true },
+    rules: { ...CALM, stall: true, veil: true },
   },
   pro: {
     name: 'Nach Gehör',
-    text: 'Auch ohne Varionadel, Kreispunkte und Endanflugrechner. Ton an!',
+    text: 'Nur der Ton hilft, und er hinkt nach. Enge Bärte wandern mit dem Wind. Ton an!',
     aids: { air: false, trail: false, hints: false, ring: false, needle: false, arrival: false, verdict: false },
+    rules: { drift: true, lag: true, torn: true, stall: true, veil: true },
   },
-} as const satisfies Record<string, { name: string; text: string; aids: Aids }>;
+} as const satisfies Record<string, { name: string; text: string; aids: Aids; rules: Rules }>;
 
 export type Level = keyof typeof LEVELS;
 export const LEVEL_IDS = Object.keys(LEVELS) as Level[];

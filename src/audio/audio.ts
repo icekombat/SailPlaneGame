@@ -79,6 +79,7 @@ export class Sound {
     const signals = () => (this.game === game ? this.graph?.signals : undefined);
     game.events.on('released', ({ quality }) => signals()?.released(quality));
     game.events.on('tap', ({ quality }) => signals()?.tap(quality));
+    game.events.on('stall', () => signals()?.stall());
     game.events.on('airfieldPassed', () => signals()?.airfieldPassed());
     game.events.on('touchdown', ({ result }) => signals()?.touchdown(result));
   }
@@ -97,12 +98,12 @@ export class Sound {
     if (audible !== this.audible) this.setAudible(audible, now);
     const { glider: g, phase, hour } = game.state;
     const airborne = phase === 'flying' || phase === 'circling';
-    vario.update(g.vario, audible && airborne, now, dt);
+    vario.update(g.reading, audible && airborne, now, dt);
     if (!audible) return;
 
     ambience.update(game, now);
     // Im Kreis und bei starkem Sinken zählt das Vario, die Musik macht Platz.
-    const duck = phase === 'circling' ? 0.6 : airborne ? 1 - 0.4 * sinkAmount(g.vario) : 1;
+    const duck = phase === 'circling' ? 0.6 : airborne ? 1 - 0.4 * sinkAmount(g.reading) : 1;
     music.update(hour, duck, now);
   }
 

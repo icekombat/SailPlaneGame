@@ -47,7 +47,7 @@ describe('Thermik', () => {
   it('trägt nicht über die Wolkenbasis hinaus', () => {
     const air = new Air(1, new World(1));
     const t = air.thermalsBetween(2000, 4000)[0];
-    const core = air.core(t, 20);
+    const core = air.core(t, 20, 700);
     expect(air.liftAt(core.x, 700, 20)).toBeGreaterThan(80);
     expect(air.liftAt(core.x, cloudBase(12) + 50, 20)).toBeLessThan(0);
   });

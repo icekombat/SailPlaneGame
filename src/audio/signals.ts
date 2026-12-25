@@ -64,6 +64,11 @@ export class Signals {
     }
   }
 
+  /** Dumpfes Flattern, wenn die Strömung abreißt */
+  stall(): void {
+    for (const [i, freq] of [196, 175, 147].entries()) this.knock(i * 0.09, freq, freq * 0.7, 0.06);
+  }
+
   airfieldPassed(): void {
     this.bells([[0, A5], [0.12, A5]], 0.07);
     this.bells([[0.26, D6], [0.26, FS6]], 0.28, 0.8);

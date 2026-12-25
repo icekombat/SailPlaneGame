@@ -5,7 +5,7 @@ import { arrivalHeight, polarSink, stepFlight } from '../src/flight/flight';
 
 const F = TUNING.flight;
 const glider = (over: Partial<Glider> = {}): Glider => ({
-  x: 0, alt: 1000, speed: F.bestSpeed, pitch: -1 / F.bestGlide, heading: 0, bank: 0, brakes: 0, lift: 0, vario: 0, ...over,
+  x: 0, alt: 1000, speed: F.bestSpeed, pitch: -1 / F.bestGlide, heading: 0, bank: 0, brakes: 0, lift: 0, vario: 0, reading: 0, slow: 0, stall: 0, ...over,
 });
 const fly = (g: Glider, c: Partial<Controls>, seconds: number, lift = 0) => {
   for (let t = 0; t < seconds; t += TUNING.step) stepFlight(g, { ...NO_CONTROLS, ...c }, lift, TUNING.step);
