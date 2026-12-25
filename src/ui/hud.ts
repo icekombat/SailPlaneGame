@@ -7,7 +7,7 @@ import { TUNING } from '../config/tuning';
 import type { TapQuality } from '../core/events';
 import type { Game } from '../core/game';
 import { clamp } from '../core/math';
-import { landingWindow } from '../flight/approach';
+import { landingWindow, missingHeight } from '../flight/approach';
 import { arrivalHeight } from '../flight/flight';
 import { releaseQuality } from '../flight/launch';
 import { airfieldMultiplier, distanceKm } from '../scoring/scoring';
@@ -114,10 +114,12 @@ export class Hud {
     const over = g.x >= start;
     const landing = landingWindow(g, game.world);
     const tooHigh = over && landing === 'late';
+    // Im Gebirge nützt der beste Gleitwinkel nichts, wenn ein Gipfel im Weg steht.
+    const blocked = world.region.ridge.peaks && !over ? missingHeight(g, world, start - g.x, 30) : 0;
     const arrival = arrivalHeight(g, Math.max(0, start - g.x), world.heightAt(field.x));
     this.el('field-name').textContent = over ? `Platz ${field.index}` : `Platz ${field.index} in ${km(Math.max(0, start - g.x) / 1000)} km`;
-    this.el('field-arrival').textContent = landing === 'now' ? 'Jetzt landen?' : tooHigh ? 'Zu hoch zum Landen' : over ? 'Über der Bahn' : arrival >= 0 ? `Reicht, ${signed(Math.round(arrival / 10) * 10)} m` : `Zu tief, ${signed(Math.round(arrival / 10) * 10)} m`;
-    this.el('field').className = !this.aids.arrival ? 'card' : `card ${tooHigh ? 'tight' : over || arrival > 120 ? 'ok' : arrival > -50 ? 'tight' : 'short'}`;
+    this.el('field-arrival').textContent = landing === 'now' ? 'Jetzt landen?' : tooHigh ? 'Zu hoch zum Landen' : over ? 'Über der Bahn' : blocked > 0 ? `Berg im Weg, ${signed(-Math.ceil(blocked / 10) * 10)} m` : arrival >= 0 ? `Reicht, ${signed(Math.round(arrival / 10) * 10)} m` : `Zu tief, ${signed(Math.round(arrival / 10) * 10)} m`;
+    this.el('field').className = !this.aids.arrival ? 'card' : `card ${tooHigh ? 'tight' : over || (arrival > 120 && blocked <= 0) ? 'ok' : arrival > -50 && blocked < 80 ? 'tight' : 'short'}`;
     this.el('field-bonus').textContent = `×${airfieldMultiplier(field.index).toLocaleString('de-DE')}`;
   }
 
@@ -143,7 +145,13 @@ export class Hud {
       return this.touch ? 'Landen? Jetzt „Klappen“ halten, kurz vor dem Boden ▲' : 'Landen? Jetzt ← halten, kurz vor dem Boden ↑';
     if (landing === 'soon' && before < 1400 && agl < 700) return 'Platz voraus: Gleich kannst du landen';
     const ridge = ridgeAt(game.world, g.x) ?? ridgeAt(game.world, g.x + 1800);
-    if (ridge && leeAt(game.world, ridge, g.x + 500) > 0.3) return 'Im Lee geht es abwärts: Schnell hindurch';
+    if (game.world.region.ridge.peaks && ridge) {
+      const short = missingHeight(g, game.world, 2400) > 0;
+      if (short && g.lift > 30) return `Hangaufwind! ${act}: einkreisen und über den Gipfel steigen`;
+      if (short) return 'Zu tief für den Berg! Such Steigen an seiner Vorderseite';
+      if (leeAt(game.world, g.x + 200) > 0.4 && agl < 700) return 'Hinter dem Gipfel sinkt es: Schnell hindurch';
+      return agl < 500 && g.lift > 30 ? 'Hangaufwind! Nimm die Höhe mit zum nächsten Gipfel' : '';
+    }
     if (ridge && g.x < ridge.to - 1200)
       return g.x < ridge.from + 600 ? 'Höhenrücken voraus: Dicht am Hang trägt der Wind' : agl < 330 ? 'Hangaufwind! Folge dem Gelände, bleib knapp darüber' : 'Tiefer am Hang trägt der Wind besser';
     const street = streetAt(game.world, g.x) ?? streetAt(game.world, g.x + 1500);

@@ -4,6 +4,7 @@ import { TUNING } from '../config/tuning';
 import type { Game } from '../core/game';
 import { approach, clamp, lerp } from '../core/math';
 import { buffet } from '../flight/stall';
+import { drawBackdrop } from './backdrop';
 import { Camera } from './camera';
 import { drawClouds } from './clouds';
 import { drawThermalHints, drawThermalRing, Dust, Trail } from './effects';
@@ -14,7 +15,7 @@ import type { GhostTrack } from '../meta/ghost';
 import { SCENERY } from './scenery';
 import { drawCloudShadows } from './shadows';
 import { drawShowers } from './showers';
-import { drawRidges, drawSky } from './sky';
+import { drawSky } from './sky';
 import { drawRidgeWind, drawTerrain } from './terrain';
 
 /** Der gezeichnete Kreis ist größer als der geflogene, sonst sähe man ihn kaum. */
@@ -99,7 +100,7 @@ export class Renderer {
     ctx.translate(Math.sin(this.clock * 71) * this.shake * 14, Math.cos(this.clock * 83) * this.shake * 14);
     const cover = game.air.cover(s.time);
     drawSky(ctx, cam, p, s.hour, s.weather !== 'blue', cover);
-    drawRidges(ctx, cam, p, s.seed, s.hour, SCENERY[game.world.region.id]);
+    drawBackdrop(ctx, cam, p, s.seed, s.hour, this.clock, SCENERY[game.world.region.id].backdrop);
     drawClouds(ctx, cam, p, game.air, s.seed, s.time, s.hour);
     if (s.weather === 'showers') drawShowers(ctx, cam, game.world, p, s.seed, s.time, s.hour);
     drawThermalHints(ctx, cam, p, game.air, game.world, s.seed, s.time, s.hour, this.aids.air);

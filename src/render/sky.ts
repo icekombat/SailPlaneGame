@@ -1,7 +1,6 @@
 import { clamp, smoothstep } from '../core/math';
-import { hash, noise } from '../core/random';
+import { hash } from '../core/random';
 import type { Camera } from './camera';
-import type { Scenery } from './scenery';
 import { css, mix, type Palette, type RGB } from './palette';
 
 /** 0 am Vormittag, 1 bei Sonnenuntergang */
@@ -114,67 +113,4 @@ export function drawSky(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, 
   ctx.fillStyle = disc;
   ctx.fillRect(x - r, y - r, r * 2, r * 2);
   ctx.globalAlpha = 1;
-}
-
-function ridge(ctx: CanvasRenderingContext2D, cam: Camera, seed: number, layer: number, parallax: number, size: number, base: number, color: RGB, haze: RGB, rim: RGB, snow: RGB | null = null) {
-  const { width: w } = cam;
-  // Ferne Ketten zoomen kaum mit, das hält sie optisch weit weg.
-  const zoom = cam.ui * (0.75 + 0.6 * cam.scale);
-  const offset = cam.centre * 0.4 * parallax;
-  const bottom = cam.groundLine - base * cam.ui;
-  // Stützstellen hängen an der Landschaft, sonst wabert die Kante beim Vorbeiziehen.
-  const step = 7;
-  const first = Math.floor(offset / step);
-  const count = Math.ceil(w / zoom / step) + 2;
-  const xs: number[] = [];
-  const ys: number[] = [];
-  /** Wie weit der Schnee unter den Grat reicht */
-  const caps: number[] = [];
-  for (let i = first; i <= first + count; i++) {
-    const u = (i * step) / size;
-    const relief = noise(seed, u, 300 + layer) * 0.62 + noise(seed, u * 2.3, 310 + layer) * 0.28 + noise(seed, u * 6.1, 320 + layer) * 0.1;
-    // Im Hochgebirge laufen die Gipfel spitz zu.
-    const sharp = snow ? (1 - Math.abs(2 * noise(seed, u * 1.4, 340 + layer) - 1)) * 0.55 + (1 - Math.abs(2 * noise(seed, u * 3.7, 350 + layer) - 1)) * 0.2 + relief * 0.3 : relief;
-    // Die nächste Kette ist bewaldet.
-    const wood = layer === 3 ? hash(seed, i, 330) * 0.026 : 0;
-    xs.push((i * step - offset) * zoom);
-    ys.push(bottom - (sharp + wood) * size * 0.62 * zoom);
-    caps.push(Math.max(0, sharp - (layer === 1 ? 0.52 : 0.66) - 0.1 * hash(seed, i, 360 + layer)) * size * 0.62 * zoom);
-  }
-  const outline = () => {
-    ctx.beginPath();
-    xs.forEach((x, i) => (i ? ctx.lineTo(x, ys[i]) : ctx.moveTo(x, ys[i])));
-  };
-  const fill = ctx.createLinearGradient(0, bottom - size * 0.5 * zoom, 0, bottom + 40);
-  fill.addColorStop(0, css(color));
-  fill.addColorStop(1, css(mix(color, haze, 0.5)));
-  ctx.fillStyle = fill;
-  outline();
-  ctx.lineTo(xs[xs.length - 1], cam.height);
-  ctx.lineTo(xs[0], cam.height);
-  ctx.fill();
-  if (snow) {
-    ctx.fillStyle = css(snow, 0.85);
-    outline();
-    for (let i = xs.length - 1; i >= 0; i--) ctx.lineTo(xs[i], ys[i] + caps[i] * 0.8);
-    ctx.fill();
-  }
-  ctx.strokeStyle = css(rim, 0.2);
-  ctx.lineWidth = cam.ui;
-  outline();
-  ctx.stroke();
-}
-
-export function drawRidges(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, seed: number, hour: number, look: Scenery): void {
-  const haze = p.skyLow;
-  const [far, middle, near] = look.backdrop;
-  const snow = look.alpine ? mix(p.cloudLight, p.skyLow, 0.3) : null;
-  ridge(ctx, cam, seed, 1, 0.05, far, 40, p.hillFar, haze, p.sun, snow);
-  ridge(ctx, cam, seed, 2, 0.13, middle, 18, p.hillMid, haze, p.sun, snow);
-  ridge(ctx, cam, seed, 3, 0.28, near, 2, p.hillNear, haze, p.sun);
-  const veil = ctx.createLinearGradient(0, cam.groundLine - cam.height * 0.3, 0, cam.groundLine);
-  veil.addColorStop(0, css(haze, 0));
-  veil.addColorStop(1, css(haze, 0.32 + 0.12 * smoothstep(17, 19.5, hour)));
-  ctx.fillStyle = veil;
-  ctx.fillRect(0, cam.groundLine - cam.height * 0.3, cam.width, cam.height * 0.3);
 }

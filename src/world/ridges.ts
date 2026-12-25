@@ -48,36 +48,87 @@ export const ridgeAt = (land: Land, x: number) => {
   return ridge && x >= ridge.from && x <= ridge.to ? ridge : null;
 };
 
+interface Peak {
+  x: number;
+  height: number;
+  /** Breite der Windseite und der steileren Rückseite */
+  front: number;
+  back: number;
+}
+
+const known = new WeakMap<Land, Map<number, Peak[]>>();
+
+/** Gipfel eines Bergzugs. Sie stehen fest und werden nur einmal ausgewürfelt. */
+export function peaksOf(land: Land, ridge: Ridge): Peak[] {
+  const { peaks } = land.region.ridge;
+  if (!peaks) return [];
+  let legs = known.get(land);
+  if (!legs) known.set(land, (legs = new Map()));
+  let list = legs.get(ridge.index);
+  if (!list) {
+    const r = (n: number, channel: number) => hash(land.seed, ridge.index * 16 + n, channel);
+    const count = Math.max(2, Math.round((ridge.to - ridge.from) / peaks.spacing));
+    const gap = (ridge.to - ridge.from) / count;
+    // Der höchste Gipfel steht nie ganz vorn, und der erste Bergzug ist etwas niedriger.
+    const highest = 1 + Math.floor(r(0, 236) * (count - 1));
+    const size = ridge.height * (ridge.index === 0 ? peaks.first : 1);
+    list = Array.from({ length: count }, (_, n) => ({
+      x: ridge.from + gap * (n + 0.58 + 0.2 * (r(n, 237) - 0.5)),
+      height: size * (n === highest ? 1 : 0.62 + 0.28 * r(n, 238)),
+      front: gap * (0.72 + 0.12 * r(n, 239)),
+      back: gap * (0.5 + 0.1 * r(n, 240)),
+    }));
+    legs.set(ridge.index, list);
+  }
+  return list;
+}
+
 /** Zusätzliche Geländehöhe des Rückens an dieser Stelle. */
 export function ridgeHeight(land: Land, x: number): number {
   const ridge = ridgeAt(land, x);
   if (!ridge) return 0;
-  const { up, down, waves: w } = land.region.ridge;
+  const { up, down, waves: w, peaks } = land.region.ridge;
   const shape = smoothstep(ridge.from, ridge.from + up, x) * (1 - smoothstep(ridge.to - down, ridge.to, x));
+  if (peaks) {
+    let top = 0;
+    for (const p of peaksOf(land, ridge)) {
+      const t = Math.abs(x - p.x) / (x < p.x ? p.front : p.back);
+      // Oben spitz, am Fuß flach auslaufend
+      if (t < 1) top = Math.max(top, p.height * (0.72 * (1 - t) + 0.28 * (1 - t) ** 3));
+    }
+    const floor = ridge.height * (1 - peaks.notch) * 0.75;
+    const crags = (noise(land.seed, x / 230, 234) - 0.5) * 80 + (noise(land.seed, x / 90, 235) - 0.5) * 34;
+    // Weicher Übergang, damit die Scharten keine Knicke bekommen
+    const soft = Math.max(top, floor) + 60 * Math.exp(-(((top - floor) / 90) ** 2));
+    return Math.max(0, soft + crags * smoothstep(0.1, 0.5, shape)) * shape;
+  }
   // Kuppen und Sättel: man muss dem Gelände folgen, um im Aufwindband zu bleiben.
   const waves = noise(land.seed, x / (900 * w), 234) * 0.7 + noise(land.seed, x / (420 * w), 235) * 0.3;
   return ridge.height * shape * (0.72 + 0.5 * waves);
 }
 
-/** 0..1: Wie weit man schon im Lee des Rückens ist. */
-export function leeAt(land: Land, ridge: Ridge, x: number): number {
-  const { down, lee } = land.region.ridge;
-  return lee ? smoothstep(ridge.to - down, ridge.to - down * 0.6, x) * (1 - smoothstep(ridge.to - 300, ridge.to, x)) : 0;
+const steepness = (land: Land, x: number, reach: number) => (ridgeHeight(land, x + reach) - ridgeHeight(land, x - reach)) / (2 * reach);
+
+/** 0..1: Wie sehr man hinter einem Gipfel im Lee ist. */
+export function leeAt(land: Land, x: number): number {
+  return land.region.ridge.peaks && ridgeAt(land, x) ? smoothstep(0.06, 0.28, -steepness(land, x, 220)) : 0;
 }
 
 /** Aufwind am Hang: am stärksten dicht über dem Boden, weiter oben ist er weg. */
 export function ridgeLift(land: Land, x: number, agl: number, wind: number): number {
   const ridge = ridgeAt(land, x);
   if (!ridge) return 0;
+  const { peaks } = land.region.ridge;
+  if (peaks) {
+    const P = TUNING.peak;
+    const slope = steepness(land, x, 220);
+    if (slope > 0) return (P.lift * smoothstep(0, 0.08, slope) + P.slopeLift * Math.min(P.maxSlope, slope)) * (1 - smoothstep(P.fullBand, P.topBand, agl)) * wind;
+    // Der erste Bergzug verzeiht noch, und starker Wind soll fordern, aber nicht erschlagen.
+    const force = peaks.lee * (ridge.index === 0 ? 0.6 : 1) * Math.min(1.1, wind);
+    return -force * leeAt(land, x) * (1 - smoothstep(P.leeTop * 0.5, P.leeTop, agl));
+  }
   const along = smoothstep(ridge.from, ridge.from + 500, x) * (1 - smoothstep(ridge.to - 700, ridge.to, x));
   const slope = clamp((ridgeHeight(land, x + 60) - ridgeHeight(land, x - 60)) / 120, 0, 0.35);
   const band = 1 - smoothstep(R.fullBand, R.topBand, agl);
-  const lift = (R.lift + R.slopeLift * slope) * along * band * wind;
-  const { lee } = land.region.ridge;
-  if (!lee) return lift;
-  // Hinter dem Kamm stürzt die Luft wieder hinab.
-  const behind = leeAt(land, ridge, x);
-  // Der erste Kamm verzeiht noch, und starker Wind soll fordern, aber nicht erschlagen.
-  const force = lee * (ridge.index === 0 ? 0.5 : 1) * Math.min(1.1, wind);
-  return lift * (1 - behind) - force * behind * (1 - smoothstep(R.leeTop * 0.6, R.leeTop, agl));
+  return (R.lift + R.slopeLift * slope) * along * band * wind;
 }

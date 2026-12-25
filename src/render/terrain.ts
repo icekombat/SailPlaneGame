@@ -5,7 +5,7 @@ import { ridgeOnLeg } from '../world/ridges';
 import type { World } from '../world/world';
 import type { Camera } from './camera';
 import { drawDecor, drawGlow, prepareDecor } from './decor';
-import { CELL, CELLS, nearer, ROAD, segmentOf, type Field, type House, type Lake, type Segment } from './landscape';
+import { CELL, CELLS, levelAt, nearer, ROAD, segmentOf, type Field, type House, type Lake, type Segment } from './landscape';
 import { SCENERY } from './scenery';
 import { css, lit, mix, type Palette } from './palette';
 
@@ -171,35 +171,38 @@ function zones(ctx: Ctx, cam: Camera, seg: Segment, seed: number, p: Palette, li
 }
 
 /** Bodenfarbe im Hochgebirge nach Höhe über dem Tal: Wald, Alm, Geröll, Fels, Schnee. */
-const ALPINE = [[180, [84, 121, 63]], [270, [134, 168, 87]], [340, [150, 171, 104]], [420, [161, 157, 146]], [560, [176, 173, 165]], [630, [232, 238, 241]], [760, [251, 253, 253]]] as const;
+const ALPINE = [[170, [78, 114, 62]], [250, [122, 156, 82]], [320, [140, 160, 100]], [390, [134, 134, 132]], [610, [156, 157, 158]], [680, [226, 233, 239]], [820, [250, 252, 254]]] as const;
 
-function alpineColor(level: number, p: Palette): string {
+function alpineColor(level: number, shade: number, p: Palette): string {
   let i = 1;
   while (i < ALPINE.length - 1 && ALPINE[i][0] < level) i++;
   const [low, from] = ALPINE[i - 1];
   const [high, to] = ALPINE[i];
-  return css(mix(mix(from, to, smoothstep(low, high, level)), p.tint, p.tintAmount));
+  // Die Sonne steht rechts: Linke Flanken liegen im bläulichen Schatten.
+  const ground = mix(mix(from, to, smoothstep(low, high, level)), [52, 66, 98], shade);
+  return css(mix(ground, p.tint, p.tintAmount));
 }
 
 function mountain(ctx: Ctx, cam: Camera, seg: Segment, seed: number, p: Palette) {
+  const shadeAt = (k: number) => 0.4 * smoothstep(-0.3, 0.3, seg.slopes[k]);
   // Jede Schicht weiter vorn liegt tiefer am Berg.
   const layer = (d: number) => {
     const g = ctx.createLinearGradient(px(cam, seg, 0, d), 0, px(cam, seg, CELLS, d), 0);
     for (let k = 0; k <= CELLS; k += 5) {
       const rough = (noise(seed, (seg.index * CELLS + k) / 11, 620) - 0.5) * 110;
-      g.addColorStop(k / CELLS, alpineColor(seg.heights[k] - d * 2.6 + rough, p));
+      g.addColorStop(k / CELLS, alpineColor(levelAt(seg.heights[k], d) + rough, shadeAt(k), p));
     }
     return g;
   };
   zones(ctx, cam, seg, seed, p, [[layer(0), 0, 0], [layer(14), 6, 18], [layer(34), 22, 30], [layer(62), 46, 40], [layer(100), 78, 60], [layer(160), 130, 80]]);
   // Kanten und Rinnen im Fels: links im Schatten, rechts im Licht
-  for (let n = 0; n < 60; n++) {
+  for (let n = 0; n < 150; n++) {
     const at = hash(seed, seg.index * 64 + n, 621) * (CELLS - 6) + 3;
     const k = Math.round(at);
-    const d = 1 + hash(seed, seg.index * 64 + n, 622) ** 1.3 * 70;
-    const level = seg.heights[k] - d * 2.6;
-    if (level < 400) continue;
-    const tall = (9 + 26 * hash(seed, seg.index * 64 + n, 623)) * cam.ui;
+    const d = 1 + hash(seed, seg.index * 64 + n, 622) ** 1.3 * 130;
+    const level = levelAt(seg.heights[k], d);
+    if (level < 360) continue;
+    const tall = (12 + 40 * hash(seed, seg.index * 64 + n, 623)) * cam.ui;
     const wide = (22 + 45 * hash(seed, seg.index * 64 + n, 624)) * cam.scale;
     const x = px(cam, seg, k, d);
     const y = py(cam, seg, k, d);

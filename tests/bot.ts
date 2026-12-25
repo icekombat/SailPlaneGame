@@ -5,6 +5,7 @@ import { TUNING } from '../src/config/tuning';
 import { Game } from '../src/core/game';
 import type { Circle, Controls } from '../src/core/state';
 import { arrivalHeight } from '../src/flight/flight';
+import { missingHeight } from '../src/flight/approach';
 import { releaseQuality } from '../src/flight/launch';
 import type { WeatherKind } from '../src/air/weather';
 import { streetAt } from '../src/air/streets';
@@ -45,9 +46,14 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
       const ground = game.world.heightAt(g.x);
       const low = g.alt - ground < 350;
       const falling = g.lift < lastLift;
-      const ridge = ridgeAt(game.world, g.x + 900);
+      const peaks = game.world.region.ridge.peaks;
+      // Im Gebirge zählt, ob man über den nächsten Gipfel kommt.
+      const short = peaks ? missingHeight(g, game.world, 2600, 110) : 0;
+      const ridge = peaks ? null : ridgeAt(game.world, g.x + 900);
       const street = s.weather !== 'blue' && streetAt(game.world, g.x) && g.alt > base * 0.6;
       if (!ridge && !street && g.lift > opts.minLift * (low ? 0.6 : 1) && falling && g.alt < base - 300 && s.time > ignoreUntil) {
+        c.action = true;
+      } else if (short > 0 && g.lift > 45 && s.time > ignoreUntil) {
         c.action = true;
       } else {
         const next = game.world.nextAirfield(g.x);
@@ -58,7 +64,7 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
         if (opts.lands && next.index > 0 && !canSkip && !reachable && distance < (g.alt - 30) * 2.4) c.brakes = true;
         if (ridge) {
           if (g.alt - game.world.heightAt(g.x + 450) < 130) c.stick = 1;
-        } else if (g.alt - ground < 45) c.stick = 1;
+        } else if (g.alt - ground < 45 || (short > 0 && g.lift > 20)) c.stick = 1;
         // Wer hoch ist, setzt die Höhe in Tempo um.
         else if (!c.brakes && g.alt > base * 0.6) c.stick = -0.5 * Math.min(1, (g.alt / base - 0.6) / 0.3);
       }
@@ -69,11 +75,12 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
       const circle = s.circle!;
       const known = circle.samples.filter((v): v is number => v !== null);
       const avg = known.reduce((a, b) => a + b, 0) / Math.max(1, known.length);
+      const over = game.world.region.ridge.peaks && g.lift < 90 && game.world.surfaceAt(g.x) === 'ridge' && missingHeight(g, game.world, 2600, 170) < 0;
       if (circle.time > 2.2) {
         const top = Math.max(...known);
         const low = Math.min(...known);
         if (opts.centres && top - low > 25 && atBest(circle, g.reading, top, low)) c.action = true;
-        if (g.alt > cloudBase(s.hour, game.world.region) - 110 || (avg < 15 && circle.time > (opts.centres ? 5 : 2.2))) {
+        if (g.alt > cloudBase(s.hour, game.world.region) - 110 || (over && avg < 45) || (avg < 15 && circle.time > (opts.centres ? 5 : 2.2))) {
           c.exit = true;
           ignoreUntil = s.time + 2.2;
         }

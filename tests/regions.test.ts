@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { cloudBase } from '../src/air/day';
 import { streetOnLeg } from '../src/air/streets';
 import { isRegion, REGION_IDS, regionForDay, REGIONS } from '../src/config/regions';
+import { Game } from '../src/core/game';
+import { NO_CONTROLS } from '../src/core/state';
 import { TUNING } from '../src/config/tuning';
-import { leeAt, ridgeLift, ridgeOnLeg } from '../src/world/ridges';
+import { leeAt, peaksOf, ridgeLift, ridgeOnLeg } from '../src/world/ridges';
 import { World } from '../src/world/world';
 
 describe('Regionen', () => {
@@ -42,14 +44,41 @@ describe('Regionen', () => {
       }
   });
 
-  it('Alpen: vor dem Kamm trägt es, im Lee sinkt es', () => {
-    const world = new World(3, REGIONS.alpen);
-    const ridge = ridgeOnLeg(world, 0)!;
-    expect(ridgeLift(world, ridge.from + 2000, 100, 1)).toBeGreaterThan(60);
-    const behind = ridge.to - 1000;
-    expect(leeAt(world, ridge, behind)).toBe(1);
-    expect(ridgeLift(world, behind, 300, 1)).toBeLessThan(-20);
-    expect(ridgeLift(world, behind, TUNING.ridge.leeTop, 1)).toBeCloseTo(0);
+  it('Alpen: an der Windseite jedes Gipfels steigt es, dahinter sinkt es', () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const world = new World(seed, REGIONS.alpen);
+      const ridge = ridgeOnLeg(world, 0)!;
+      const highest = peaksOf(world, ridge).reduce((a, b) => (b.height > a.height ? b : a));
+      expect(ridgeLift(world, highest.x - highest.front * 0.2, 100, 1)).toBeGreaterThan(50);
+      expect(leeAt(world, highest.x + highest.back * 0.4)).toBeGreaterThan(0.5);
+      expect(ridgeLift(world, highest.x + highest.back * 0.4, 100, 1)).toBeLessThan(-20);
+      expect(ridgeLift(world, highest.x + highest.back * 0.4, TUNING.peak.leeTop, 1)).toBeCloseTo(0);
+    }
+  });
+
+  it('Alpen: am Hang kann man sich über jeden Gipfel hochkreisen', () => {
+    for (let seed = 0; seed < 12; seed++) {
+      const game = new Game(seed, 'windy', undefined, REGIONS.alpen);
+      const s = game.state;
+      const ridge = ridgeOnLeg(game.world, 0)!;
+      const peak = peaksOf(game.world, ridge)[1];
+      const x = peak.x - peak.front * 0.2;
+      s.phase = 'flying';
+      Object.assign(s.glider, { x, alt: game.world.heightAt(x) + 130, speed: 460 });
+      game.step({ ...NO_CONTROLS, action: true });
+      for (let t = 0; t < 20 && game.state.phase === 'circling'; t += TUNING.step) game.step(NO_CONTROLS);
+      expect(s.glider.alt, `Strecke ${seed}`).toBeGreaterThan(game.world.heightAt(peak.x) + 60);
+    }
+  });
+
+  it('der Norden ist platt, die Alpen sind es nicht', () => {
+    const relief = (id: 'heide' | 'alpen') => {
+      const world = new World(4, REGIONS[id]);
+      const heights = Array.from({ length: 400 }, (_, i) => world.heightAt(i * 100));
+      return Math.max(...heights) - Math.min(...heights);
+    };
+    expect(relief('heide')).toBeLessThan(15);
+    expect(relief('alpen')).toBeGreaterThan(700);
   });
 
   it('wechseln jeden Tag und kommen alle an die Reihe', () => {

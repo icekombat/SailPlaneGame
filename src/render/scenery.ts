@@ -2,6 +2,12 @@ import type { RegionId } from '../config/regions';
 import type { Sprite } from './decor';
 import type { Crop } from './landscape';
 
+/** Was am Horizont steht. */
+export type Backdrop =
+  | { kind: 'hills'; /** Größe der drei Bergketten von fern nach nah */ sizes: readonly [number, number, number] }
+  | { kind: 'peaks' }
+  | { kind: 'plain' };
+
 /** Wie eine Region aussieht. Wie sie sich fliegt, steht in config/regions.ts. */
 export interface Scenery {
   /** Was am linken Rand, in der Mitte und am rechten Rand eines Abschnitts wächst */
@@ -16,8 +22,7 @@ export interface Scenery {
   /** Hochgebirge mit Fels und Schnee statt Wiesenkuppen */
   alpine: boolean;
   lakes: number;
-  /** Größe der drei fernen Bergketten */
-  backdrop: readonly [number, number, number];
+  backdrop: Backdrop;
 }
 
 export const SCENERY: Record<RegionId, Scenery> = {
@@ -30,7 +35,7 @@ export const SCENERY: Record<RegionId, Scenery> = {
     summit: null,
     alpine: false,
     lakes: 0.35,
-    backdrop: [120, 84, 60],
+    backdrop: { kind: 'plain' },
   },
   rhoen: {
     // Am linken und rechten Rand wächst Verschiedenes, so sieht man nie zwei gleiche Felder nebeneinander.
@@ -46,7 +51,7 @@ export const SCENERY: Record<RegionId, Scenery> = {
     summit: { sprite: 'radome', size: 1.6, chance: 0.5 },
     alpine: false,
     lakes: 0.5,
-    backdrop: [330, 230, 150],
+    backdrop: { kind: 'hills', sizes: [330, 230, 150] },
   },
   alpen: {
     crops: { left: ['pasture', 'bloom'], middle: ['pasture', 'mown', 'bloom'], right: ['mown', 'stubble'] },
@@ -57,6 +62,6 @@ export const SCENERY: Record<RegionId, Scenery> = {
     summit: { sprite: 'cross', size: 0.8, chance: 1 },
     alpine: true,
     lakes: 0.9,
-    backdrop: [560, 400, 170],
+    backdrop: { kind: 'peaks' },
   },
 };

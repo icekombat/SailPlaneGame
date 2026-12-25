@@ -110,8 +110,17 @@ export const TUNING = {
     slopeLift: 260,
     fullBand: 150,
     topBand: 390,
-    /** So hoch über dem Boden ist das Lee noch zu spüren */
-    leeTop: 1100,
+  },
+
+  /** Hangwind an einzelnen Gipfeln: Er folgt der Steilheit, auf der Rückseite kehrt er sich um. */
+  peak: {
+    lift: 30,
+    slopeLift: 280,
+    maxSlope: 0.42,
+    /** Volle Wirkung bis hierhin über dem Boden, darüber lässt sie nach */
+    fullBand: 200,
+    topBand: 620,
+    leeTop: 800,
   },
 
   street: {

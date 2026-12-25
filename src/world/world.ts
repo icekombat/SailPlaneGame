@@ -39,7 +39,7 @@ export class World implements Land {
     const hills = noise(this.seed, x / 2400, 210) * large + noise(this.seed, x / 700, 211) * small;
     const field = this.nearestAirfield(x);
     const away = Math.abs(x - field.x) - field.halfLength;
-    return lerp(30, hills, smoothstep(50, 900, away)) + ridgeHeight(this, x);
+    return lerp(this.region.plain, hills, smoothstep(50, 900, away)) + ridgeHeight(this, x);
   }
 
   segmentIndex(x: number): number {

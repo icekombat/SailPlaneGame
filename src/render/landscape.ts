@@ -55,10 +55,15 @@ export interface Lake {
   deep: number;
 }
 
+/** Wie hoch am Berg ein Punkt liegt, der im Bild um `d` weiter vorn ist. Ganz vorn ist man im Tal. */
+export const levelAt = (height: number, d: number) => height * Math.max(0.12, 1 - d / 250);
+
 export interface Segment {
   index: number;
   kind: Exclude<Surface, 'airfield'>;
   heights: Float32Array;
+  /** Steigung je Stützstelle, auch an den Rändern stetig */
+  slopes: Float32Array;
   highest: number;
   lowest: number;
   fields: Field[];
@@ -102,6 +107,7 @@ function build(world: World, seed: number, index: number): Segment {
   const from = index * SEG;
   const heights = new Float32Array(CELLS + 1);
   for (let k = 0; k <= CELLS; k++) heights[k] = world.heightAt(from + k * CELL);
+  const slopes = heights.map((_, k) => (world.heightAt(from + k * CELL + 90) - world.heightAt(from + k * CELL - 90)) / 180);
   const r = (n: number, channel: number) => hash(seed, index * 512 + n, channel);
   const items: Item[] = [];
   const fields: Field[] = [];
@@ -212,13 +218,13 @@ function build(world: World, seed: number, index: number): Segment {
       const d = 1 + r(n, 611) ** 1.6 * 450;
       const t = r(n, 612);
       // Je weiter vorn, desto tiefer im Tal: Wald unten, Almwiese, dann Geröll.
-      const level = heightAt(x) - d * 2.2 + (noise(seed, x / 260 + d / 60, 613) - 0.5) * 170;
-      if (level < 250) add(x, d, t < 0.4 ? 'fir0' : t < 0.75 ? 'fir1' : 'fir2', 0.62 + 0.4 * r(n, 614));
-      else if (level < 400) {
-        if (t < 0.18) add(x, d, 'fir2', 0.42 + 0.2 * r(n, 614));
+      const level = levelAt(heightAt(x), d) + (noise(seed, x / 260 + d / 60, 613) - 0.5) * 170;
+      if (level < 230) add(x, d, t < 0.4 ? 'fir0' : t < 0.75 ? 'fir1' : 'fir2', 0.46 + 0.3 * r(n, 614));
+      else if (level < 370) {
+        if (t < 0.18) add(x, d, 'fir2', 0.3 + 0.16 * r(n, 614));
         else if (t < 0.22) add(x, d, t < 0.2 ? 'cow0' : 'cow1', 0.2);
         else add(x, d, t < 0.6 ? 'tuft0' : 'tuft1', 0.15);
-      } else if (t < 0.34) add(x, d, t < 0.12 ? 'rock0' : t < 0.24 ? 'rock1' : 'rock2', 0.16 + 0.34 * r(n, 614) ** 2);
+      } else if (t < 0.34) add(x, d, t < 0.12 ? 'rock0' : t < 0.24 ? 'rock1' : 'rock2', 0.1 + 0.2 * r(n, 614) ** 2);
     }
   } else if (kind === 'ridge') {
     for (let n = 0; n < 24; n++) {
@@ -273,7 +279,7 @@ function build(world: World, seed: number, index: number): Segment {
   // Die Landebahn bleibt frei.
   const strip = world.nearestAirfield(from + SEG / 2);
   const kept = items.filter((it) => it.d > 24 || Math.abs(it.x - strip.x) > strip.halfLength + 60).sort((a, b) => a.d - b.d);
-  return { index, kind, heights, highest: Math.max(...heights), lowest: Math.min(...heights), fields, tracks, road, lake, items: kept };
+  return { index, kind, heights, slopes, highest: Math.max(...heights), lowest: Math.min(...heights), fields, tracks, road, lake, items: kept };
 }
 
 let owner: World | null = null;
