@@ -1,7 +1,9 @@
 import { TUNING } from '../config/tuning';
 import { curve, smoothstep } from '../core/math';
 import { hash } from '../core/random';
-import { cloudBase, hourAt, thermalPower } from './day';
+import { ridgeLift } from '../world/ridges';
+import type { World } from '../world/world';
+import { cloudBase, hourAt, thermalPower, windPower } from './day';
 
 const T = TUNING.air;
 
@@ -34,7 +36,10 @@ const LIFE = [
 export class Air {
   private cache = new Map<number, Thermal | null>();
 
-  constructor(private readonly seed: number) {}
+  constructor(
+    private readonly seed: number,
+    private readonly world: World,
+  ) {}
 
   private cell(i: number): Thermal | null {
     const known = this.cache.get(i);
@@ -116,6 +121,6 @@ export class Air {
       lift += t.strength * power * stage.lift * column * Math.exp(-(d * d) / (2 * s * s));
       if (stage.lift > 0) lift -= T.ringSink * power * stage.lift * Math.exp(-(((d - 2.7 * s) / s) ** 2));
     }
-    return lift;
+    return lift + ridgeLift(this.seed, x, alt - this.world.heightAt(x), windPower(hour));
   }
 }

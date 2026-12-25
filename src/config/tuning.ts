@@ -70,6 +70,21 @@ export const TUNING = {
     coreDrift: 55,
   },
 
+  ridge: {
+    /** Abstand vom vorigen Flugplatz */
+    legOffset: 4200,
+    minLength: 4600,
+    maxLength: 6400,
+    minHeight: 230,
+    maxHeight: 340,
+    ramp: 1700,
+    /** Steigen dicht am Hang; genug für zügigen Flug ohne Höhenverlust */
+    lift: 74,
+    slopeLift: 260,
+    fullBand: 150,
+    topBand: 390,
+  },
+
   world: {
     startX: -600,
     airfieldSpacing: 16000,

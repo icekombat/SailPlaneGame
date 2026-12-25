@@ -1,8 +1,9 @@
 import { TUNING } from '../config/tuning';
 import { hash } from '../core/random';
+import { ridgeOnLeg } from '../world/ridges';
 import type { World } from '../world/world';
 import type { Camera } from './camera';
-import { lit, type Palette } from './palette';
+import { css, lit, type Palette } from './palette';
 
 const SEG = TUNING.world.segmentSize;
 const FIELDS = ['#8fb85a', '#d9c36a', '#a9c765', '#c7ab5a', '#79a650', '#e2d184'];
@@ -42,6 +43,55 @@ function forest(ctx: Ctx, cam: Camera, world: World, p: Palette, seed: number, i
       const r = hash(seed, i * 64 + n, 500 + row);
       const x = (i + (n + r * 0.8) / 26) * SEG;
       tree(ctx, cam.sx(x), cam.sy(world.heightAt(x)) + row * size * 0.35 + 1, size * (0.7 + 0.5 * r), hash(seed, i * 64 + n, 503) < 0.6);
+    }
+  }
+}
+
+function rocks(ctx: Ctx, cam: Camera, world: World, p: Palette, seed: number, i: number) {
+  const size = 40 * cam.scale + 5 * cam.ui;
+  for (let n = 0; n < 15; n++) {
+    const r = hash(seed, i * 64 + n, 506);
+    const x = (i + (n + r * 0.8) / 15) * SEG;
+    const sx = cam.sx(x);
+    const sy = cam.sy(world.heightAt(x)) + 2;
+    if (r < 0.45) {
+      ctx.fillStyle = lit('#2f5a3c', p);
+      tree(ctx, sx, sy, size * (0.9 + r), true);
+      continue;
+    }
+    const w = size * (0.5 + r * 0.7);
+    ctx.fillStyle = lit(n % 2 ? '#a9a598' : '#8f8d84', p);
+    ctx.beginPath();
+    ctx.moveTo(sx - w * 0.6, sy);
+    ctx.lineTo(sx - w * 0.3, sy - w * 0.5);
+    ctx.lineTo(sx + w * 0.1, sy - w * 0.62);
+    ctx.lineTo(sx + w * 0.6, sy);
+    ctx.fill();
+  }
+}
+
+/** Windfahnen dicht über dem Rücken zeigen, wo und wie hoch der Hang trägt. */
+export function drawRidgeWind(ctx: Ctx, cam: Camera, world: World, p: Palette, seed: number, clock: number): void {
+  const spacing = TUNING.world.airfieldSpacing;
+  ctx.lineCap = 'round';
+  for (let leg = Math.floor(cam.left / spacing); leg <= Math.floor(cam.right / spacing); leg++) {
+    const ridge = ridgeOnLeg(seed, leg);
+    if (!ridge) continue;
+    const count = Math.round((ridge.to - ridge.from) / 170);
+    for (let n = 0; n < count; n++) {
+      const life = (hash(seed, n, 507) + clock * 0.42) % 1;
+      const x = ridge.from + 350 + ((ridge.to - ridge.from - 900) * (n + hash(seed, n, 508))) / count + life * 260;
+      if (x < cam.left - 100 || x > cam.right + 100) continue;
+      const up = 35 + 170 * hash(seed, n, 509);
+      ctx.strokeStyle = css(p.cloudLight, 0.6 * Math.sin(life * Math.PI));
+      ctx.lineWidth = 1.5 * cam.ui;
+      ctx.beginPath();
+      for (let k = 0; k <= 6; k++) {
+        const wx = x + k * 26;
+        const alt = world.heightAt(wx) + up + life * 45 + Math.sin(k * 0.9 + clock * 3 + n) * 5;
+        k ? ctx.lineTo(cam.sx(wx), cam.sy(alt)) : ctx.moveTo(cam.sx(wx), cam.sy(alt));
+      }
+      ctx.stroke();
     }
   }
 }
@@ -131,12 +181,13 @@ export function drawTerrain(ctx: Ctx, cam: Camera, world: World, p: Palette, see
     const kind = world.segmentSurface(i);
     const parts = kind === 'field' ? 3 : 1;
     for (let k = 0; k < parts; k++) {
-      const color = kind === 'forest' ? '#416f43' : kind === 'village' ? '#92b063' : FIELDS[Math.floor(hash(seed, i * 8 + k, 520) * FIELDS.length)];
+      const color = kind === 'forest' ? '#416f43' : kind === 'ridge' ? '#5c7a4a' : kind === 'village' ? '#92b063' : FIELDS[Math.floor(hash(seed, i * 8 + k, 520) * FIELDS.length)];
       band(ctx, cam, world, (i + k / parts) * SEG, (i + (k + 1) / parts) * SEG, 0, deep, lit(color, p));
     }
   }
   for (let i = from; i <= to; i++) {
     const kind = world.segmentSurface(i);
+    if (kind === 'ridge') rocks(ctx, cam, world, p, seed, i);
     if (kind === 'forest') forest(ctx, cam, world, p, seed, i);
     if (kind === 'village') village(ctx, cam, world, p, seed, i);
   }

@@ -1,10 +1,11 @@
 import { TUNING } from '../config/tuning';
 import { lerp, smoothstep } from '../core/math';
 import { hash, noise } from '../core/random';
+import { ridgeAt, ridgeHeight } from './ridges';
 
 const W = TUNING.world;
 
-export type Surface = 'airfield' | 'field' | 'forest' | 'village';
+export type Surface = 'airfield' | 'field' | 'forest' | 'village' | 'ridge';
 
 export interface Airfield {
   index: number;
@@ -36,7 +37,7 @@ export class World {
     const hills = noise(this.seed, x / 2400, 210) * 95 + noise(this.seed, x / 700, 211) * 26;
     const field = this.nearestAirfield(x);
     const away = Math.abs(x - field.x) - field.halfLength;
-    return lerp(30, hills, smoothstep(50, 900, away));
+    return lerp(30, hills, smoothstep(50, 900, away)) + ridgeHeight(this.seed, x);
   }
 
   segmentIndex(x: number): number {
@@ -47,6 +48,7 @@ export class World {
     const from = i * W.segmentSize;
     const field = this.nearestAirfield(from + W.segmentSize / 2);
     if (Math.abs(from + W.segmentSize / 2 - field.x) < field.halfLength + W.segmentSize * 0.75) return 'field';
+    if (ridgeAt(this.seed, from + W.segmentSize / 2)) return 'ridge';
     const r = hash(this.seed, i, 220);
     return r < 0.52 ? 'field' : r < 0.84 ? 'forest' : 'village';
   }

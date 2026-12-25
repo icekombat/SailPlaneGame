@@ -1,8 +1,9 @@
 import { cloudBase } from '../src/air/day';
-import { releaseQuality } from '../src/flight/launch';
-import { arrivalHeight } from '../src/flight/flight';
 import { Game } from '../src/core/game';
 import type { Controls } from '../src/core/state';
+import { arrivalHeight } from '../src/flight/flight';
+import { releaseQuality } from '../src/flight/launch';
+import { ridgeAt } from '../src/world/ridges';
 
 export interface BotOptions {
   /** Zentriert nach dem stärksten Ton des letzten Kreises */
@@ -13,19 +14,14 @@ export interface BotOptions {
   lands: boolean;
 }
 
-/** Fliegt eine Runde. Nutzt nur, was auch ein Spieler sieht und hört. */
-export function flyBot(seed: number, opts: BotOptions, dt = 1 / 60) {
-  const game = new Game(seed);
+export const SKILLED: BotOptions = { centres: true, minLift: 50, lands: true };
+
+/** Ein Testpilot. Nutzt nur, was auch ein Spieler sieht und hört. */
+export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Controls {
   const s = game.state;
-  const stats = { circles: 0, circleTime: 0, climbed: 0 };
-  let entryAlt = 0;
   let lastLift = 0;
   let ignoreUntil = 0;
-  game.events.on('circleStart', () => { stats.circles++; entryAlt = s.glider.alt; });
-  game.events.on('circleEnd', () => { stats.climbed += s.glider.alt - entryAlt; });
-  game.start();
-
-  for (let i = 0; i < 600 / dt && s.phase !== 'finished'; i++) {
+  return () => {
     const g = s.glider;
     const c: Controls = { stick: 0, brakes: false, action: false, exit: false };
     if (s.phase === 'launch') {
@@ -35,20 +31,22 @@ export function flyBot(seed: number, opts: BotOptions, dt = 1 / 60) {
       const ground = game.world.heightAt(g.x);
       const low = g.alt - ground < 350;
       const falling = g.lift < lastLift;
-      if (g.lift > opts.minLift * (low ? 0.6 : 1) && falling && g.alt < base - 300 && s.time > ignoreUntil) {
+      const ridge = ridgeAt(s.seed, g.x + 900);
+      if (!ridge && g.lift > opts.minLift * (low ? 0.6 : 1) && falling && g.alt < base - 300 && s.time > ignoreUntil) {
         c.action = true;
-      } else if (opts.lands) {
+      } else {
         const next = game.world.nextAirfield(g.x);
         const after = game.world.airfield(next.index + 1);
         const canSkip = s.hour < 18.3 && g.alt > 450;
         const reachable = arrivalHeight(g, after.x - g.x, 30) > 60;
         const distance = next.x - g.x;
-        if (next.index > 0 && !canSkip && !reachable && distance < (g.alt - 30) * 2.4) c.brakes = true;
-        if (g.alt - ground < 45) c.stick = 1;
+        if (opts.lands && next.index > 0 && !canSkip && !reachable && distance < (g.alt - 30) * 2.4) c.brakes = true;
+        if (ridge) {
+          if (g.alt - game.world.heightAt(g.x + 450) < 130) c.stick = 1;
+        } else if (g.alt - ground < 45) c.stick = 1;
       }
       lastLift = g.lift;
     } else if (s.phase === 'circling') {
-      stats.circleTime += dt;
       const circle = s.circle!;
       const known = circle.samples.filter((v): v is number => v !== null);
       const avg = known.reduce((a, b) => a + b, 0) / Math.max(1, known.length);
@@ -62,7 +60,29 @@ export function flyBot(seed: number, opts: BotOptions, dt = 1 / 60) {
         }
       }
     }
-    game.step(c, dt);
+    return c;
+  };
+}
+
+/** Fliegt eine Runde zu Ende. */
+export function flyBot(seed: number, opts: BotOptions, dt = 1 / 60) {
+  const game = new Game(seed);
+  const s = game.state;
+  const pilot = createPilot(game, opts);
+  const stats = { circles: 0, circleTime: 0 };
+  game.events.on('circleStart', () => stats.circles++);
+  game.start();
+  for (let i = 0; i < 600 / dt && s.phase !== 'finished'; i++) {
+    if (s.phase === 'circling') stats.circleTime += dt;
+    game.step(pilot(), dt);
   }
   return { game, result: s.result, time: s.time, ...stats };
+}
+
+/** Zum Ansehen im Browser: spult mit dem Testpiloten vor, bis die Bedingung gilt. */
+export function fastForward(game: Game, until: (game: Game) => boolean, seconds = 300): string {
+  const pilot = createPilot(game);
+  for (let i = 0; i < seconds * 120 && game.state.phase !== 'finished' && !until(game); i++) game.step(pilot());
+  const { phase, hour, glider } = game.state;
+  return `${phase} ${hour.toFixed(2)} Uhr, x ${Math.round(glider.x)}, Höhe ${Math.round(glider.alt)}`;
 }

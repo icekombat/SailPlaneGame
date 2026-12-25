@@ -8,7 +8,7 @@ import { drawThermalHints, drawThermalRing, Dust, Trail } from './effects';
 import { drawGlider, ELEVATION_SIN } from './glider';
 import { lit, paletteAt, type Palette } from './palette';
 import { drawRidges, drawSky } from './sky';
-import { drawTerrain } from './terrain';
+import { drawRidgeWind, drawTerrain } from './terrain';
 
 /** Der gezeichnete Kreis ist größer als der geflogene, sonst sähe man ihn kaum. */
 const RING_X = 78;
@@ -86,6 +86,7 @@ export class Renderer {
     drawClouds(ctx, cam, p, game.air, s.seed, s.time, s.hour);
     drawThermalHints(ctx, cam, p, game.air, game.world, s.seed, s.time, s.hour);
     drawTerrain(ctx, cam, game.world, p, s.seed, this.clock);
+    drawRidgeWind(ctx, cam, game.world, p, s.seed, this.clock);
     if (s.phase === 'launch') this.drawCable(p, x, alt);
     this.drawPlane(p, x, alt, dt);
     this.dust.draw(ctx, dt, cam.ui);

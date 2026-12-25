@@ -18,8 +18,8 @@ export class Game {
   readonly state: GameState;
 
   constructor(seed: number) {
-    this.air = new Air(seed);
     this.world = new World(seed);
+    this.air = new Air(seed, this.world);
     const x = TUNING.world.startX;
     this.state = {
       seed,

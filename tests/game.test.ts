@@ -6,7 +6,9 @@ import { TUNING } from '../src/config/tuning';
 import { Game } from '../src/core/game';
 import { NO_CONTROLS } from '../src/core/state';
 import { judgeLanding } from '../src/scoring/scoring';
+import { ridgeLift, ridgeOnLeg } from '../src/world/ridges';
 import { World } from '../src/world/world';
+import { polarSink } from '../src/flight/flight';
 import { flyBot } from './bot';
 
 const bot = { centres: true, minLift: 45, lands: true };
@@ -40,7 +42,7 @@ describe('Spielkern', () => {
 
 describe('Thermik', () => {
   it('trägt nicht über die Wolkenbasis hinaus', () => {
-    const air = new Air(1);
+    const air = new Air(1, new World(1));
     const t = air.thermalsBetween(2000, 4000)[0];
     const core = air.core(t, 20);
     expect(air.liftAt(core.x, 700, 20)).toBeGreaterThan(80);
@@ -48,9 +50,38 @@ describe('Thermik', () => {
   });
 
   it('ist abends vorbei', () => {
-    const air = new Air(1);
+    const air = new Air(1, new World(1));
     const late = 9.2 * TUNING.day.secondsPerHour;
-    for (let x = 0; x < 60000; x += 200) expect(air.liftAt(x, 700, late)).toBeLessThanOrEqual(0);
+    for (let x = 0; x < 60000; x += 200) expect(air.liftAt(x, 1200, late)).toBeLessThanOrEqual(0);
+  });
+});
+
+describe('Hangaufwind', () => {
+  const seed = Array.from({ length: 50 }, (_, i) => i).find((i) => ridgeOnLeg(i, 0))!;
+  const ridge = ridgeOnLeg(seed, 0)!;
+  const world = new World(seed);
+  const middle = (ridge.from + ridge.to) / 2;
+
+  it('trägt dicht am Hang und verschwindet weiter oben', () => {
+    const near = ridgeLift(seed, middle, 100, 1);
+    expect(near).toBeGreaterThan(polarSink(TUNING.flight.bestSpeed));
+    expect(ridgeLift(seed, middle, 450, 1)).toBe(0);
+    expect(ridgeLift(seed, ridge.from - 10, 100, 1)).toBe(0);
+  });
+
+  it('lässt die Flugplätze frei', () => {
+    for (let s = 0; s < 60; s++)
+      for (let leg = 0; leg < 6; leg++) {
+        const r = ridgeOnLeg(s, leg);
+        const w = new World(s);
+        if (!r) continue;
+        expect(r.from).toBeGreaterThan(w.airfield(leg).x + 1700);
+        expect(r.to).toBeLessThan(w.airfield(leg + 1).x - 1700);
+      }
+  });
+
+  it('ist gefährlich, wenn man zu tief kommt', () => {
+    expect(world.surfaceAt(middle)).toBe('ridge');
   });
 });
 
@@ -83,5 +114,31 @@ describe('Welt', () => {
       expect(world.surfaceAt(f.x)).toBe('airfield');
       expect(world.heightAt(f.x - 800)).toBeCloseTo(world.heightAt(f.x + 800));
     }
+  });
+});
+
+describe('Hangflug', () => {
+  it('hält mit Geländefolge über den ganzen Rücken die Höhe', () => {
+    let kept = 0;
+    let runs = 0;
+    for (let seed = 0; seed < 30; seed++) {
+      const ridge = ridgeOnLeg(seed, 0);
+      if (!ridge) continue;
+      runs++;
+      const game = new Game(seed);
+      const g = game.state.glider;
+      game.state.phase = 'flying';
+      Object.assign(g, { x: ridge.from + 1700, speed: 460 });
+      g.alt = game.world.heightAt(g.x) + 140;
+      let lowest = Infinity;
+      while (g.x < ridge.to - 1700 && game.state.phase === 'flying') {
+        const clear = g.alt - game.world.heightAt(g.x + 450);
+        game.step({ ...NO_CONTROLS, stick: clear < 110 ? 1 : clear > 220 ? -1 : 0 });
+        lowest = Math.min(lowest, g.alt - game.world.heightAt(g.x));
+      }
+      if (game.state.phase === 'flying' && g.alt - game.world.heightAt(g.x) > 70) kept++;
+    }
+    expect(runs).toBeGreaterThan(5);
+    expect(kept / runs).toBeGreaterThan(0.9);
   });
 });

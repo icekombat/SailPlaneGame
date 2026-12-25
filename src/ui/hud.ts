@@ -5,6 +5,7 @@ import { clamp } from '../core/math';
 import { arrivalHeight } from '../flight/flight';
 import { releaseQuality } from '../flight/launch';
 import { airfieldMultiplier, distanceKm } from '../scoring/scoring';
+import { ridgeAt } from '../world/ridges';
 import { clockText, km, signed } from './format';
 
 const D = TUNING.display;
@@ -117,6 +118,9 @@ export class Hud {
     const before = field.x - field.halfLength - g.x;
     if (field.index > 0 && before < 1400 && g.x < field.x + field.halfLength && agl < 700)
       return this.touch ? 'Landen? „Klappen“ halten, kurz vor dem Boden ▲' : 'Landen? ← Bremsklappen halten, kurz vor dem Boden ↑';
+    const ridge = ridgeAt(s.seed, g.x) ?? ridgeAt(s.seed, g.x + 1800);
+    if (ridge && g.x < ridge.to - 1200)
+      return g.x < ridge.from + 600 ? 'Höhenrücken voraus: Dicht am Hang trägt der Wind' : agl < 330 ? 'Hangaufwind! Folge dem Gelände, bleib knapp darüber' : 'Tiefer am Hang trägt der Wind besser';
     if (g.lift > 35) return `Steigen! ${act}: einkreisen`;
     if (agl < 220) return 'Tief! Such dir einen Acker, meide Wald und Häuser';
     if (s.time < 22) return this.touch ? 'Flieg unter die prallen Wolken. ▼ schneller, ▲ langsamer' : 'Flieg unter die prallen Wolken. ↓ schneller, ↑ langsamer';
