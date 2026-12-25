@@ -1,0 +1,186 @@
+import { hash } from '../core/random';
+import { lit, type Palette } from './palette';
+
+type Ctx = CanvasRenderingContext2D;
+type Painter = (ctx: Ctx, color: (hex: string) => string) => void;
+
+/** Alle Bilder stehen auf dem Ursprung, sind eine Einheit hoch und kommen von rechts oben ins Licht. */
+function blob(ctx: Ctx, fill: string, circles: ReadonlyArray<readonly [number, number, number]>) {
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  for (const [x, y, r] of circles) {
+    ctx.moveTo(x + r, -y);
+    ctx.arc(x, -y, r, 0, Math.PI * 2);
+  }
+  ctx.fill();
+}
+
+function shape(ctx: Ctx, fill: string, points: ReadonlyArray<readonly [number, number]>) {
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  points.forEach(([x, y], i) => (i ? ctx.lineTo(x, -y) : ctx.moveTo(x, -y)));
+  ctx.closePath();
+  ctx.fill();
+}
+
+function footShadow(ctx: Ctx, half: number) {
+  ctx.fillStyle = 'rgba(16,30,30,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(-half * 0.35, 0, half * 1.25, half * 0.3, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+const fir = (dark: string, light: string, w: number): Painter => (ctx, c) => {
+  footShadow(ctx, w * 0.8);
+  shape(ctx, c('#4b3f33'), [[-0.025, 0], [0.025, 0], [0.025, 0.14], [-0.025, 0.14]]);
+  const tiers = [[0.08, 1, 0.5], [0.34, 0.76, 0.75], [0.6, 0.5, 1]] as const;
+  for (const [y, half, top] of tiers) shape(ctx, c(dark), [[-w * half, y], [0, y - 0.03], [w * half, y], [0, top]]);
+  for (const [y, half, top] of tiers) shape(ctx, c(light), [[w * 0.12, y - 0.01], [w * half, y], [0, top]]);
+};
+
+const leafy = (dark: string, mid: string, light: string, s: number): Painter => (ctx, c) => {
+  footShadow(ctx, 0.3);
+  shape(ctx, c('#57483a'), [[-0.03, 0], [0.03, 0], [0.025, 0.3], [-0.025, 0.3]]);
+  blob(ctx, c(dark), [[-0.17, 0.42, 0.2], [0.17, 0.42, 0.2], [0, 0.36, 0.2], [-0.1 * s, 0.68, 0.22], [0.1, 0.7, 0.22], [0, 0.8, 0.18]]);
+  blob(ctx, c(mid), [[-0.08, 0.5, 0.16], [0.17, 0.47, 0.165], [-0.04 * s, 0.73, 0.17], [0.1, 0.74, 0.18]]);
+  blob(ctx, c(light), [[0.2, 0.53, 0.09], [0.04 * s, 0.57, 0.08], [0.11, 0.81, 0.12]]);
+};
+
+const bush = (dark: string, light: string): Painter => (ctx, c) => {
+  footShadow(ctx, 0.42);
+  blob(ctx, c(dark), [[-0.28, 0.24, 0.24], [0.02, 0.36, 0.34], [0.32, 0.22, 0.22]]);
+  blob(ctx, c(light), [[-0.2, 0.33, 0.14], [0.1, 0.46, 0.2], [0.36, 0.29, 0.12]]);
+  ctx.clearRect(-1, 0.04, 2, 1);
+};
+
+/** Drei Flächen je Fels: Oberseite im Licht, Vorderseite, Schattenseite. */
+const rock = (id: number, base: string, bright: string, dark: string, boulders: ReadonlyArray<readonly [number, number, number]>): Painter => (ctx, c) => {
+  footShadow(ctx, 0.55);
+  boulders.forEach(([x, w, h], n) => {
+    const j = (i: number) => (hash(77, id * 64 + n * 16 + i, 1) - 0.5) * 0.16;
+    const left = [x - w, 0] as const;
+    const shoulder = [x - w * (0.92 + j(0)), h * (0.5 + j(1))] as const;
+    const top0 = [x - w * (0.45 + j(2)), h * (0.92 + j(3))] as const;
+    const top1 = [x + w * (0.25 + j(4)), h] as const;
+    const brow = [x + w * (0.8 + j(5)), h * (0.66 + j(6))] as const;
+    const right = [x + w, 0] as const;
+    const inner0 = [x - w * (0.36 + j(7)), h * (0.6 + j(8))] as const;
+    const inner1 = [x + w * (0.4 + j(9)), h * (0.56 + j(10))] as const;
+    shape(ctx, c(base), [left, shoulder, top0, top1, brow, right]);
+    shape(ctx, c(dark), [left, shoulder, top0, inner0, [x - w * 0.3, 0]]);
+    shape(ctx, c(bright), [top0, top1, brow, inner1, inner0]);
+  });
+};
+
+const tuft = (dark: string, light: string): Painter => (ctx, c) => {
+  for (let i = 0; i < 7; i++) {
+    const x = (i - 3) * 0.13;
+    shape(ctx, c(i % 2 ? light : dark), [[x - 0.07, 0], [x + 0.07, 0], [x * 2 + 0.06, 0.55 + 0.4 * hash(78, i, 1)]]);
+  }
+};
+
+const bale: Painter = (ctx, c) => {
+  footShadow(ctx, 0.5);
+  ctx.fillStyle = c('#c9a552');
+  ctx.beginPath();
+  ctx.roundRect(-0.6, -0.84, 1.1, 0.84, 0.3);
+  ctx.fill();
+  blob(ctx, c('#ecd083'), [[0.26, 0.43, 0.41]]);
+  ctx.strokeStyle = c('#b48f42');
+  ctx.lineWidth = 0.07;
+  ctx.beginPath();
+  ctx.arc(0.26, -0.43, 0.22, 0, Math.PI * 2);
+  ctx.stroke();
+};
+
+const cow = (coat: string, spot: string): Painter => (ctx, c) => {
+  footShadow(ctx, 0.5);
+  ctx.fillStyle = c('#4a3b34');
+  for (const x of [-0.46, -0.26, 0.2, 0.38]) ctx.fillRect(x, -0.4, 0.1, 0.4);
+  ctx.fillStyle = c(coat);
+  ctx.beginPath();
+  ctx.roundRect(-0.56, -0.86, 1.08, 0.56, 0.18);
+  ctx.roundRect(0.4, -0.98, 0.42, 0.32, 0.1);
+  ctx.fill();
+  blob(ctx, c(spot), [[-0.2, 0.62, 0.17], [0.2, 0.7, 0.12]]);
+};
+
+const PAINTERS = {
+  fir0: fir('#28503a', '#3c6d47', 0.24),
+  fir1: fir('#2d5a3c', '#487a4c', 0.27),
+  fir2: fir('#234836', '#35633f', 0.21),
+  leaf0: leafy('#35653c', '#4b8147', '#6a9c55', 1),
+  leaf1: leafy('#44703a', '#618d46', '#83ab57', -1),
+  leaf2: leafy('#2f5c3d', '#427548', '#5a8d52', 0.4),
+  bush0: bush('#3d6b3b', '#5f9049'),
+  bush1: bush('#4c7a3e', '#78a552'),
+  rock0: rock(0, '#9b9a8f', '#bebcae', '#7d7e79', [[-0.34, 0.34, 0.5], [0.16, 0.52, 0.95]]),
+  rock1: rock(1, '#918f86', '#b3b1a4', '#73736f', [[0.05, 0.78, 0.68]]),
+  rock2: rock(2, '#a29d90', '#c6c1b1', '#827f77', [[-0.1, 0.5, 0.8], [0.46, 0.3, 0.4], [-0.52, 0.22, 0.3]]),
+  tuft0: tuft('#55753f', '#86a659'),
+  tuft1: tuft('#6d8545', '#a9b968'),
+  bale,
+  cow0: cow('#f4efe6', '#54433b'),
+  cow1: cow('#a86b42', '#8d5534'),
+} satisfies Record<string, Painter>;
+
+export type Sprite = keyof typeof PAINTERS;
+
+const NAMES = Object.keys(PAINTERS) as Sprite[];
+const CELL = new Map(NAMES.map((name, i) => [name, i]));
+const COLUMNS = 4;
+/** Anteil der Zelle, den eine Einheit einnimmt, und wo der Boden liegt */
+const UNIT = 0.56;
+const FLOOR = 0.86;
+
+let sheet: HTMLCanvasElement | null = null;
+let sheetKey = '';
+let cell = 0;
+
+/** Malt alle Bilder neu, sobald sich Licht oder Vergrößerung merklich geändert haben. */
+export function prepareDecor(p: Palette, pixels: number): void {
+  const size = Math.max(24, Math.ceil((pixels * 1.25) / UNIT / 16) * 16);
+  const key = `${size}:${Math.round(p.tintAmount * 90)}:${p.tint.map((v) => v >> 3)}`;
+  if (key === sheetKey) return;
+  sheetKey = key;
+  cell = size;
+  sheet ??= document.createElement('canvas');
+  sheet.width = size * COLUMNS;
+  sheet.height = size * Math.ceil(NAMES.length / COLUMNS);
+  const ctx = sheet.getContext('2d')!;
+  NAMES.forEach((name, i) => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect((i % COLUMNS) * size + 1, Math.floor(i / COLUMNS) * size + 1, size - 2, size - 2);
+    ctx.clip();
+    ctx.setTransform(size * UNIT, 0, 0, size * UNIT, ((i % COLUMNS) + 0.5) * size, (Math.floor(i / COLUMNS) + FLOOR) * size);
+    PAINTERS[name](ctx, (hex) => lit(hex, p));
+    ctx.restore();
+  });
+}
+
+/** Zeichnet ein Bild mit der Höhe `h` auf den Punkt (x, y). */
+export function drawDecor(ctx: Ctx, name: Sprite, x: number, y: number, h: number): void {
+  const i = CELL.get(name)!;
+  const s = h / UNIT;
+  ctx.drawImage(sheet!, (i % COLUMNS) * cell, Math.floor(i / COLUMNS) * cell, cell, cell, x - s / 2, y - s * FLOOR, s, s);
+}
+
+let halo: HTMLCanvasElement | null = null;
+/** Lichtschein um Lampen und Fenster, viel billiger als shadowBlur. */
+export function drawGlow(ctx: Ctx, x: number, y: number, r: number, alpha: number): void {
+  if (!halo) {
+    halo = document.createElement('canvas');
+    halo.width = halo.height = 64;
+    const c = halo.getContext('2d')!;
+    const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,214,130,0.9)');
+    g.addColorStop(0.3, 'rgba(255,196,100,0.35)');
+    g.addColorStop(1, 'rgba(255,180,80,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, 64, 64);
+  }
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(halo, x - r, y - r, r * 2, r * 2);
+  ctx.globalAlpha = 1;
+}

@@ -4,6 +4,7 @@ import { TUNING } from '../config/tuning';
 import { hash } from '../core/random';
 import type { World } from '../world/world';
 import type { Camera } from './camera';
+import { drawCloud } from './clouds';
 import { css, mix, type Palette } from './palette';
 
 /** Dunkle Regenwolke mit Fallstreifen bis zum Boden. */
@@ -41,21 +42,8 @@ export function drawShowers(ctx: CanvasRenderingContext2D, cam: Camera, world: W
     }
     ctx.stroke();
 
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, -cam.height, cam.width, top + cam.height);
-    ctx.clip();
-    ctx.fillStyle = css(dark, 0.96 * strength);
-    ctx.beginPath();
-    for (let i = 0; i < 13; i++) {
-      const u = (i / 12) * 2 - 1;
-      const r = half * cam.scale * (0.24 + 0.24 * (1 - u * u) * (0.7 + 0.6 * hash(seed, leg * 32 + i, 703)));
-      const px = cam.sx(x + u * half * 1.05);
-      const py = top - r * 0.5 - (1 - u * u) * half * 0.34 * cam.scale * hash(seed, leg * 32 + i, 704);
-      ctx.moveTo(px + r, py);
-      ctx.arc(px, py, r, 0, Math.PI * 2);
-    }
-    ctx.fill();
-    ctx.restore();
+    // Dieselbe Machart wie die anderen Wolken, nur dunkel, breit und schwer.
+    const look = { id: 200000 + leg, x, w: half * 1.3, h: half * 0.62, fray: 0, alpha: 0.98 * strength };
+    drawCloud(ctx, cam, p, seed, base, hour, look, mix(p.cloudLight, dark, 0.5), mix(dark, [40, 50, 66], 0.35));
   }
 }

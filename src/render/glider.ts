@@ -58,14 +58,31 @@ export function drawGlider(ctx: CanvasRenderingContext2D, x: number, y: number, 
   ctx.lineCap = 'round';
   const white = lit('#ffffff', p);
   const shade = lit('#c3ced8', p);
+  const soft = lit('#e3e9ee', p);
+  const dim = lit('#aab7c4', p);
+  const line = lit('#8b9aa8', p, 0.75);
   const red = lit('#e2412f', p);
   const seenFromAbove = u[1] * ELEVATION_COS + (-u[0] * sa + u[2] * ca) * -ELEVATION_SIN > -0.05;
+
+  const seam = (points: P2[]) => {
+    ctx.strokeStyle = line;
+    ctx.lineWidth = Math.max(0.5, size * 0.055);
+    ctx.beginPath();
+    points.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+    ctx.stroke();
+  };
 
   const wing = (side: 1 | -1) => {
     const z = (span: number) => 0.28 + (span / 9) ** 2 * (0.55 + pose.flex);
     const at = (a: number, span: number) => project(a, side * span, z(span));
     poly([at(0.85, 0), at(0.72, 4.5), at(0.42, 8), at(0.2, 9), at(-0.02, 9), at(-0.02, 8), at(-0.15, 4.5), at(-0.25, 0)], seenFromAbove ? white : shade, 1.1);
+    // Hinter der dicksten Stelle fällt das Profil ab, das gibt der Fläche Tiefe.
+    poly([at(0.22, 0), at(0.2, 4.5), at(0.12, 8), at(-0.02, 8), at(-0.15, 4.5), at(-0.25, 0)], seenFromAbove ? soft : dim, 0.3);
     poly([at(0.42, 8), at(0.2, 9), at(-0.02, 9), at(-0.02, 8)], red, 1.1);
+    // Querruder, Klappenkasten und Flächenstoß
+    seam([at(0.02, 4.7), at(0.06, 7.9)]);
+    seam([at(0.02, 4.7), at(-0.15, 4.7)]);
+    seam([at(0.3, 2.2), at(0.29, 4)]);
     if (pose.brakes > 0.05) {
       const top = 0.6 * pose.brakes;
       const c = (span: number, up: number) => project(0.25, side * span, z(span) + up);
@@ -93,6 +110,14 @@ export function drawGlider(ctx: CanvasRenderingContext2D, x: number, y: number, 
     };
     pass(shade, size * 0.06, 1);
     pass(white, -size * 0.04, 0.84);
+    // Zierstreifen am Rumpf
+    const stripe = [project(1.5, 0, -0.14), project(-1, 0, 0.02), project(-3.3, 0, 0.17)];
+    ctx.strokeStyle = red;
+    ctx.lineWidth = Math.max(0.7, size * 0.1);
+    ctx.beginPath();
+    ctx.moveTo(...stripe[0]);
+    ctx.quadraticCurveTo(...stripe[1], ...stripe[2]);
+    ctx.stroke();
     const canopy = [project(2.35, 0, 0.3), project(1.6, 0, 0.42), project(0.95, 0, 0.42)];
     ctx.strokeStyle = lit('#2f4f6d', p);
     ctx.lineWidth = Math.max(1.5, size * 0.36);
@@ -100,10 +125,20 @@ export function drawGlider(ctx: CanvasRenderingContext2D, x: number, y: number, 
     ctx.moveTo(...canopy[0]);
     ctx.quadraticCurveTo(...canopy[1], ...canopy[2]);
     ctx.stroke();
+    // Spiegelung des Himmels in der Haube
+    const shine = [project(2.2, 0, 0.42), project(1.75, 0, 0.53), project(1.3, 0, 0.54)];
+    ctx.strokeStyle = lit('#a9d2ee', p, 0.9);
+    ctx.lineWidth = Math.max(0.7, size * 0.1);
+    ctx.beginPath();
+    ctx.moveTo(...shine[0]);
+    ctx.quadraticCurveTo(...shine[1], ...shine[2]);
+    ctx.stroke();
   };
 
   const tail = () => {
     poly([project(-3.2, 0, 0.2), project(-3.75, 0, 1.35), project(-4.2, 0, 1.35), project(-4.15, 0, 0.1)], white, 1);
+    poly([project(-3.98, 0, 0.12), project(-4, 0, 1.3), project(-4.2, 0, 1.3), project(-4.15, 0, 0.1)], soft, 0.3);
+    poly([project(-3.52, 0, 0.8), project(-3.62, 0, 1.02), project(-4.19, 0, 1.02), project(-4.18, 0, 0.8)], red, 0.2);
     poly([project(-3.65, 1.35, 1.36), project(-3.55, 0, 1.36), project(-3.65, -1.35, 1.36), project(-4.05, -1.35, 1.36), project(-4.15, 0, 1.36), project(-4.05, 1.35, 1.36)], seenFromAbove ? white : shade, 1);
   };
 
