@@ -5,6 +5,8 @@ import { lerp } from '../core/math';
 export interface GhostTrack {
   points: number;
   data: number[];
+  /** Aufschrift am Flugzeug, wenn es nicht der beste eigene Flug ist */
+  name?: string;
 }
 
 export interface GhostPose {
@@ -16,7 +18,8 @@ export interface GhostPose {
 }
 
 const FORMAT = 1;
-const PER_SECOND = 8;
+/** Proben je Sekunde */
+export const PER_SECOND = 8;
 /** Danach endet die Aufzeichnung, damit ein endloser Flug nicht den Speicher füllt. */
 const MAX_SAMPLES = 480 * PER_SECOND;
 const TURN = 2 * Math.PI;
@@ -73,6 +76,20 @@ export class GhostRecorder {
       this.last[i] = value;
     });
   }
+}
+
+/** Baut einen Geist aus fertigen Lagen, eine je Probe ab Spielzeit 0. */
+export function ghostFrom(poses: readonly GhostPose[], points: number, name: string): GhostTrack {
+  const data = [FORMAT, 0];
+  const last = FIELDS.map(() => 0);
+  for (const pose of poses.slice(0, MAX_SAMPLES)) {
+    FIELDS.forEach(([field, scale], i) => {
+      const value = Math.round(pose[field] * scale);
+      data.push((value - last[i]) | 0);
+      last[i] = value;
+    });
+  }
+  return { points, data, name };
 }
 
 type Decoded = { start: number; count: number } & Record<keyof GhostPose, Float64Array>;
