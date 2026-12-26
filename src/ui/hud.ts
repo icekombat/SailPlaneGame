@@ -107,7 +107,8 @@ export class Hud {
 
     this.el('km').textContent = km(distanceKm(g.x));
     this.el('clock').textContent = clockText(s.hour);
-    this.el('weather').textContent = WEATHER[s.weather].name;
+    const { thermals, streets, ridges } = game.world.region;
+    this.el('weather').textContent = thermals || streets || ridges ? WEATHER[s.weather].name : 'Ruhige Luft';
     const { startHour } = TUNING.day;
     this.el('sun').style.left = `${clamp((s.hour - startHour) / (20 - startHour), 0, 1) * 100}%`;
 

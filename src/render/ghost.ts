@@ -78,7 +78,7 @@ export class GhostPlane {
     if (outside < size * (view.look.half + 1)) this.drawPlane(ctx, cam, p, g, px, py, size, view.look);
     if (marker > 0) {
       ctx.globalAlpha = this.fade * marker;
-      this.drawMarker(ctx, cam, px < 0, py, Math.abs(g.x - view.x) / 1000);
+      this.drawMarker(ctx, cam, px < 0, py, this.track.rival ? this.track.name! : `${km(Math.abs(g.x - view.x) / 1000)} km`);
     } else {
       const far = Math.hypot(px - view.px, py - view.py) / ui;
       ctx.globalAlpha = this.fade * smoothstep(70, 150, far) * clamp(-outside / (60 * ui), 0, 1);
@@ -108,12 +108,11 @@ export class GhostPlane {
   }
 
   /** Zeigt am Bildrand, wie weit der Geist voraus oder zurück ist. */
-  private drawMarker(ctx: CanvasRenderingContext2D, cam: Camera, left: boolean, py: number, distance: number): void {
+  private drawMarker(ctx: CanvasRenderingContext2D, cam: Camera, left: boolean, py: number, text: string): void {
     const [top, bottom] = this.freeEdge(cam, left);
     const y = clamp(py, top, Math.max(top, bottom));
     const side = left ? 1 : -1;
     const edge = left ? 8 : cam.width - 8;
-    const text = `${km(distance)} km`;
     ctx.font = `600 14px ${FONT}`;
     const width = ctx.measureText(text).width + 34;
     ctx.fillStyle = 'rgba(16,34,54,0.55)';
