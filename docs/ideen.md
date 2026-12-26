@@ -1,8 +1,8 @@
 # Ideen für später
 
-Gewünscht, aber noch nicht gebaut.
+Noch nicht gebaut. Unter „Gewünscht“ steht, was fest auf die Liste soll. Der Rest sind Vorschläge.
 
-## Todo
+## Gewünscht
 
 - [ ] **Startart wählen:** Vor dem Flug entscheidet man selbst, wie man in die Luft kommt. Heute gibt es nur die Winde.
   - **Windenstart:** wie bisher. Kurz und steil, wenige hundert Meter hoch, ausgeklinkt wird fast über dem Platz.
@@ -14,3 +14,22 @@ Gewünscht, aber noch nicht gebaut.
   - Typische Höhen und Abläufe an Quellen prüfen, bevor Zahlen ins Spiel kommen.
   - Auf dem Flugplatz als Startbildschirm könnte man die Startart direkt anklicken: Winde, Schleppflugzeug oder Auto stehen am Start bereit.
   - Passt zur geplanten Lektion „Windenstart“ in [lehrplan.md](lehrplan.md).
+
+## Vorschläge zum Flugplatz
+
+Den Platz als Startbildschirm gibt es auf dem Branch `flugplatz`. Hinter den Orten öffnen sich noch die alten Seiten.
+
+- [ ] **Halle von innen:** Die Flugzeuge stehen nebeneinander, man geht an ihnen entlang. Zum gewählten Muster zeigt ein Schild am Flugzeug die Leistung, daneben füllt man das Wasser ein.
+- [ ] **Kartentisch aus der Nähe:** Die Deutschlandkarte liegt groß auf dem Tisch, Regionen sind Fähnchen, das Wetter liegt als Karten daneben. Auch „Echter Flug“ gehört hierher.
+- [ ] **Flugschule im Vereinsheim:** Die Lektionen stehen auf der Schultafel, geschaffte sind abgehakt.
+- [ ] **Start ohne Schnitt:** Nach „Losfliegen“ rollt das Flugzeug aus diesem Bild heraus an, statt dass die Ansicht springt.
+- [ ] **Der Platz wächst mit:** Verdiente Abzeichen färben schon die Wimpel. Dazu kommen Fotos gesehener Wahrzeichen am Vereinsheim und Etappen-Aufkleber auf dem Anhänger.
+- [ ] **Flugtasten wieder zeigen:** Die Übersicht der Tasten stand auf dem alten Startbildschirm und fehlt jetzt. Sie könnte als Schild neben dem Flugzeug stehen.
+- [ ] **Geräusche am Platz:** Wind, Vögel, eine ferne Winde, dazu ein leises Geräusch, wenn man auf einen Ort zeigt.
+- [ ] **Auf echten Handys ansehen:** Bisher nur in nachgestellten Bildschirmgrößen geprüft. Der [Spieltest](spieltest.md) fragt noch nach den alten Knöpfen und muss dann angepasst werden.
+
+## Vorschläge für später
+
+- [ ] **Wetterregler:** Wetter im freien Flug selbst einstellen, fünf Regler mit je drei Stufen. Solche Flüge zählen nicht für Bestwerte.
+- [ ] **Weitere Karten:** Bayerischer Wald und Thüringer Wald.
+- [ ] **Flugschule, Paket 2 und 3:** Inhalt und Reihenfolge stehen in [lehrplan.md](lehrplan.md).
