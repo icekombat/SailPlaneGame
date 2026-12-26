@@ -1,6 +1,5 @@
 import { PLANES } from '../config/planes';
-import { REGIONS, type Region } from '../config/regions';
-import { TUNING } from '../config/tuning';
+import { REGIONS } from '../config/regions';
 import type { Game } from '../core/game';
 import { NO_CONTROLS } from '../core/state';
 import { polarSink } from '../flight/flight';
@@ -78,9 +77,6 @@ export function target(game: Game): { range: number; part: number } | null {
   return step < RANGES.length ? { range: STEPS[step].range, part: held / STEPS[step].hold } : null;
 }
 
-/** Ruhige Luft über flachem Land: `calm` lässt auf der ersten Strecke einen Hang stehen, der rückt hier ganz weg. */
-const still = (region: Region): Region => ({ ...calm(region), ridge: { ...region.ridge, offset: 100 * TUNING.world.airfieldSpacing } });
-
 const de = (v: number, digits: number) => v.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 function success(): string {
@@ -130,7 +126,7 @@ export const speed: FlightLesson = {
   success,
   weather: 'blue',
   seed: 6,
-  region: still(REGIONS.seen),
+  region: calm(REGIONS.seen),
   plane: { id: PLANE.id },
   style: 'own',
   pilot: (game) => () => ({ ...NO_CONTROLS, stick: [1, 0, -1, 0][Math.min(3, runOf(game).step)] }),
