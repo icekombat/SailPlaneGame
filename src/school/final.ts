@@ -48,7 +48,7 @@ export const final: FlightLesson = {
   weather: 'cumulus',
   // Hier steht genau ein Bart, gut acht Kilometer vor dem Platz. Ein See hält den Rest des Wegs ruhig.
   seed: 209672,
-  region: { ...REGIONS.seen, streets: 1, ridges: 0, street: { minLength: 0, maxLength: 0 }, gaps: 0.862 },
+  region: { ...REGIONS.seen, streets: 0, ridges: 0, gaps: 0.862 },
   style: 'own',
   time: (START_HOUR - startHour) * secondsPerHour,
   longest: (SUNSET - START_HOUR) * secondsPerHour,

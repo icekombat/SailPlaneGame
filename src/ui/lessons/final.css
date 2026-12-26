@@ -19,7 +19,3 @@
 .home .self { fill: #fff; }
 /* Bonuspunkte gibt es in der Übung nicht. */
 body:has(.home) #field-bonus { display: none; }
-/* Neben der Platzkarte bleibt am Handy sonst kein Platz für das Ziel, die Uhrzeit genügt. */
-@media (max-width: 480px) { body:has(.home) :is(#weather, #daybar) { display: none; } }
-/* Im Querformat rückte sonst der Rat links bis auf die Tasten herunter. */
-@media (max-height: 480px) and (orientation: landscape) { #lesson-live:has(.home) { position: absolute; top: 62px; right: var(--right); left: auto; margin: 0; } }
