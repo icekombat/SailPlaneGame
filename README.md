@@ -10,7 +10,7 @@ npm run build    # fertiges Spiel als eine Datei: dist/index.html, läuft per Do
 SITE_URL=https://… npm run build   # trägt zusätzlich die Adresse für die Link-Vorschau ein
 ```
 
-`?seed=123` an der Adresse ergibt immer dieselbe Strecke, `?weather=cumulus`, `blue`, `windy` oder `showers` die Wetterlage, `?region=kueste`, `seen`, `heide`, `teuto`, `sachsen`, `rhoen`, `alb`, `schwarzwald` oder `alpen` die Region.
+`?seed=123` an der Adresse ergibt immer dieselbe Strecke, `?weather=cumulus`, `blue`, `windy` oder `showers` die Wetterlage, `?region=kueste`, `seen`, `heide`, `brandenburg`, `teuto`, `harz`, `sachsen`, `rhoen`, `eifel`, `alb`, `schwarzwald` oder `alpen` die Region.
 
 - **Flugschule:** fünf Lektionen zu allen Aufwindarten (Thermik mit und ohne Wolken, Wolkenstraße, Hang, Leewelle), jeweils mit Erklärung, Vorführung und Übungsflug. Alles dazu steht in `src/school`.
 - **Tagesstrecke:** jeden Tag für alle dieselbe Strecke in einer anderen Region mit demselben Wetter.
@@ -20,11 +20,11 @@ SITE_URL=https://… npm run build   # trägt zusätzlich die Adresse für die L
 - **Echter Flug:** Eine IGC-Datei aus Logger, Flugrechner oder Onlinewettbewerb wählen, und der Flug fliegt als Geist mit. Er wird dafür verdichtet: Eine Flugstunde dauert 26 Sekunden, acht Kilometer werden zu einem, viele Bärte zu wenigen. Reisetempo, Kreisanteil und die höchsten und tiefsten Stellen bleiben erkennbar, sehr schnelle Flüge werden etwas gebremst. Die Datei bleibt im Browser. Gemerkt wird nur der verdichtete Flug mit Datum und Muster, ohne Koordinaten und Namen. Solche Runden zählen nicht für die Bestwerte. Alles dazu steht in `src/igc`.
 - **Auswertung:** Nach jedem Flug zeigt ein Höhenprofil, wo man gekreist ist, wo Hang, Wolkenstraße oder Welle getragen haben und wo es abwärts ging, dazu Kennzahlen und höchstens zwei Sätze: was gut war und was beim nächsten Mal hilft. Die Rechnung steht in `src/analysis`.
 - **Teilen:** Macht aus dem Flug ein Bild mit kurzem Text, über das Teilen-Menü des Geräts oder als Download. Das Spiel selbst lädt dabei nichts hoch.
-- **Leewelle:** Bei starkem Wind steigt es hinter den Alpengipfeln bis weit über die Wolken.
+- **Leewelle:** Bei starkem Wind steigt es hinter den Alpengipfeln und dem Harz bis weit über die Wolken.
 - **Wahrzeichen:** Jede Region hat drei bekannte Orte, etwa Neuschwanstein, die Basteibrücke oder den Leuchtturm Westerheversand. Wer sie überfliegt, sammelt sie. Liste in `src/config/sights.ts`, Zeichnungen in `src/render/sights.ts`.
 - **Geist:** Der beste Flug auf einer Strecke fliegt beim nächsten Mal mit.
 - **Drei Stufen:** Flugschüler, Pilot und Nach Gehör. Strecke und Wetter sind gleich, aber Hilfen fallen weg (`src/config/levels.ts`), und die Luft wird anspruchsvoller (`src/config/rules.ts`): ab Pilot Strömungsabriss und hohe Wolken vor der Sonne, nach Gehör dazu Seitenwind, träges Vario und enge, böige Bärte. Bestwerte und Geister gelten je Stufe und Region.
-- **Abzeichen:** 26 besondere Flüge.
+- **Abzeichen:** 29 besondere Flüge.
 
 Bestwerte, Abzeichen und Geister liegen nur im Browser (`localStorage`).
 

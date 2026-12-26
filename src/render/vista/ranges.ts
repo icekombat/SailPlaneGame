@@ -58,6 +58,29 @@ export const massif = (wide: number, tall: number): Shape => (t) => (x) => {
   return tall * (0.18 + 0.66 * smoothstep(0.12, 0.88, big) + 0.16 * t.noise((x / wide) * 3.1, 31));
 };
 
+/** Vereinzelte Vulkankegel über sanftem Land, manche mit eingesunkenem Krater */
+export const cones = (gap: number, tall: number): Shape => (t) => (x) => {
+  const land = tall * 0.26 * t.noise(x / (gap * 0.8), 33);
+  let top = 0;
+  const at = Math.floor(x / gap);
+  for (let n = at - 1; n <= at + 1; n++) {
+    if (t.rand(n, 34) < 0.2) continue;
+    const cx = (n + 0.5 + 0.5 * (t.rand(n, 30) - 0.5)) * gap;
+    const half = gap * (0.24 + 0.2 * t.rand(n, 31));
+    const d = Math.abs(x - cx) / half;
+    const h = tall * (0.42 + 0.58 * t.rand(n, 32));
+    const crater = t.rand(n, 35) < 0.4 ? 0.2 * Math.exp(-((d / 0.13) ** 2)) : 0;
+    if (d < 1.6) top = Math.max(top, h * ((0.5 + 0.5 * Math.cos((Math.PI * d) / 1.6)) ** 1.25 - crater));
+  }
+  return land + top;
+};
+
+/** Ein einziger mächtiger Block, der sich aus dem Vorland hebt */
+export const block = (wide: number, tall: number): Shape => (t) => (x) => {
+  const v = t.noise(x / wide, 30);
+  return tall * (0.1 + 0.62 * smoothstep(0.24, 0.44, v) + 0.2 * smoothstep(0.5, 0.85, v) + 0.1 * t.noise(x / 90, 31));
+};
+
 export interface Hills {
   id: number;
   parallax: number;

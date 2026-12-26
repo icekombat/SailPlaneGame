@@ -38,6 +38,23 @@ const fir = (dark: string, light: string, w: number): Painter => (ctx, c) => {
   for (const [y, half, top] of tiers) shape(ctx, c(light), [[w * 0.12, y - 0.01], [w * half, y], [0, top]]);
 };
 
+/** Vom Borkenkäfer kahl gefressene Fichte */
+const snag: Painter = (ctx, c) => {
+  footShadow(ctx, 0.12);
+  shape(ctx, c('#8d857b'), [[-0.03, 0], [0.03, 0], [0.006, 1], [-0.006, 1]]);
+  ctx.strokeStyle = c('#a39b90');
+  ctx.lineWidth = 0.02;
+  ctx.beginPath();
+  for (let i = 0; i < 9; i++) {
+    const y = 0.24 + i * 0.08;
+    const half = (0.19 - i * 0.018) * (0.6 + 0.7 * hash(79, i, 1));
+    ctx.moveTo(-half, -y + 0.05);
+    ctx.lineTo(0, -y - 0.02);
+    ctx.lineTo(half * 0.9, -y + 0.05);
+  }
+  ctx.stroke();
+};
+
 const leafy = (dark: string, mid: string, light: string, s: number): Painter => (ctx, c) => {
   footShadow(ctx, 0.3);
   shape(ctx, c('#57483a'), [[-0.03, 0], [0.03, 0], [0.025, 0.3], [-0.025, 0.3]]);
@@ -190,6 +207,7 @@ const PAINTERS = {
   fir0: fir('#28503a', '#3c6d47', 0.24),
   fir1: fir('#2d5a3c', '#487a4c', 0.27),
   fir2: fir('#234836', '#35633f', 0.21),
+  snag,
   leaf0: leafy('#35653c', '#4b8147', '#6a9c55', 1),
   leaf1: leafy('#44703a', '#618d46', '#83ab57', -1),
   leaf2: leafy('#2f5c3d', '#427548', '#5a8d52', 0.4),

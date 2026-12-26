@@ -54,7 +54,7 @@ export interface Region {
   ground: { field: number; forest: number; heath: number; water: number; village: number };
 }
 
-export type RegionId = 'kueste' | 'seen' | 'heide' | 'teuto' | 'sachsen' | 'rhoen' | 'alb' | 'schwarzwald' | 'alpen';
+export type RegionId = 'kueste' | 'seen' | 'heide' | 'brandenburg' | 'teuto' | 'harz' | 'sachsen' | 'rhoen' | 'eifel' | 'alb' | 'schwarzwald' | 'alpen';
 
 const HILLY_RIDGE = { offset: 4200, minLength: 4600, maxLength: 6400, minHeight: 230, maxHeight: 340, up: 1700, down: 1700, waves: 1, peaks: null };
 
@@ -111,6 +111,23 @@ export const REGIONS: Record<RegionId, Region> = {
     base: 0.96,
     ground: { field: 0.5, forest: 0.2, heath: 0.22, water: 0, village: 0.08 },
   },
+  brandenburg: {
+    id: 'brandenburg',
+    name: 'Brandenburg',
+    text: 'Über Sand und Kiefern steigen die stärksten Bärte. Doch von einem zum nächsten ist es weit.',
+    lon: 13.1,
+    lat: 52.15,
+    hills: [16, 6],
+    plain: 8,
+    ridges: 0,
+    streets: 0.3,
+    ridge: HILLY_RIDGE,
+    street: { minLength: 5200, maxLength: 6800 },
+    thermals: 1.2,
+    gaps: 0.36,
+    base: 1.2,
+    ground: { field: 0.38, forest: 0.46, heath: 0.05, water: 0.04, village: 0.07 },
+  },
   teuto: {
     id: 'teuto',
     name: 'Teutoburger Wald',
@@ -127,6 +144,26 @@ export const REGIONS: Record<RegionId, Region> = {
     gaps: 0.15,
     base: 0.95,
     ground: { field: 0.5, forest: 0.32, heath: 0, water: 0, village: 0.18 },
+  },
+  harz: {
+    id: 'harz',
+    name: 'Harz',
+    text: 'Ein einziger hoher Block. Vorn trägt der Hang, dahinter sinkt es, und bei starkem Wind stehen dort Wellen.',
+    lon: 10.62,
+    lat: 51.78,
+    hills: [70, 24],
+    plain: 24,
+    ridges: 0.8,
+    streets: 0.1,
+    ridge: {
+      offset: 3000, minLength: 7800, maxLength: 9000, minHeight: 520, maxHeight: 640, up: 1600, down: 1300, waves: 1,
+      peaks: { spacing: 8400, notch: 0.8, flat: 0.3, first: 0.72, lee: 90, wave: true },
+    },
+    street: { minLength: 5200, maxLength: 7000 },
+    thermals: 1.02,
+    gaps: 0.26,
+    base: 1.1,
+    ground: { field: 0.42, forest: 0.44, heath: 0, water: 0, village: 0.14 },
   },
   sachsen: {
     id: 'sachsen',
@@ -164,6 +201,26 @@ export const REGIONS: Record<RegionId, Region> = {
     gaps: 0.12,
     base: 1,
     ground: { field: 0.52, forest: 0.32, heath: 0, water: 0, village: 0.16 },
+  },
+  eifel: {
+    id: 'eifel',
+    name: 'Vulkaneifel',
+    text: 'Lauter einzelne Vulkankegel: Jeder trägt nur kurz, also spring vom einen zum nächsten.',
+    lon: 6.95,
+    lat: 50.3,
+    hills: [90, 28],
+    plain: 30,
+    ridges: 0.78,
+    streets: 0.12,
+    ridge: {
+      offset: 3200, minLength: 7800, maxLength: 9200, minHeight: 280, maxHeight: 380, up: 800, down: 800, waves: 1,
+      peaks: { spacing: 2700, notch: 0.97, flat: 0.06, first: 0.85, lee: 55, wave: false },
+    },
+    street: { minLength: 5200, maxLength: 7000 },
+    thermals: 1,
+    gaps: 0.2,
+    base: 1.02,
+    ground: { field: 0.46, forest: 0.32, heath: 0, water: 0.08, village: 0.14 },
   },
   alb: {
     id: 'alb',

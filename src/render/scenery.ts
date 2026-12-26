@@ -84,11 +84,29 @@ export const SCENERY: Record<RegionId, Scenery> = {
     heath: 'purple',
     lakes: 0.35,
   },
+  brandenburg: {
+    ...COMMON,
+    crops: { left: ['grain', 'rows'], middle: ['grain', 'stubble', 'plough', 'bloom', 'grain'], right: ['stubble', 'plough', 'mown'] },
+    leaves: ['birch0', 'birch1', 'leaf0'],
+    conifers: ['pine0', 'pine1', 'pine2'],
+    leafy: 0.78,
+    houses: 'brick',
+    heath: 'purple',
+    lakes: 0.3,
+  },
   teuto: {
     ...COMMON,
     leafy: 0.34,
     houses: 'timber',
     wooded: 0.9,
+  },
+  harz: {
+    ...COMMON,
+    conifers: ['fir0', 'snag', 'fir2'],
+    leafy: 0.7,
+    houses: 'timber',
+    wooded: 0.85,
+    lakes: 0.4,
   },
   sachsen: {
     ...COMMON,
@@ -100,6 +118,14 @@ export const SCENERY: Record<RegionId, Scenery> = {
   rhoen: {
     ...COMMON,
     houses: 'timber',
+  },
+  eifel: {
+    ...COMMON,
+    crops: { left: ['pasture', 'bloom', 'grain'], middle: ['pasture', 'mown', 'bloom', 'grain', 'rows'], right: ['mown', 'stubble', 'plough'] },
+    leafy: 0.4,
+    houses: 'timber',
+    wooded: 0.55,
+    lakes: 0.8,
   },
   alb: {
     ...COMMON,

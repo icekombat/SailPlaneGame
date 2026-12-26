@@ -1,11 +1,11 @@
 import type { RegionId } from '../../config/regions';
 import { lake, patches, sail, wood } from './brush';
-import { balloons, sea, ships, steamer, turbines, type Live } from './live';
+import { balloons, sea, ships, steamer, train, turbines, type Live } from './live';
 import type { Pane } from './pane';
 import type { Layer } from './panorama';
 import { castle, house, lighthouse, STYLES, village } from './places';
 import { row } from './plains';
-import { domes, hills, longRidge, massif, peaks, rolling, scarp, tables } from './ranges';
+import { block, cones, domes, hills, longRidge, massif, peaks, rolling, scarp, tables } from './ranges';
 
 /** Reihen von hinten nach vorn, dazwischen alles, was sich bewegt */
 export type Vista = ReadonlyArray<Layer | Live>;
@@ -172,6 +172,15 @@ const river: Layer = {
   },
 };
 
+/** Solarfeld: blaue Tische in schrägen Reihen */
+const solar = (t: Pane, x: number, y: number, wide: number) => {
+  for (let k = 0; k < 4; k++) {
+    const at = y + k * 2.6;
+    t.poly(t.tone('#34567f'), [[x - k * 1.4, at], [x + wide - k * 1.4, at], [x + wide - k * 1.4 - 0.9, at + 1.7], [x - k * 1.4 - 0.9, at + 1.7]]);
+    t.box(t.tone('#a9cbe6', 0.8), x - k * 1.4, at, wide, 0.4);
+  }
+};
+
 export const VISTAS: Record<RegionId, Vista> = {
   kueste: [
     sea(60, 38),
@@ -201,6 +210,17 @@ export const VISTAS: Record<RegionId, Vista> = {
     heather,
     row({ id: 4, parallax: 0.24, base: 5, haze: 0.05, land: 'sandy', field: [90, 9], groves: { kind: 'pine', second: 'birch', share: 0.44, size: 9, tall: 14 }, villages: { style: north, every: 700, chance: 0.5, size: 8 } }),
   ],
+  brandenburg: [
+    hills({ id: 1, parallax: 0.03, base: 44, up: 34, haze: 0.58, shape: rolling(340, 20), land: 'sandy', field: [50, 4], trees: { kind: 'pine', size: 4 }, woods: 0.88, mist: 0.12 }),
+    turbines({ id: 1, parallax: 0.045, base: 40, every: 420, chance: 0.7, count: 6, tall: 46, haze: 0.5 }),
+    row({ id: 2, parallax: 0.065, base: 35, haze: 0.36, land: 'sandy', field: [70, 4], groves: { kind: 'pine', share: 0.68, size: 5.5, tall: 11 }, lakes: { every: 520, chance: 0.6, half: 80 } }),
+    row({
+      id: 3, parallax: 0.12, base: 22, haze: 0.2, land: 'sandy', field: [90, 6], groves: { kind: 'pine', second: 'birch', share: 0.5, size: 7.5, tall: 14 }, villages: { style: north, every: 420, chance: 0.75, size: 6 },
+      extra: (t) => t.each(360, 110, (n, x) => t.rand(n, 60) < 0.6 && solar(t, x + 90 * t.rand(n, 61), 9, 90)),
+    }),
+    turbines({ id: 2, parallax: 0.12, base: 22, every: 980, chance: 0.5, count: 4, tall: 96, haze: 0.22 }),
+    row({ id: 4, parallax: 0.24, base: 6, haze: 0.05, land: 'sandy', field: [110, 9], groves: { kind: 'pine', second: 'birch', share: 0.5, size: 9.5, tall: 17 } }),
+  ],
   teuto: [
     hills({ id: 1, parallax: 0.035, base: 42, up: 90, haze: 0.66, shape: longRidge(74), land: 'mixed', field: [40, 6], trees: { kind: 'leaf', size: 4.5 }, woods: 0.9, mist: 0.4 }),
     hills({
@@ -209,6 +229,25 @@ export const VISTAS: Record<RegionId, Vista> = {
     }),
     hills({ id: 3, parallax: 0.16, base: 16, up: 60, haze: 0.2, shape: rolling(190, 44), land: 'mixed', field: [50, 8], trees: { kind: 'leaf', second: 'fir', share: 0.3, size: 7.5 }, woods: 0.42, villages: { style: middle, every: 300, chance: 0.8, size: 6.4 }, mist: 0.14 }),
     hills({ id: 4, parallax: 0.27, base: 3, up: 46, haze: 0.06, shape: rolling(170, 30), land: 'mixed', field: [80, 10], trees: { kind: 'leaf', size: 10 }, woods: 0.36, mist: 0 }),
+  ],
+  harz: [
+    hills({
+      id: 1, parallax: 0.03, base: 44, up: 215, haze: 0.62, shape: block(420, 190), land: 'meadow', field: [40, 8], trees: { kind: 'fir', second: 'dead', share: 0.3, size: 4.5 }, woods: 0.93, mist: 0.5,
+      // Der Sendemast auf der kahlen Kuppe ist weithin zu sehen.
+      extra: (t, crest) => t.each(1100, 60, (n) => {
+        let top = n * 1100;
+        for (let x = n * 1100; x < (n + 1) * 1100; x += 12) if (crest(x) > crest(top)) top = x;
+        const y = -crest(top) + 2;
+        t.box(t.tone('#e9e4da'), top - 7, y - 5, 14, 5);
+        t.box(t.tone('#c4473a'), top - 0.9, y - 24, 1.8, 19);
+        for (const k of [0, 2]) t.box(t.tone('#f4f1ea'), top - 0.9, y - 12 - k * 5, 1.8, 5);
+      }),
+    }),
+    hills({ id: 2, parallax: 0.075, base: 32, up: 165, haze: 0.4, shape: block(330, 136), land: 'meadow', field: [40, 8], trees: { kind: 'fir', second: 'dead', share: 0.36, size: 6 }, woods: 0.88, mist: 0.42 }),
+    hills({ id: 3, parallax: 0.14, base: 19, up: 78, haze: 0.2, shape: rolling(210, 58), land: 'mixed', field: [50, 8], trees: { kind: 'leaf', second: 'fir', share: 0.5, size: 7.5 }, woods: 0.5, villages: { style: middle, every: 320, chance: 0.8, size: 6.4 }, mist: 0.16 }),
+    row({ id: 4, parallax: 0.2, base: 10, haze: 0.1, land: 'mixed', field: [70, 9], groves: { kind: 'leaf', share: 0.2, size: 8, tall: 8 } }),
+    train(0.2, 10),
+    hills({ id: 5, parallax: 0.28, base: 0, up: 40, haze: 0.05, shape: rolling(200, 22), land: 'mixed', field: [80, 10], trees: { kind: 'leaf', second: 'fir', share: 0.5, size: 10 }, woods: 0.32, mist: 0 }),
   ],
   sachsen: [
     hills({ id: 1, parallax: 0.03, base: 40, up: 110, haze: 0.72, shape: rolling(240, 84), land: 'mixed', field: [40, 6], trees: { kind: 'fir', size: 4.5 }, woods: 0.7, mist: 0.4 }),
@@ -223,6 +262,32 @@ export const VISTAS: Record<RegionId, Vista> = {
     hills({ id: 2, parallax: 0.08, base: 30, up: 150, haze: 0.44, shape: domes(350, 118), land: 'meadow', field: [40, 9], trees: { kind: 'leaf', second: 'fir', share: 0.3, size: 5.5 }, woods: 0.42, bald: 30, mist: 0.28 }),
     hills({ id: 3, parallax: 0.16, base: 15, up: 96, haze: 0.2, shape: domes(320, 66), land: 'meadow', field: [46, 9], trees: { kind: 'leaf', second: 'fir', share: 0.35, size: 7.5 }, woods: 0.38, bald: 18, villages: { style: middle, every: 320, chance: 0.75, size: 6.4 }, mist: 0.14 }),
     hills({ id: 4, parallax: 0.27, base: 2, up: 50, haze: 0.05, shape: rolling(200, 34), land: 'meadow', field: [80, 10], trees: { kind: 'leaf', size: 10 }, woods: 0.32, mist: 0 }),
+  ],
+  eifel: [
+    hills({ id: 1, parallax: 0.035, base: 44, up: 130, haze: 0.66, shape: cones(230, 88), land: 'meadow', field: [44, 8], trees: { kind: 'leaf', size: 4.5 }, woods: 0.6, mist: 0.36 }),
+    hills({ id: 2, parallax: 0.08, base: 31, up: 135, haze: 0.42, shape: cones(270, 92), land: 'meadow', field: [44, 8], trees: { kind: 'leaf', second: 'fir', share: 0.35, size: 6 }, woods: 0.58, mist: 0.26,
+      extra: (t, crest) => t.each(540, 60, (n) => {
+        const at = (n * 2 + 0.5 + 0.5 * (t.rand(n * 2, 30) - 0.5)) * 270;
+        if (t.rand(n * 2, 34) >= 0.2 && t.rand(n, 60) < 0.7) castle(t, at, -crest(at) + 4, 4.6);
+      }),
+    }),
+    row({
+      id: 3, parallax: 0.15, base: 19, haze: 0.2, land: 'meadow', field: [54, 8], groves: { kind: 'leaf', second: 'fir', share: 0.42, size: 7.5, tall: 13 }, villages: { style: middle, every: 390, chance: 0.75, size: 6.2 },
+      // Maare: kreisrunde Seen, die in einem bewaldeten Ringwall liegen
+      extra: (t) => t.each(340, 130, (n, x0) => {
+        if (t.rand(n, 61) > 0.72) return;
+        const x = x0 + 120 * t.rand(n, 62);
+        const half = 42 + 22 * t.rand(n, 63);
+        const ring = (at: number) => { const v = 1 - ((at - x) / (half * 1.45)) ** 2; return v > 0 ? 9 * Math.sqrt(v) : -40; };
+        t.ctx.fillStyle = t.tone('#5f8f50');
+        t.ctx.beginPath();
+        t.ctx.ellipse(x, 9, half * 1.45, 18, 0, 0, Math.PI * 2);
+        t.ctx.fill();
+        wood(t, ring, { kind: 'leaf', second: 'fir', share: 0.3, size: 6.5, deepest: 8, at: (at) => ring(at) > 0 });
+        lake(t, x, 11, half, 8, n);
+      }),
+    }),
+    hills({ id: 4, parallax: 0.27, base: 2, up: 46, haze: 0.05, shape: rolling(190, 30), land: 'meadow', field: [80, 10], trees: { kind: 'leaf', size: 10 }, woods: 0.36, mist: 0 }),
   ],
   alb: [
     hills({ id: 1, parallax: 0.035, base: 42, up: 160, haze: 0.66, shape: scarp(136, 240), land: 'mixed', field: [46, 7], trees: { kind: 'leaf', size: 4.5 }, woods: 0.82, mist: 0.4 }),

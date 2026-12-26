@@ -34,6 +34,8 @@ const WIDE = 140;
 /** Überstand, damit an den Nähten nichts durchscheint */
 const EDGE = 2;
 const MOST = 140;
+/** Ab diesem Farbabstand hat sich das Licht nicht verändert, es ist ein anderer Flug. */
+const JUMP = 24;
 
 interface Tile {
   canvas: HTMLCanvasElement;
@@ -102,10 +104,13 @@ export function drawLayer(ctx: Ctx, cam: Camera, region: string, seed: number, p
       tiles.set(key, tile);
       paint(tile, layer, n, seed, p, fine);
       painted++;
-    } else if (!painted && frame % 3 === 0 && drift(tile.light, p) > 3) {
-      // Das Licht ändert sich langsam, also genügt ein Streifen nach dem anderen.
-      paint(tile, layer, n, seed, p, fine);
-      painted++;
+    } else {
+      const off = drift(tile.light, p);
+      // Das Licht ändert sich langsam, also genügt ein Streifen nach dem anderen. Nur nach einem Sprung müssen alle her.
+      if (off > JUMP || (off > 3 && !painted && frame % 3 === 0)) {
+        paint(tile, layer, n, seed, p, fine);
+        painted++;
+      }
     }
     tile.used = frame;
     return tile;

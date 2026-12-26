@@ -172,7 +172,7 @@ export const LESSONS: readonly Lesson[] = [
     look: 'Glatte Wolken wie Linsen stehen still am Himmel, obwohl es stürmt. Darunter steigt es, dazwischen sinkt es.',
     fly: 'Quere das Sinken hinter dem Berg zügig. Dann steigt es ganz ruhig und viel höher als jede Thermik. Kreise unter der Linse, zentrieren ist nicht nötig.',
     goal: `Steig über die Wolken auf ${WAVE_GOAL} m`,
-    success: 'In der Welle sind Segelflieger schon höher als Verkehrsflugzeuge geflogen. Im Spiel findest du sie bei starkem Wind in den Alpen.',
+    success: 'In der Welle sind Segelflieger schon höher als Verkehrsflugzeuge geflogen. Im Spiel findest du sie bei starkem Wind in den Alpen und im Harz.',
     weather: 'windy',
     seed: 4,
     // Ohne Bärte dazwischen, hier geht es nur um die Welle.

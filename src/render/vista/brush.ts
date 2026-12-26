@@ -1,13 +1,15 @@
 import type { Crest, Pane } from './pane';
 
 /** Laub steht in runden, Nadelholz in spitzen Kronen. */
-export type Tree = 'leaf' | 'fir' | 'pine' | 'birch';
+export type Tree = 'leaf' | 'fir' | 'pine' | 'birch' | 'dead';
+const POINTED: ReadonlySet<Tree> = new Set(['fir', 'dead']);
 
 const GREENS: Record<Tree, readonly [dark: string, mid: string, light: string]> = {
   leaf: ['#3f6b3c', '#54834a', '#83ad5c'],
   fir: ['#234838', '#2e5842', '#4d7a55'],
   pine: ['#345a42', '#446f4d', '#6b9560'],
   birch: ['#66904a', '#7ba656', '#a9cc72'],
+  dead: ['#776f68', '#8d857b', '#aca398'],
 };
 
 /** Eine Reihe Kronen in einem Zug */
@@ -19,7 +21,7 @@ function crowns(t: Pane, kind: Tree, fill: string, list: readonly number[], size
     const r = list[i + 2] * scale;
     const x = list[i] + dx * list[i + 2];
     const y = list[i + 1] + dy * list[i + 2];
-    if (kind === 'fir') {
+    if (POINTED.has(kind)) {
       ctx.moveTo(x - r * 0.62, y + size * 0.5);
       ctx.lineTo(x, y - r * 1.75);
       ctx.lineTo(x + r * 0.62, y + size * 0.5);
@@ -70,7 +72,7 @@ export function wood(t: Pane, crest: Crest, w: Wood): void {
       const n = Number(shade);
       if (!far) crowns(t, kind, t.tone(greens[0], 1, -0.02), list, size, 1, 0, 0.16);
       crowns(t, kind, t.tone(greens[n === 2 ? 1 : n], 1), list, size, far ? 1.08 : 0.86, 0.06, 0);
-      if (kind === 'fir') crowns(t, kind, t.tone(greens[n ? 2 : 1], 0.55), list, size, 0.55, 0.2, -0.1);
+      if (POINTED.has(kind)) crowns(t, kind, t.tone(greens[n ? 2 : 1], 0.55), list, size, 0.55, 0.2, -0.1);
       else crowns(t, kind, t.tone(greens[n ? 2 : 1], 0.8), list, size, 0.45, 0.28, -0.3);
     }
   }

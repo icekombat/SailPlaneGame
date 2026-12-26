@@ -27,10 +27,15 @@ const AIR: Record<RegionId, Air & { veil: Veil }> = {
   seen: { top: [36, 112, 190], mid: [120, 184, 228], low: [221, 238, 240], far: [150, 188, 202], amount: 0.8, veil: { seed: 23, alpha: 0.45, y: 0.02 } },
   // Warmer Staub über Sand und Heide
   heide: { top: [66, 134, 196], mid: [150, 194, 220], low: [242, 232, 218], far: [180, 186, 196], amount: 0.8, veil: { seed: 5, alpha: 0.6, y: 0.06 } },
+  // Trockene, klare Luft über heißem Sand
+  brandenburg: { top: [30, 116, 204], mid: [126, 188, 230], low: [240, 236, 220], far: [168, 188, 200], amount: 0.8, veil: { seed: 83, alpha: 0.3, y: 0.04 } },
   // Milchige, feuchte Luft
   teuto: { top: [70, 134, 188], mid: [150, 192, 212], low: [226, 234, 228], far: [156, 184, 190], amount: 0.8, veil: { seed: 31, alpha: 0.75, y: 0.0 } },
+  // Kühl und windig
+  harz: { top: [50, 112, 176], mid: [138, 180, 204], low: [218, 228, 230], far: [140, 168, 186], amount: 0.85, veil: { seed: 97, alpha: 0.85, y: 0.02 } },
   sachsen: { top: [52, 122, 190], mid: [144, 188, 214], low: [240, 233, 214], far: [172, 186, 190], amount: 0.8, veil: { seed: 17, alpha: 0.5, y: 0.05 } },
   rhoen: { top: [38, 118, 200], mid: [116, 180, 228], low: [222, 236, 240], far: [146, 184, 210], amount: 0.8, veil: { seed: 41, alpha: 0.6, y: 0.03 } },
+  eifel: { top: [46, 124, 192], mid: [134, 188, 216], low: [224, 234, 224], far: [150, 184, 188], amount: 0.8, veil: { seed: 109, alpha: 0.55, y: 0.06 } },
   alb: { top: [48, 122, 196], mid: [138, 190, 222], low: [234, 237, 224], far: [160, 188, 198], amount: 0.8, veil: { seed: 53, alpha: 0.5, y: 0.08 } },
   // Kühle Waldluft
   schwarzwald: { top: [42, 104, 172], mid: [128, 176, 204], low: [212, 227, 226], far: [134, 170, 186], amount: 0.85, veil: { seed: 61, alpha: 0.4, y: 0.0 } },

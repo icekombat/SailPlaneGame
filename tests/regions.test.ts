@@ -72,6 +72,15 @@ describe('Regionen', () => {
     }
   });
 
+  it('nach Sonnenuntergang trägt nirgends mehr etwas, auch nicht am Hang und in der Welle', () => {
+    const dark = 60 + (TUNING.day.endHour - TUNING.day.startHour) * TUNING.day.secondsPerHour;
+    for (const id of REGION_IDS) {
+      const world = new World(3, REGIONS[id]);
+      const air = new Air(3, world, 'windy');
+      for (let x = 0; x < 50000; x += 150) for (const agl of [60, 300, 1100]) expect(air.liftAt(x, world.heightAt(x) + agl, dark), id).toBeLessThan(5);
+    }
+  });
+
   it('über Wasser gibt es keine Bärte, und am Start ist fester Boden', () => {
     let wet = 0;
     for (const id of ['kueste', 'seen'] as const)

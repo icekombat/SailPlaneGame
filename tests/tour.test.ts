@@ -21,8 +21,10 @@ const start = newTrip(5, 'easy');
 const legs = STAGES[0].legs;
 
 describe('Deutschlandflug', () => {
-  it('führt einmal durch jede Region', () => {
-    expect(STAGES.map((s) => s.region)).toEqual(REGION_IDS);
+  it('führt durch neun verschiedene Regionen, immer weiter nach Süden', () => {
+    const route = STAGES.map((s) => s.region);
+    expect(new Set(route).size).toBe(9);
+    expect(route).toEqual(REGION_IDS.filter((id) => route.includes(id)));
   });
 
   it('am Ziel ist Feierabend, und früh ankommen lohnt sich', () => {

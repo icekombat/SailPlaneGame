@@ -16,9 +16,12 @@ export type SightId =
   | 'westerhever' | 'kugelbake' | 'pfahlbauten'
   | 'schwerin' | 'eichen' | 'treptowerTor'
   | 'kran' | 'celle' | 'hebewerk'
+  | 'sanssouci' | 'rabenstein' | 'tropen'
   | 'hermann' | 'sparrenburg' | 'externsteine'
+  | 'brocken' | 'wernigerode' | 'stabkirche'
   | 'koenigstein' | 'barbarine' | 'bastei'
   | 'radom' | 'fliegerdenkmal' | 'fulda'
+  | 'nuerburg' | 'laach' | 'eltz'
   | 'hohenzollern' | 'lichtenstein' | 'ulm'
   | 'feldberg' | 'stblasien' | 'kuckucksuhr'
   | 'neuschwanstein' | 'bartholomae' | 'schanze';
@@ -42,10 +45,20 @@ export const SIGHTS: Record<RegionId, readonly [Sight, Sight, Sight]> = {
     ground('kran', 2.8, 'Alter Kran in Lüneburg', 'Im alten Hafen wurde früher das Salz der Stadt verladen.'),
     ground('hebewerk', 3.4, 'Schiffshebewerk Scharnebeck', 'Ein Aufzug für Schiffe, 38 Meter hoch.'),
   ],
+  brandenburg: [
+    ground('sanssouci', 2.4, 'Schloss Sanssouci', 'Friedrich der Große ließ es auf einem Weinberg in Potsdam bauen.'),
+    ground('rabenstein', 3.2, 'Burg Rabenstein', 'Die Burg im Fläming steht über dem Dorf Raben.'),
+    ground('tropen', 2.8, 'Tropical Islands', 'Die Halle wurde für Luftschiffe gebaut, heute badet man darin.'),
+  ],
   teuto: [
     summit('hermann', 3.6, 'Hermannsdenkmal', 'Mit Sockel ist es über 53 Meter hoch.'),
     summit('sparrenburg', 3, 'Sparrenburg', 'Die Burg wacht über Bielefeld.'),
     ground('externsteine', 3, 'Externsteine', 'Eine Felsreihe aus Sandstein mitten im Wald.'),
+  ],
+  harz: [
+    summit('brocken', 3.2, 'Brocken', 'Mit 1141 Metern ist er der höchste Berg im Norden Deutschlands.'),
+    ground('wernigerode', 3, 'Rathaus Wernigerode', 'Das Fachwerkhaus mit den zwei spitzen Türmen steht am Marktplatz.'),
+    ground('stabkirche', 3, 'Stabkirche Hahnenklee', 'Ihre Vorbilder stehen in Norwegen.'),
   ],
   sachsen: [
     summit('koenigstein', 2.6, 'Festung Königstein', 'Eine der größten Bergfestungen Europas.'),
@@ -56,6 +69,11 @@ export const SIGHTS: Record<RegionId, readonly [Sight, Sight, Sight]> = {
     summit('radom', 2.4, 'Radom auf der Wasserkuppe', 'Der Berg gilt als Wiege des Segelflugs.'),
     ground('fulda', 3.6, 'Dom zu Fulda', 'Hier liegt der heilige Bonifatius begraben.'),
     summit('fliegerdenkmal', 2.6, 'Fliegerdenkmal', 'Der Adler auf der Wasserkuppe erinnert seit 1923 an gefallene Flieger.'),
+  ],
+  eifel: [
+    summit('nuerburg', 3, 'Nürburg', 'Nach der Burg ist die Rennstrecke zu ihren Füßen benannt.'),
+    ground('laach', 3.2, 'Kloster Maria Laach', 'Die Abtei liegt an einem See, den ein Vulkan hinterlassen hat.'),
+    ground('eltz', 4, 'Burg Eltz', 'Sie gehört seit über 800 Jahren derselben Familie.'),
   ],
   alb: [
     summit('hohenzollern', 3.6, 'Burg Hohenzollern', 'Die Stammburg des preußischen Königshauses.'),

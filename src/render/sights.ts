@@ -78,6 +78,166 @@ const TILE = ['#c0624a', '#8f4334'] as const;
 const COPPER = ['#86b8a2', '#5b8d7b'] as const;
 
 const PAINTERS: Record<SightId, Painter> = {
+  sanssouci(ctx, c) {
+    // Sechs Terrassen Weinberg mit Treppe, oben das gelbe Schloss
+    for (let n = 0; n < 6; n++) {
+      const half = 1.15 - n * 0.045;
+      const y = n * 0.075;
+      wall(ctx, c, 0, half, y, y + 0.05, '#7d9a58', '#5f7c48', 0.12);
+      wall(ctx, c, 0, half, y + 0.05, y + 0.075, '#e6dcc0', '#bdb398', 0.12);
+    }
+    shape(ctx, c('#f1ead8'), [[-0.16, 0], [0.16, 0], [0.1, 0.45], [-0.1, 0.45]]);
+    line(ctx, c('#c9bfa6'), 0.008, [0.08, 0.16, 0.24, 0.32, 0.4].map((y) => [-0.14 + y * 0.1, y, 0.14 - y * 0.1, y] as const));
+    wall(ctx, c, 0, 0.8, 0.45, 0.68, '#f0cf72', '#c9a653', 0.1);
+    wall(ctx, c, 0, 0.82, 0.68, 0.71, '#fbf5e4', '#cfc8b6', 0.1);
+    windows(ctx, c, -0.72, -0.24, 0.48, 7, 0.04, 0.15, '#6f7f8b');
+    windows(ctx, c, 0.24, 0.72, 0.48, 7, 0.04, 0.15, '#6f7f8b');
+    wall(ctx, c, 0, 0.18, 0.45, 0.74, '#f5d880', '#cfae5b', 0.2);
+    windows(ctx, c, -0.1, 0.1, 0.48, 3, 0.05, 0.18, '#6f7f8b');
+    dome(ctx, c, 0, 0.74, 0.18, ...COPPER, 0.95);
+    line(ctx, c('#e8c25a'), 0.014, [[0, 0.9, 0, 1]]);
+  },
+  rabenstein(ctx, c) {
+    shape(ctx, c('#5d8048'), [[-0.85, -0.03], [0.85, -0.03], [0.5, 0.2], [-0.5, 0.2]]);
+    blob(ctx, c('#3f6b3c'), [[-0.62, 0.08, 0.1], [0.62, 0.07, 0.1], [-0.42, 0.16, 0.07], [0.45, 0.16, 0.07]]);
+    // Ringmauer und Wohnhaus aus Feldstein, dahinter der runde Bergfried
+    wall(ctx, c, -0.14, 0.13, 0.2, 0.84, '#b9ad99', '#8b8272');
+    wall(ctx, c, -0.14, 0.145, 0.8, 0.86, '#c9bda8', '#978d7c');
+    roof(ctx, c, -0.14, 0.12, 0.86, 0.14, ...TILE);
+    windows(ctx, c, -0.11, -0.11, 0.5, 1, 0.03, 0.07);
+    wall(ctx, c, 0.2, 0.24, 0.2, 0.42, '#cbbfa9', '#988d7b');
+    roof(ctx, c, 0.2, 0.27, 0.42, 0.17, ...TILE, 0.2);
+    windows(ctx, c, 0.08, 0.38, 0.28, 4, 0.035, 0.06);
+    wall(ctx, c, 0, 0.5, 0.12, 0.27, '#a89c88', '#7d7363', 0.2);
+    shape(ctx, c('#4a4038'), [[0.02, 0.12], [0.12, 0.12], [0.12, 0.2], [0.07, 0.24], [0.02, 0.2]]);
+  },
+  tropen(ctx, c) {
+    footShadow(ctx, 1.05);
+    // Riesige Halle mit runden Enden, in der Mitte lichtdurchlässige Bahnen
+    const hull = (fill: string, half: number, h: number, dx = 0) => {
+      ctx.fillStyle = c(fill);
+      ctx.beginPath();
+      ctx.moveTo(dx - half, 0);
+      ctx.bezierCurveTo(dx - half, -h * 0.8, dx - half * 0.72, -h, dx - half * 0.45, -h);
+      ctx.lineTo(dx + half * 0.45, -h);
+      ctx.bezierCurveTo(dx + half * 0.72, -h, dx + half, -h * 0.8, dx + half, 0);
+      ctx.fill();
+    };
+    hull('#98a6b0', 1.15, 0.62);
+    hull('#d3dce1', 1.04, 0.59, 0.09);
+    for (const x of [-0.42, -0.14, 0.14, 0.42]) wall(ctx, c, x, 0.09, 0, 0.6, '#b8e0e6', '#8fbcc6', 0.3);
+    line(ctx, c('#7d8c96'), 0.016, [-0.56, -0.28, 0, 0.28, 0.56].map((x) => [x, 0, x, 0.615] as const));
+    line(ctx, c('#7d8c96'), 0.01, [[-0.95, 0.32, -0.56, 0.6], [0.95, 0.32, 0.56, 0.6], [-1.08, 0.12, -0.56, 0.3], [1.08, 0.12, 0.56, 0.3]]);
+    for (const x of [-1.2, 1.18]) blob(ctx, c('#3f6b3c'), [[x, 0.05, 0.08], [x + 0.06, 0.03, 0.06]]);
+  },
+  brocken(ctx, c) {
+    footShadow(ctx, 0.6);
+    // Brockenhaus mit Kuppel, daneben der rot-weiße Sender
+    wall(ctx, c, -0.34, 0.2, 0, 0.26, '#e6e2d8', '#aeaba3');
+    dome(ctx, c, -0.34, 0.26, 0.13, '#f4f4f0', '#bfc3c4');
+    windows(ctx, c, -0.48, -0.2, 0.08, 5, 0.03, 0.07);
+    wall(ctx, c, 0.42, 0.16, 0, 0.34, '#d9d4c8', '#a19d94');
+    windows(ctx, c, 0.34, 0.52, 0.08, 3, 0.03, 0.05);
+    windows(ctx, c, 0.34, 0.52, 0.2, 3, 0.03, 0.05);
+    wall(ctx, c, 0.05, 0.12, 0, 0.16, '#d9d4c8', '#a19d94');
+    for (let n = 0; n < 8; n++) wall(ctx, c, 0.05, 0.034 - n * 0.003, 0.16 + n * 0.095, 0.255 + n * 0.095, n % 2 ? '#f6f1e6' : '#c33f38', n % 2 ? '#c4c1b9' : '#8f2f2a');
+    line(ctx, c('#6f7a82'), 0.012, [[0.05, 0.9, 0.05, 1]]);
+    for (const [x, r] of [[-0.62, 0.05], [0.68, 0.06], [-0.08, 0.035]] as const) blob(ctx, c('#9b9a8f'), [[x, 0.02, r]]);
+  },
+  wernigerode(ctx, c) {
+    footShadow(ctx, 0.5);
+    wall(ctx, c, 0, 0.36, 0, 0.18, '#e3d3ae', '#b3a383', 0.18);
+    wall(ctx, c, 0, 0.38, 0.18, 0.5, '#e8a64c', '#bd8238', 0.18);
+    const beam = c('#5a3524');
+    line(ctx, beam, 0.014, [[-0.38, 0.19, 0.38, 0.19], [-0.38, 0.34, 0.38, 0.34], [-0.38, 0.49, 0.38, 0.49], ...[-0.37, -0.25, -0.12, 0, 0.12, 0.25, 0.37].map((x) => [x, 0.18, x, 0.5] as const)]);
+    windows(ctx, c, -0.31, 0.31, 0.22, 6, 0.055, 0.08, '#5b6b78');
+    windows(ctx, c, -0.31, 0.31, 0.37, 6, 0.055, 0.08, '#5b6b78');
+    roof(ctx, c, 0, 0.42, 0.5, 0.24, '#8a4a38', '#65342a', 0.2);
+    // Die beiden Erker mit ihren spitzen Helmen
+    for (const x of [-0.24, 0.24]) {
+      wall(ctx, c, x, 0.075, 0.1, 0.6, '#eeb35c', '#bd8238');
+      line(ctx, beam, 0.012, [[x - 0.075, 0.2, x + 0.075, 0.2], [x - 0.075, 0.36, x + 0.075, 0.36], [x - 0.075, 0.52, x + 0.075, 0.52], [x, 0.1, x, 0.6]]);
+      roof(ctx, c, x, 0.095, 0.6, 0.36, ...SLATE);
+    }
+    roof(ctx, c, 0, 0.05, 0.74, 0.16, ...SLATE);
+    shape(ctx, c('#efe6cf'), [[-0.09, 0], [0.09, 0], [0.05, 0.18], [-0.05, 0.18]]);
+  },
+  stabkirche(ctx, c) {
+    footShadow(ctx, 0.5);
+    const wood = ['#8a5836', '#603a24'] as const;
+    const shingle = ['#5d4a3c', '#40322a'] as const;
+    // Drei Dächer übereinander, daneben der schlanke Glockenturm
+    wall(ctx, c, 0.04, 0.38, 0, 0.16, ...wood);
+    line(ctx, c('#4a2d1d'), 0.01, [-0.28, -0.18, -0.08, 0.02, 0.12, 0.22, 0.32].map((x) => [x, 0, x, 0.16] as const));
+    roof(ctx, c, 0.04, 0.45, 0.16, 0.16, ...shingle, 0.28);
+    wall(ctx, c, 0.04, 0.26, 0.3, 0.42, ...wood);
+    windows(ctx, c, -0.12, 0.2, 0.33, 5, 0.03, 0.05, '#e8d9a8');
+    roof(ctx, c, 0.04, 0.33, 0.42, 0.24, ...shingle, 0.14);
+    wall(ctx, c, 0.04, 0.08, 0.62, 0.72, ...wood);
+    roof(ctx, c, 0.04, 0.11, 0.72, 0.2, ...shingle);
+    wall(ctx, c, -0.42, 0.09, 0, 0.5, ...wood);
+    roof(ctx, c, -0.42, 0.13, 0.5, 0.12, ...shingle, 0.07);
+    wall(ctx, c, -0.42, 0.065, 0.6, 0.72, ...wood);
+    roof(ctx, c, -0.42, 0.1, 0.72, 0.28, ...COPPER);
+    // Drachenköpfe an den Firsten
+    line(ctx, c('#c99a5a'), 0.016, [[-0.24, 0.32, -0.31, 0.39], [0.32, 0.32, 0.39, 0.39], [-0.1, 0.66, -0.17, 0.73], [0.18, 0.66, 0.25, 0.73]]);
+    shape(ctx, c('#3b271b'), [[-0.02, 0], [0.1, 0], [0.1, 0.1], [0.04, 0.14], [-0.02, 0.1]]);
+  },
+  nuerburg(ctx, c) {
+    // Ruine auf einem Basaltkegel
+    shape(ctx, c('#5d6a55'), [[-0.7, -0.03], [0.7, -0.03], [0.46, 0.2], [-0.44, 0.2]]);
+    blob(ctx, c('#3f6b3c'), [[-0.5, 0.07, 0.1], [0.52, 0.06, 0.1], [0.2, 0.05, 0.08], [-0.2, 0.05, 0.08]]);
+    const stone = ['#a79b8a', '#756b5e'] as const;
+    wall(ctx, c, 0, 0.46, 0.17, 0.34, ...stone, 0.15);
+    shape(ctx, c(stone[0]), [[-0.46, 0.34], [-0.34, 0.34], [-0.34, 0.42], [-0.4, 0.46], [-0.46, 0.4]]);
+    shape(ctx, c(stone[0]), [[0.22, 0.34], [0.46, 0.34], [0.46, 0.47], [0.4, 0.5], [0.34, 0.41], [0.27, 0.46]]);
+    windows(ctx, c, 0.28, 0.41, 0.36, 2, 0.035, 0.05, '#3f3a36');
+    wall(ctx, c, -0.05, 0.12, 0.2, 0.9, '#b8ab98', '#7f7567');
+    for (const x of [-0.145, -0.05, 0.045]) wall(ctx, c, x, 0.028, 0.9, 0.96, '#b8ab98', '#7f7567');
+    windows(ctx, c, -0.02, -0.02, 0.45, 1, 0.03, 0.08, '#3f3a36');
+    windows(ctx, c, -0.02, -0.02, 0.7, 1, 0.03, 0.08, '#3f3a36');
+    for (const x of [-0.42, 0.18]) wall(ctx, c, x, 0.06, 0.17, 0.5, ...stone);
+  },
+  laach(ctx, c) {
+    shape(ctx, c('#5b9ab0'), [[-1.2, -0.07], [1.1, -0.07], [1.2, 0], [-1.1, 0]]);
+    footShadow(ctx, 0.8);
+    const stone = ['#d9bf92', '#a88f69'] as const;
+    // Romanische Basilika mit sechs Türmen
+    wall(ctx, c, 0, 0.56, 0, 0.34, ...stone, 0.08);
+    roof(ctx, c, 0, 0.58, 0.34, 0.14, ...SLATE, 0.5);
+    windows(ctx, c, -0.32, 0.34, 0.1, 8, 0.03, 0.09);
+    line(ctx, c('#8a5f45'), 0.012, [[-0.56, 0.26, 0.56, 0.26]]);
+    const spire = (x: number, half: number, y: number, h: number) => {
+      wall(ctx, c, x, half, 0, y, ...stone);
+      windows(ctx, c, x - half * 0.35, x + half * 0.45, y - 0.1, 2, 0.022, 0.06);
+      windows(ctx, c, x - half * 0.35, x + half * 0.45, y - 0.22, 2, 0.022, 0.06);
+      roof(ctx, c, x, half * 1.12, y, h, ...SLATE);
+    };
+    spire(-0.68, 0.055, 0.62, 0.14);
+    spire(-0.4, 0.055, 0.62, 0.14);
+    spire(-0.54, 0.1, 0.78, 0.2);
+    spire(0.36, 0.05, 0.6, 0.15);
+    spire(0.68, 0.05, 0.6, 0.15);
+    spire(0.52, 0.11, 0.62, 0.2);
+  },
+  eltz(ctx, c) {
+    shape(ctx, c('#6f6a5e'), [[-0.5, -0.03], [0.5, -0.03], [0.38, 0.24], [-0.36, 0.24]]);
+    shape(ctx, c('#8f897a'), [[0, -0.03], [0.5, -0.03], [0.38, 0.24], [0.04, 0.24]]);
+    blob(ctx, c('#2f5a3c'), [[-0.48, 0.05, 0.11], [0.5, 0.04, 0.11], [-0.36, 0.14, 0.07], [0.38, 0.13, 0.07], [0.02, 0.02, 0.08]]);
+    const wallTone = ['#d9c9a8', '#a39476'] as const;
+    // Dicht gedrängte Wohntürme mit Fachwerk und Erkern
+    for (const [x, half, y, h, top] of [[-0.24, 0.1, 0.62, 0.2, 0.03], [0.24, 0.1, 0.66, 0.2, 0.03], [-0.06, 0.1, 0.74, 0.22, 0.03], [0.1, 0.075, 0.68, 0.2, 0]] as const) {
+      wall(ctx, c, x, half, 0.22, y, ...wallTone);
+      wall(ctx, c, x, half * 1.06, y - 0.12, y, '#f3ead8', '#c3b8a2');
+      line(ctx, c('#8a3b2c'), 0.01, [[x - half, y - 0.12, x + half, y - 0.12], [x - half, y - 0.06, x + half, y - 0.06], [x - half * 0.5, y - 0.12, x - half * 0.5, y], [x, y - 0.12, x, y], [x + half * 0.5, y - 0.12, x + half * 0.5, y]]);
+      windows(ctx, c, x - half * 0.5, x + half * 0.5, y - 0.22, 2, 0.028, 0.05);
+      windows(ctx, c, x - half * 0.5, x + half * 0.5, y - 0.33, 2, 0.028, 0.05);
+      roof(ctx, c, x, half * 1.2, y, h, ...SLATE, top);
+    }
+    for (const [x, y] of [[-0.34, 0.6], [0.34, 0.62], [-0.15, 0.72]] as const) tower(ctx, c, x, 0.028, y, 0.13, wallTone, SLATE, 0.36);
+    wall(ctx, c, 0, 0.36, 0.2, 0.32, '#c3b494', '#8f8269', 0.2);
+    shape(ctx, c('#4a4038'), [[-0.04, 0.2], [0.05, 0.2], [0.05, 0.27], [0, 0.3], [-0.04, 0.27]]);
+  },
   westerhever(ctx, c) {
     footShadow(ctx, 0.4);
     // Warft mit den beiden gleichen Wärterhäusern

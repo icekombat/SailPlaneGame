@@ -149,6 +149,39 @@ export const steamer = (parallax: number, base: number): Live => (s) => {
   }, -clock * 1.6);
 };
 
+/** Dampfzug der Schmalspurbahn, der über das Vorland schnauft */
+export const train = (parallax: number, base: number): Live => (s) => {
+  const { ctx, cam, p, seed, clock } = s;
+  const u = cam.ui * 0.9;
+  const y = cam.groundLine - liftOf(cam, base) + 5 * u;
+  const soft = (c: RGB) => css(mix(mix(c, p.tint, p.tintAmount), p.skyLow, 0.12));
+  ctx.fillStyle = soft([128, 116, 100]);
+  ctx.fillRect(0, y, cam.width, 1.1 * u);
+  each(s, parallax, 900, 160, (n, x0) => {
+    const x = x0 + 500 * hash(seed, n, 1491) * u;
+    // Der Rauch bleibt hinter der Lok zurück.
+    for (let k = 0; k < 9; k++) {
+      const life = (clock * 0.3 + k / 9) % 1;
+      ctx.fillStyle = css(mix([244, 244, 242], p.skyLow, 0.2 + 0.3 * p.tintAmount), 0.7 * (1 - life));
+      ctx.beginPath();
+      ctx.arc(x - (2 + life * 46) * u, y - (9 + life * 12) * u, (1.4 + 4 * life) * u, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (let k = 0; k < 5; k++) {
+      ctx.fillStyle = soft([164, 54, 46]);
+      ctx.fillRect(x - (17 + k * 11) * u, y - 5 * u, 10 * u, 4.4 * u);
+      ctx.fillStyle = soft([246, 226, 178]);
+      ctx.fillRect(x - (16 + k * 11) * u, y - 4 * u, 8 * u, 1.4 * u);
+    }
+    ctx.fillStyle = soft([40, 40, 44]);
+    ctx.fillRect(x - 6 * u, y - 4.6 * u, 11 * u, 3.6 * u);
+    ctx.fillRect(x - 6 * u, y - 7 * u, 4 * u, 5 * u);
+    ctx.fillRect(x + 2.6 * u, y - 7.4 * u, 1.4 * u, 3 * u);
+    ctx.fillStyle = soft([196, 52, 42]);
+    ctx.fillRect(x - 6 * u, y - 1.3 * u, 11.5 * u, 1.3 * u);
+  }, -clock * 7);
+};
+
 const BALLOONS: ReadonlyArray<readonly [RGB, RGB]> = [[[222, 74, 56], [250, 216, 96]], [[52, 112, 178], [244, 244, 238]], [[240, 150, 48], [190, 52, 70]], [[70, 150, 96], [248, 232, 150]]];
 
 /** Heißluftballons in der ruhigen Luft am frühen Abend */

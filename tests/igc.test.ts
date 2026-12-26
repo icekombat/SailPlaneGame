@@ -267,7 +267,7 @@ describe('Umrechnung', () => {
           // Er landet am selben Spieltag, auf einer Wiese oder einem Platz und ungefähr so weit wie geplant.
           expect(seconds, where).toBeLessThanOrEqual((20 - TUNING.day.startHour) * TUNING.day.secondsPerHour);
           expect(['field', 'airfield'], where).toContain(world.surfaceAt(x));
-          const goal = size.metres * (id === 'alpen' ? 0.8 : 1);
+          const goal = size.metres * (REGIONS[id].ridge.peaks?.wave ? 0.8 : 1);
           misses.push(Math.abs(x - goal) / goal);
           const down = poses.length - 5 * PER_SECOND;
           poses.forEach((p, i) => {
