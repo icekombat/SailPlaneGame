@@ -41,7 +41,7 @@
 .import-choice select:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 @media (max-width: 760px) and (orientation: portrait) {
-  #import { gap: 10px; }
+  #import { gap: 8px; }
   #import h2 { font-size: 28px; }
   #import-facts { display: grid; grid-template-columns: repeat(3, auto); gap: 6px 16px; }
   #import-facts dd { font-size: 16px; }
