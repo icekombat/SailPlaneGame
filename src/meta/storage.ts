@@ -1,4 +1,5 @@
 import { isWeather, type WeatherKind } from '../air/weather';
+import { CLUB, type PlaneChoice } from '../config/planes';
 import { isRegion, REGION_IDS, type RegionId } from '../config/regions';
 import { isLevel, type Level } from '../config/levels';
 
@@ -22,8 +23,11 @@ export interface Wish {
 /** Jede Stufe hat eigene Bestwerte. Die leichteste behält die Schlüssel von früher. */
 const keyFor = (key: string, level: Level) => (level === 'easy' ? key : `${key}:${level}`);
 
+/** Mit einer eta kommt man weiter als mit einem Baby. Das Vereinsflugzeug behält die Schlüssel von früher. */
+export const planeKey = (plane: PlaneChoice) => (plane === CLUB ? '' : `:${plane}`);
+
 /** Auch jede Region hat eigene Bestleistungen. Die Rhön ist die Landschaft von früher. */
-const bestKey = (level: Level, region: RegionId) => keyFor(BEST_KEY, level) + (region === 'rhoen' ? '' : `:${region}`);
+const bestKey = (level: Level, region: RegionId, plane: PlaneChoice) => keyFor(BEST_KEY, level) + (region === 'rhoen' ? '' : `:${region}`) + planeKey(plane);
 
 /** Was sich nicht speichern ließ, gilt wenigstens bis zum Schließen der Seite. */
 const unsaved = new Map<string, string>();
@@ -52,18 +56,18 @@ export function save(key: string, value: unknown): boolean {
 
 const isScore = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 
-export function loadBest(level: Level, region: RegionId): number {
-  const best = load(bestKey(level, region));
+export function loadBest(level: Level, region: RegionId, plane: PlaneChoice = CLUB): number {
+  const best = load(bestKey(level, region, plane));
   return isScore(best) ? best : 0;
 }
 
-/** Der beste Flug überhaupt in dieser Stufe. */
-export const bestAnywhere = (level: Level) => Math.max(...REGION_IDS.map((id) => loadBest(level, id)));
+/** Der beste Flug überhaupt in dieser Stufe mit diesem Muster. */
+export const bestAnywhere = (level: Level, plane?: PlaneChoice) => Math.max(...REGION_IDS.map((id) => loadBest(level, id, plane)));
 
 /** Liefert true bei neuer Bestleistung. */
-export function saveBest(points: number, level: Level, region: RegionId): boolean {
-  if (points <= loadBest(level, region)) return false;
-  save(bestKey(level, region), points);
+export function saveBest(points: number, level: Level, region: RegionId, plane: PlaneChoice = CLUB): boolean {
+  if (points <= loadBest(level, region, plane)) return false;
+  save(bestKey(level, region, plane), points);
   return true;
 }
 

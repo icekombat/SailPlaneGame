@@ -39,7 +39,9 @@ export function showerOnLeg(seed: number, index: number, time: number): Shower |
   if (index < 0) return null;
   const x = index * TUNING.world.airfieldSpacing + S.legOffset + (hash(seed, index, 251) - 0.5) * 600;
   const phase = (time / S.period + hash(seed, index, 252)) % 1;
-  const strength = smoothstep(0.05, 0.2, phase) * (1 - smoothstep(0.55, 0.68, phase));
+  // Eine Weile nach Sonnenuntergang regnet es sich aus, sonst segelte ein guter Gleiter ewig von Schauer zu Schauer.
+  const night = smoothstep(S.over, S.over + 30, time);
+  const strength = smoothstep(0.05, 0.2, phase) * (1 - smoothstep(0.55, 0.68, phase)) * (1 - night);
   return { x, strength };
 }
 

@@ -14,6 +14,7 @@ import { lit, paletteAt, type Palette } from './palette';
 import type { GhostTrack } from '../meta/ghost';
 import { SCENERY } from './scenery';
 import { drawCloudShadows } from './shadows';
+import { CLUB_LOOK, lookOf, type Look } from './shape';
 import { drawShowers } from './showers';
 import { drawSky } from './sky';
 import { drawRidgeWind, drawTerrain } from './terrain';
@@ -30,6 +31,7 @@ export class Renderer {
   private readonly ghost = new GhostPlane(RING_X);
   private game!: Game;
   private aids!: Aids;
+  private look: Look = CLUB_LOOK;
   private previous = { x: 0, alt: 0 };
   /** Abstand des gezeichneten Flugzeugs von seiner echten Position, in Pixeln */
   private offset = { x: 0, y: 0 };
@@ -57,6 +59,7 @@ export class Renderer {
   attach(game: Game, aids: Aids): void {
     this.game = game;
     this.aids = aids;
+    this.look = lookOf(game.plane);
     this.trail.clear();
     this.ghost.reset();
     this.offset = { x: 0, y: 0 };
@@ -133,6 +136,7 @@ export class Renderer {
       px: cam.sx(x) + this.offset.x,
       py: cam.sy(alt) + this.offset.y,
       size: this.planeSize(),
+      look: this.look,
     }, dt);
   }
 
@@ -181,13 +185,13 @@ export class Renderer {
     const agl = Math.max(0, alt - game.world.heightAt(x));
     ctx.fillStyle = `rgba(20,30,40,${0.3 * (1 - clamp(agl / 700, 0, 1))})`;
     ctx.beginPath();
-    ctx.ellipse(px, cam.sy(game.world.heightAt(x)) + 4 * cam.ui, size * 4, size * 0.55, 0, 0, Math.PI * 2);
+    ctx.ellipse(px, cam.sy(game.world.heightAt(x)) + 4 * cam.ui, size * 4 * (this.look.half / 9), size * 0.55, 0, 0, Math.PI * 2);
     ctx.fill();
 
     this.flex += (clamp(g.lift / 140, -0.4, 1.1) - this.flex) * approach(6, dt);
     // Das Flugzeug muss auch in der Dämmerung gut zu sehen sein.
     const bright = { ...p, tintAmount: p.tintAmount * 0.5 };
-    drawGlider(ctx, px, py, size, { heading: g.heading, pitch: g.pitch, bank: g.bank, brakes: g.brakes, flex: grounded ? -0.3 : this.flex }, bright);
+    drawGlider(ctx, px, py, size, { heading: g.heading, pitch: g.pitch, bank: g.bank, brakes: g.brakes, flex: grounded ? -0.3 : this.flex }, bright, this.look);
   }
 
   private drawCable(p: Palette, x: number, alt: number): void {

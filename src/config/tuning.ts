@@ -156,6 +156,8 @@ export const TUNING = {
     period: 72,
     sink: 125,
     lift: 105,
+    /** Sekunden nach dem Start, ab denen die letzten Schauer vergehen, gut 40 nach Sonnenuntergang */
+    over: 290,
   },
 
   world: {

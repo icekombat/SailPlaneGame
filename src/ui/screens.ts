@@ -39,6 +39,8 @@ export interface TitleInfo {
   /** Nur wenn die Adresse eine bestimmte Strecke nennt */
   fixedSeed: number | null;
   best: number;
+  /** Womit die Bestleistung gelang, leer beim Vereinsflugzeug */
+  bestPlane: string;
   badges: number;
   lessons: number;
   level: Level;
@@ -47,6 +49,8 @@ export interface TitleInfo {
 export interface ResultInfo {
   level: Level;
   region: RegionId;
+  /** Gewähltes Muster, leer beim Vereinsflugzeug */
+  plane: string;
   newBest: boolean;
   best: number;
   newRouteBest: boolean;
@@ -75,7 +79,7 @@ export function onMenu(handler: (choice: MenuChoice) => void): void {
   });
 }
 
-const SCREENS = ['title', 'school', 'lesson', 'lesson-end', 'free', 'tour', 'tour-stage', 'import', 'report', 'badges', 'levels', 'result'] as const;
+const SCREENS = ['title', 'school', 'lesson', 'lesson-end', 'free', 'planes', 'tour', 'tour-stage', 'import', 'report', 'badges', 'levels', 'result'] as const;
 
 /** Zeigt genau einen der Bildschirme, bei null nur das Spiel. */
 export function showScreen(name: (typeof SCREENS)[number] | null): void {
@@ -94,7 +98,7 @@ export function fillTitle(info: TitleInfo): void {
   set('school-progress', info.lessons === LESSONS.length ? '✓' : `${info.lessons} von ${LESSONS.length}`);
   set('level-text', LEVELS[info.level].text);
   for (const id of LEVEL_IDS) button(id, 'title').setAttribute('aria-pressed', String(id === info.level));
-  set('title-best', info.best ? `Bestleistung: ${info.best} Punkte` : info.lessons ? '' : 'Neu beim Segelfliegen? Die Flugschule zeigt dir, wie du steigst.');
+  set('title-best', info.best ? `Bestleistung: ${info.best} Punkte${info.bestPlane && ` mit ${info.bestPlane}`}` : info.lessons ? '' : 'Neu beim Segelfliegen? Die Flugschule zeigt dir, wie du steigst.');
   // Wer noch nie geflogen ist, soll die Flugschule nicht übersehen.
   button('school', 'title').classList.toggle('second', info.best > 0 || info.lessons > 0);
   for (const choice of ['daily', 'free'] as const) button(choice, 'title').classList.toggle('second', choice !== info.primary);
@@ -174,7 +178,7 @@ export function showResult(r: RunResult, info: ResultInfo): void {
   set('result-alt', `${Math.round(r.maxAlt)} m`);
   set('result-points', String(r.points));
   set('result-route', info.newRouteBest ? 'Neuer bester Flug auf dieser Strecke' : info.routeBest ? `Bester Flug auf dieser Strecke: ${info.routeBest}` : '');
-  set('result-level', `${REGIONS[info.region].name} · ${LEVELS[info.level].name}`);
+  set('result-level', `${REGIONS[info.region].name} · ${LEVELS[info.level].name}${info.plane && ` · ${info.plane}`}`);
   set('result-best', info.newBest ? 'Neue Bestleistung!' : `Bestleistung: ${info.best}`);
   el('result-badges').replaceChildren(...info.badges.map((b) => badgeItem(b, true)));
   el('result-new').hidden = info.badges.length === 0;

@@ -1,15 +1,18 @@
 import type { WeatherKind } from '../air/weather';
+import type { Performance } from '../flight/polar';
 import type { Surface } from '../world/world';
 
 export type Phase = 'ready' | 'launch' | 'flying' | 'circling' | 'rollout' | 'finished';
 
-/** Was der Spieler gerade will. `action` und `exit` gelten nur für einen Schritt. */
+/** Was der Spieler gerade will. `action`, `exit` und `dump` gelten nur für einen Schritt. */
 export interface Controls {
   /** -1 = Nase runter, 1 = Nase hoch */
   stick: number;
   brakes: boolean;
   action: boolean;
   exit: boolean;
+  /** Wasserventile öffnen oder schließen */
+  dump?: boolean;
 }
 
 export const NO_CONTROLS: Controls = { stick: 0, brakes: false, action: false, exit: false };
@@ -35,6 +38,12 @@ export interface Glider {
   slow: number;
   /** Restliche Sekunden eines Strömungsabrisses */
   stall: number;
+  /** Flugleistung des gewählten Musters, ohne Angabe das Vereinsflugzeug */
+  plane?: Performance;
+  /** Liter Wasserballast an Bord */
+  water?: number;
+  /** Ventile offen */
+  dumping?: boolean;
 }
 
 export interface Circle {

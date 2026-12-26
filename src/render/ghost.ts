@@ -7,6 +7,7 @@ import type { World } from '../world/world';
 import type { Camera } from './camera';
 import { drawGlider, ELEVATION_SIN } from './glider';
 import type { Palette, RGB } from './palette';
+import type { Look } from './shape';
 
 const OPACITY = 0.62;
 const SIZE = 0.85;
@@ -22,6 +23,7 @@ export interface GhostView {
   px: number;
   py: number;
   size: number;
+  look: Look;
 }
 
 /** Der beste Flug des Spielers auf dieser Strecke, halb durchsichtig. */
@@ -73,7 +75,7 @@ export class GhostPlane {
     const outside = Math.max(-px, px - cam.width);
     const marker = clamp(outside / (30 * ui), 0, 1);
     ctx.save();
-    if (outside < size * 10) this.drawPlane(ctx, cam, p, g, px, py, size);
+    if (outside < size * (view.look.half + 1)) this.drawPlane(ctx, cam, p, g, px, py, size, view.look);
     if (marker > 0) {
       ctx.globalAlpha = this.fade * marker;
       this.drawMarker(ctx, cam, px < 0, py, Math.abs(g.x - view.x) / 1000);
@@ -86,16 +88,16 @@ export class GhostPlane {
   }
 
   /** Erst deckend auf eine eigene Fläche, sonst schienen die Teile an den Nähten durch. */
-  private drawPlane(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, g: GhostPose, px: number, py: number, size: number): void {
+  private drawPlane(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, g: GhostPose, px: number, py: number, size: number, look: Look): void {
     const ratio = ctx.canvas.width / cam.width;
-    const half = Math.ceil(size * 10);
+    const half = Math.ceil(size * (look.half + 1));
     const pixels = Math.ceil(half * 2 * ratio);
     const sprite = (this.sprite ??= document.createElement('canvas').getContext('2d')!);
     // Nur wachsen: Die Größe ändert sich mit der Kamera fast in jedem Bild.
     if (sprite.canvas.width < pixels) sprite.canvas.width = sprite.canvas.height = pixels;
     sprite.setTransform(ratio, 0, 0, ratio, 0, 0);
     sprite.clearRect(0, 0, half * 2 + 1, half * 2 + 1);
-    drawGlider(sprite, half, half, size, { heading: g.heading, pitch: g.pitch, bank: g.bank, brakes: 0, flex: 0.3 }, { ...p, tint: TINT, tintAmount: 0.12 });
+    drawGlider(sprite, half, half, size, { heading: g.heading, pitch: g.pitch, bank: g.bank, brakes: 0, flex: 0.3 }, { ...p, tint: TINT, tintAmount: 0.12 }, look);
     ctx.save();
     ctx.globalAlpha = OPACITY * this.fade;
     // Ein dunkler Saum hebt das blasse Flugzeug vom hellen Himmel ab.

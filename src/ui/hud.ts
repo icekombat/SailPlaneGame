@@ -15,6 +15,7 @@ import { airfieldMultiplier, distanceKm } from '../scoring/scoring';
 import { leeAt, ridgeAt } from '../world/ridges';
 import type { Sight } from '../config/sights';
 import type { Lesson } from '../school/lessons';
+import { updateWater } from './planes';
 import { showGoal, updateGoal } from './school';
 import { clockText, km, signed } from './format';
 
@@ -104,6 +105,8 @@ export class Hud {
     this.el('alt').textContent = `${Math.round(agl / 10) * 10}`;
     this.el('alt').classList.toggle('warn', agl < 220 && s.phase === 'flying');
     this.el('speed').textContent = `${Math.round(g.speed * D.speedToKmh)}`;
+
+    updateWater(game);
 
     // Ohne Ton bleibt die Nadel, sonst wäre das Vario ganz weg.
     this.el('panel').classList.toggle('blind', !this.aids.needle && !muted);

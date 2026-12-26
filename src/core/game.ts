@@ -2,11 +2,14 @@ import { Air } from '../air/air';
 import { hourAt } from '../air/day';
 import { weatherFor, type WeatherKind } from '../air/weather';
 import { enterCircle, exitCircle, stepCircle, tapCentre } from '../circling/circling';
+import type { Plane } from '../config/planes';
 import { REGIONS, type Region } from '../config/regions';
 import { CALM, type Rules } from '../config/rules';
 import { TUNING } from '../config/tuning';
+import { equip, stepBallast } from '../flight/ballast';
 import { readVario, stepFlight } from '../flight/flight';
 import { release, stepLaunch } from '../flight/launch';
+import { performanceOf } from '../flight/polar';
 import { stepWithStall } from '../flight/stall';
 import { judgeLanding } from '../scoring/scoring';
 import { World } from '../world/world';
@@ -22,7 +25,11 @@ export class Game {
   readonly state: GameState;
   private covered = false;
 
-  constructor(seed: number, weather: WeatherKind = weatherFor(seed), readonly rules: Rules = CALM, region: Region = REGIONS.rhoen) {
+  /** Ohne `plane` fliegt das Vereinsflugzeug. `wet`: mit vollen Wassertanks */
+  constructor(
+    seed: number, weather: WeatherKind = weatherFor(seed), readonly rules: Rules = CALM, region: Region = REGIONS.rhoen,
+    readonly plane: Plane | null = null, wet = false,
+  ) {
     this.world = new World(seed, region);
     this.air = new Air(seed, this.world, weather, rules);
     const x = TUNING.world.startX;
@@ -42,6 +49,7 @@ export class Game {
       maxAlt: 0,
       result: null,
     };
+    if (plane) equip(this.state.glider, plane, wet);
   }
 
   private enter(phase: Phase): void {
@@ -59,7 +67,7 @@ export class Game {
   startInAir(x: number, alt: number, time: number): void {
     if (this.state.phase !== 'ready') return;
     Object.assign(this.state, { time, hour: hourAt(time) });
-    Object.assign(this.state.glider, { x, alt, speed: TUNING.flight.bestSpeed });
+    Object.assign(this.state.glider, { x, alt, speed: performanceOf(this.state.glider).bestSpeed });
     this.enter('flying');
   }
 
@@ -75,6 +83,7 @@ export class Game {
     s.phaseTime += dt;
     s.hour = hourAt(s.time);
     this.watchSky();
+    if (this.plane && s.phase !== 'rollout') stepBallast(s.glider, this.plane, controls, dt);
 
     switch (s.phase) {
       case 'launch':

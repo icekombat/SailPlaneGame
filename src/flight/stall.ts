@@ -1,6 +1,7 @@
 import { TUNING } from '../config/tuning';
 import type { Controls, Glider } from '../core/state';
 import { stepFlight } from './flight';
+import { performanceOf } from './polar';
 
 const S = TUNING.stall;
 
@@ -21,7 +22,7 @@ export function stepWithStall(g: Glider, controls: Controls, lift: number, heigh
     return false;
   }
   stepFlight(g, controls, lift, dt);
-  const slow = height > S.minHeight && g.speed < TUNING.flight.bestSpeed * S.ratio;
+  const slow = height > S.minHeight && g.speed < performanceOf(g).bestSpeed * S.ratio;
   g.slow = Math.max(0, g.slow + (slow ? dt : -2 * dt));
   if (g.slow < S.warning) return false;
   g.slow = 0;
