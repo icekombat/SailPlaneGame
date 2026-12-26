@@ -76,8 +76,7 @@ export const glide: FlightLesson = {
   weather: 'blue',
   seed: 9,
   // Ganz eben, damit die Rechnung Höhe mal Gleitzahl überall genau aufgeht.
-  // Ganz ohne Hang und Straße stünde auf den ersten Abschnitten ein Hang. Eine Straße trägt ohne Thermik nicht.
-  region: { ...calm(REGIONS.heide), streets: 1, hills: [0, 0], plain: 0 },
+  region: { ...calm(REGIONS.heide), hills: [0, 0], plain: 0 },
   plane: { id: MINE.id },
   rival: { id: OTHER.id, name: 'K 8', pilot: () => () => NO_CONTROLS },
   style: 'own',

@@ -14,7 +14,3 @@
 .glide-live dt { font-weight: 700; }
 .glide-live b { font-size: 1.25em; }
 .glide-live dd.reach { text-align: right; }
-/* Am quer gehaltenen Handy schöbe das Bild sonst den Rat bis unter die Tasten. */
-@media (max-height: 480px) and (orientation: landscape) {
-  #lesson-live:has(.glide-live) { position: absolute; left: auto; right: var(--right); top: 66px; margin: 0; }
-}

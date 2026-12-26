@@ -74,14 +74,13 @@ export function showWorkshop(lesson: Lesson): void {
 
 export function showLessonEnd(lesson: Lesson, outcome: Outcome, next: LessonId | null, demo: boolean, game: Game): void {
   const done = outcome === 'done';
-  const flight = isFlight(lesson);
   set('lesson-end-title', demo ? 'So geht das' : done ? 'Geschafft!' : 'Fast! Versuch es noch einmal');
   set('lesson-end-text', demo ? 'Jetzt bist du dran.' : verdict(lesson, outcome, game));
   const forward = el('lesson-next');
   forward.hidden = demo || !done || !next;
   if (next) forward.dataset.menu = `lesson:${next}`;
   const again = document.querySelector<HTMLElement>("#lesson-end [data-menu='fly']")!;
-  again.textContent = demo ? 'Selbst fliegen' : flight ? 'Nochmal' : 'Weiterprobieren';
+  again.textContent = demo ? 'Selbst fliegen' : 'Nochmal';
   again.classList.toggle('second', !forward.hidden);
   showScreen('lesson-end');
   focus(forward.hidden ? "#lesson-end [data-menu='fly']" : '#lesson-next');
