@@ -35,7 +35,7 @@ export interface House {
   wide: number;
   tall: number;
   church: boolean;
-  style: 'plaster' | 'brick' | 'chalet';
+  style: 'plaster' | 'brick' | 'chalet' | 'timber';
   /** Ab welcher Dämmerung Licht brennt, je Fenster */
   lamps: readonly [number, number];
 }

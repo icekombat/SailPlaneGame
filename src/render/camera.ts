@@ -5,6 +5,8 @@ export class Camera {
   width = 1;
   height = 1;
   scale = 0.4;
+  /** Wie weit das Land von oben gesehen auseinanderrückt, wächst mit der Höhe */
+  spread = 1;
   private x = 0;
   private velocity = 0;
   private viewHeight = 1700;
@@ -26,13 +28,16 @@ export class Camera {
     // Am Handy steht oben die Anzeige quer über dem Bild. Auch hoch in der Welle bleibt das Flugzeug darunter.
     const clear = this.small ? alt / (this.groundLine / this.height - 0.22) : 0;
     const wanted = Math.max(1500 + alt * 0.75, cloudBase + 520, minHeight, clear);
+    const spread = 1.3 + 1.2 * clamp(alt / 1500, 0, 1);
     if (!this.started) {
       this.x = focusX;
       this.velocity = velocity;
       this.viewHeight = wanted;
+      this.spread = spread;
       this.started = true;
     }
     this.viewHeight += (wanted - this.viewHeight) * approach(0.9, dt);
+    this.spread += (spread - this.spread) * approach(0.9, dt);
     this.velocity += (velocity - this.velocity) * approach(4, dt);
     this.x += this.velocity * dt;
     this.x += (focusX - this.x) * approach(3, dt);
@@ -49,7 +54,7 @@ export class Camera {
   }
   get groundLine(): number {
     // Im Hochformat liegt der Boden über den Bildschirmtasten.
-    return this.height * (this.upright ? 0.7 : 0.88);
+    return this.height * (this.upright ? 0.7 : this.flat ? 0.87 : 0.845);
   }
   private get upright(): boolean {
     return this.height > this.width * 1.2;

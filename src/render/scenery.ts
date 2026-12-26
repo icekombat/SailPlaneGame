@@ -3,21 +3,7 @@ import type { Rock } from './cliffs';
 import type { Sprite } from './decor';
 import type { Crop } from './landscape';
 
-/** Was am Horizont steht. */
-export type Backdrop =
-  | {
-      kind: 'hills';
-      /** Größe der drei Bergketten von fern nach nah */
-      sizes: readonly [number, number, number];
-      /** Wie dunkel der Wald auf ihnen ist, 0..1 */
-      dark: number;
-    }
-  | { kind: 'peaks' }
-  /** Einzelne Tafelberge */
-  | { kind: 'tables' }
-  | { kind: 'plain'; /** Anteil der Windparks */ turbines: number; water: 'sea' | 'lakes' | null };
-
-/** Wie eine Region aussieht. Wie sie sich fliegt, steht in config/regions.ts. */
+/** Wie eine Region am Boden aussieht. Die Ferne steht in vista/regions.ts. Wie sie sich fliegt, steht in config/regions.ts. */
 export interface Scenery {
   /** Was am linken Rand, in der Mitte und am rechten Rand eines Abschnitts wächst */
   crops: { left: readonly Crop[]; middle: readonly Crop[]; right: readonly Crop[] };
@@ -25,7 +11,9 @@ export interface Scenery {
   conifers: readonly [Sprite, Sprite, Sprite];
   /** Ab diesem Wert 0..1 steht Laubwald statt Nadelwald */
   leafy: number;
-  houses: 'plaster' | 'brick' | 'chalet';
+  houses: 'plaster' | 'brick' | 'chalet' | 'timber';
+  /** Sandbänke im flachen Wasser, darauf liegen Seehunde */
+  tidal: boolean;
   /** Was auf dem höchsten Punkt eines Rückens steht, wenn dort kein Wahrzeichen ist */
   summit: { sprite: Sprite; size: number; chance: number } | null;
   /** Was am Dorfrand steht */
@@ -39,7 +27,6 @@ export interface Scenery {
   /** Blühende Heide oder grüne Wacholderheide */
   heath: 'purple' | 'green';
   lakes: number;
-  backdrop: Backdrop;
 }
 
 // Am linken und rechten Rand wächst Verschiedenes, so sieht man nie zwei gleiche Felder nebeneinander.
@@ -63,6 +50,7 @@ const COMMON = {
   cliffs: null,
   heath: 'green',
   lakes: 0.5,
+  tidal: false,
 } as const;
 
 export const SCENERY: Record<RegionId, Scenery> = {
@@ -73,7 +61,7 @@ export const SCENERY: Record<RegionId, Scenery> = {
     houses: 'brick',
     landmark: { sprite: 'windmill', size: 1.8 },
     lakes: 0.2,
-    backdrop: { kind: 'plain', turbines: 0.45, water: 'sea' },
+    tidal: true,
   },
   seen: {
     ...COMMON,
@@ -84,7 +72,6 @@ export const SCENERY: Record<RegionId, Scenery> = {
     houses: 'brick',
     landmark: { sprite: 'windmill', size: 1.8 },
     lakes: 0.95,
-    backdrop: { kind: 'plain', turbines: 0.12, water: 'lakes' },
   },
   heide: {
     ...COMMON,
@@ -96,25 +83,23 @@ export const SCENERY: Record<RegionId, Scenery> = {
     landmark: { sprite: 'windmill', size: 1.8 },
     heath: 'purple',
     lakes: 0.35,
-    backdrop: { kind: 'plain', turbines: 0.5, water: null },
   },
   teuto: {
     ...COMMON,
     leafy: 0.34,
-    houses: 'brick',
+    houses: 'timber',
     wooded: 0.9,
-    backdrop: { kind: 'hills', sizes: [190, 150, 110], dark: 0.25 },
   },
   sachsen: {
     ...COMMON,
     conifers: ['pine0', 'fir1', 'fir2'],
     wooded: 0.75,
+    houses: 'timber',
     cliffs: 'sandstone',
-    backdrop: { kind: 'tables' },
   },
   rhoen: {
     ...COMMON,
-    backdrop: { kind: 'hills', sizes: [330, 230, 150], dark: 0 },
+    houses: 'timber',
   },
   alb: {
     ...COMMON,
@@ -122,7 +107,6 @@ export const SCENERY: Record<RegionId, Scenery> = {
     wooded: 0.8,
     cliffs: 'limestone',
     lakes: 0.1,
-    backdrop: { kind: 'hills', sizes: [300, 170, 120], dark: 0.12 },
   },
   schwarzwald: {
     ...COMMON,
@@ -131,7 +115,6 @@ export const SCENERY: Record<RegionId, Scenery> = {
     houses: 'chalet',
     wooded: 0.95,
     lakes: 0.7,
-    backdrop: { kind: 'hills', sizes: [430, 330, 210], dark: 0.55 },
   },
   alpen: {
     ...COMMON,
@@ -141,6 +124,5 @@ export const SCENERY: Record<RegionId, Scenery> = {
     summit: { sprite: 'cross', size: 0.8, chance: 1 },
     alpine: true,
     lakes: 0.9,
-    backdrop: { kind: 'peaks' },
   },
 };

@@ -1,6 +1,7 @@
 import { clamp, smoothstep } from '../core/math';
 import { hash } from '../core/random';
 import type { Camera } from './camera';
+import type { Veil } from './atmosphere';
 import { css, mix, type Palette, type RGB } from './palette';
 
 /** 0 am Vormittag, 1 bei Sonnenuntergang */
@@ -30,13 +31,15 @@ function halo(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, sq
 const SHRINK = 4;
 let glow: HTMLCanvasElement | null = null;
 let glowKey = '';
+let glowLight: Palette | null = null;
 
 function drawGlow(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, hour: number, cover: number) {
   const { width: w, height: h } = cam;
   // So oft neu, dass weder Farbe noch Sonnenstand sichtbar springen
-  const key = `${w}:${h}:${Math.round(hour * 200)}:${Math.round(cover * 200)}`;
-  if (key !== glowKey || !glow) {
+  const key = `${w}:${h}:${cam.groundLine}:${Math.round(cover * 200)}`;
+  if (key !== glowKey || p !== glowLight || !glow) {
     glowKey = key;
+    glowLight = p;
     glow ??= document.createElement('canvas');
     const width = Math.ceil(w / SHRINK);
     const height = Math.ceil(h / SHRINK);
@@ -97,7 +100,7 @@ let cirrus: HTMLCanvasElement | null = null;
 let cirrusKey = '';
 
 /** Hohe Schleierwolken: einmal gemalt, danach nur noch als Bild verschoben. */
-function drawCirrus(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, seed: number, hour: number) {
+function drawCirrus(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, { seed, alpha, y }: Veil, hour: number) {
   const key = `${seed}:${Math.round(hour * 6)}`;
   if (key !== cirrusKey) {
     cirrusKey = key;
@@ -131,15 +134,15 @@ function drawCirrus(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, seed
   const w = VEIL_W * 1.5 * cam.ui;
   const h = VEIL_H * 1.35 * cam.ui;
   const shift = (((cam.centre * 0.012 * cam.ui) % w) + w) % w;
-  ctx.globalAlpha = 0.6 - 0.25 * smoothstep(19.6, 20.4, hour);
-  for (let x = -shift; x < cam.width; x += w) ctx.drawImage(cirrus!, x, cam.height * 0.04, w, h);
+  ctx.globalAlpha = alpha * (1 - 0.4 * smoothstep(19.6, 20.4, hour));
+  for (let x = -shift; x < cam.width; x += w) ctx.drawImage(cirrus!, x, cam.height * y, w, h);
   ctx.globalAlpha = 1;
 }
 
-export function drawSky(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, hour: number, cirrus: boolean, cover: number): void {
+export function drawSky(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, hour: number, veil: Veil | null, cover: number): void {
   drawGlow(ctx, cam, p, hour, cover);
   stars(ctx, cam, hour);
-  if (cirrus) drawCirrus(ctx, cam, p, 5, hour);
+  if (veil) drawCirrus(ctx, cam, p, veil, hour);
   const { x, y } = sunPosition(cam, hour);
   const r = Math.min(cam.width, cam.height) * (0.035 + 0.03 * sunPath(hour));
   drawCorona(ctx, x, y, r * 7, p, hour, cover);

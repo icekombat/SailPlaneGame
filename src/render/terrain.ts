@@ -252,6 +252,46 @@ function mountain(ctx: Ctx, cam: Camera, s: Strip, seed: number, p: Palette) {
   }
 }
 
+/** Bei Ebbe liegen Sandbänke frei, auf manchen dösen Seehunde. */
+function sandbanks(ctx: Ctx, cam: Camera, s: Strip, p: Palette, seed: number) {
+  const { ui, scale } = cam;
+  for (let n = 0; n < 7; n++) {
+    const r = (c: number) => hash(seed, s.seg.index * 16 + n, 650 + c);
+    if (r(0) > 0.75) continue;
+    const half = (70 + 130 * r(1)) * scale;
+    const d = n < 4 ? 8 + 12 * r(2) : 95 + 90 * r(2);
+    const k = Math.round((0.2 + 0.6 * r(3)) * CELLS);
+    const x = px(s, k, d);
+    const y = py(s, k, d);
+    if (x + half * 1.2 < 0 || x - half * 1.2 > cam.width) continue;
+    const deep = (2.2 + d * 0.045) * ui;
+    for (const [grow, color] of [[1.12, '#a9b9ab'], [1, '#cdbb8e'], [0.72, '#dfd0a4']] as const) {
+      ctx.fillStyle = lit(color, p);
+      ctx.beginPath();
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        const wide = grow * (0.86 + 0.16 * Math.sin(a * 3 + n) + 0.08 * Math.sin(a * 5 + n * 2));
+        ctx.lineTo(x + Math.cos(a) * half * wide - Math.sin(a) * deep * SLANT, y + Math.sin(a) * deep * grow);
+      }
+      ctx.fill();
+    }
+    if (r(4) > 0.5) continue;
+    const u = (5 * scale + 2 * ui) * nearer(d) * 0.7;
+    ctx.fillStyle = lit('#6b6a68', p);
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const sx = x + (i - 2 + 0.6 * (r(5 + i) - 0.5)) * u * 3.4;
+      if (Math.abs(sx - x) > half * 0.7) continue;
+      const side = i % 2 ? 1 : -1;
+      // Kopf und Flossen hoch wie eine Banane
+      ctx.moveTo(sx - side * u * 1.5, y - u * 0.7);
+      ctx.quadraticCurveTo(sx, y + u * 0.9, sx + side * u * 1.4, y - u * 0.8);
+      ctx.quadraticCurveTo(sx + side * u * 0.5, y - u * 0.9, sx - side * u * 1.5, y - u * 0.7);
+    }
+    ctx.fill();
+  }
+}
+
 /** Offenes Wasser bis zu den Nachbarn, mit unruhigem Ufer */
 function openWater(ctx: Ctx, cam: Camera, s: Strip, world: World, p: Palette, seed: number, clock: number) {
   const water = (i: number) => world.segmentSurface(i) === 'water';
@@ -282,6 +322,7 @@ function openWater(ctx: Ctx, cam: Camera, s: Strip, world: World, p: Palette, se
   outline(0.5);
   ctx.fillStyle = surface;
   outline(0);
+  if (SCENERY[world.region.id].tidal) sandbanks(ctx, cam, s, p, seed);
   // Glitzern und kleine Wellen
   ctx.strokeStyle = css(p.sun, 0.55);
   ctx.lineCap = 'round';
@@ -448,6 +489,25 @@ function house(ctx: Ctx, h: House, x: number, y: number, u: number, p: Palette) 
     // Oben Holz, unten weiß verputzt
     ctx.fillStyle = lit(h.tone ? '#8a5e3c' : '#75492f', p);
     ctx.fillRect(x0, y - tall, w, tall * 0.55);
+  }
+  if (h.style === 'timber' && !h.church) {
+    // Fachwerk: dunkle Balken auf hellem Putz
+    ctx.strokeStyle = lit('#5a4030', p);
+    ctx.lineWidth = Math.max(0.7, u * 0.055);
+    ctx.beginPath();
+    for (const v of [0.02, 0.48, 0.98]) {
+      ctx.moveTo(x0, y - tall * v);
+      ctx.lineTo(x0 + w, y - tall * v);
+    }
+    for (let k = 0; k <= 4; k++) {
+      ctx.moveTo(x0 + (w * k) / 4, y);
+      ctx.lineTo(x0 + (w * k) / 4, y - tall);
+    }
+    ctx.moveTo(x0, y);
+    ctx.lineTo(x0 + w * 0.25, y - tall * 0.48);
+    ctx.moveTo(x0 + w, y);
+    ctx.lineTo(x0 + w * 0.75, y - tall * 0.48);
+    ctx.stroke();
   }
   const onion = chalet && h.church;
   const rise = u * (h.church ? (onion ? 0.5 : 1.7) : chalet ? 0.42 : 0.62);
