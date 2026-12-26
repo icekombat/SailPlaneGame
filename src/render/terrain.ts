@@ -4,6 +4,7 @@ import { hash, noise } from '../core/random';
 import { ridgeOnLeg } from '../world/ridges';
 import type { World } from '../world/world';
 import type { Camera } from './camera';
+import { drawCliffs } from './cliffs';
 import { drawDecor, drawGlow, prepareDecor } from './decor';
 import { CELL, CELLS, levelAt, nearer, ROAD, segmentOf, type Field, type House, type Lake, type Segment } from './landscape';
 import { drawSights } from './sights';
@@ -220,33 +221,6 @@ function mountain(ctx: Ctx, cam: Camera, seg: Segment, seed: number, p: Palette)
     ctx.lineTo(x - wide * 0.15, y + tall * 0.8);
     ctx.lineTo(x + wide * 0.75, y + tall * 0.9);
     ctx.fill();
-  }
-}
-
-/** Felswand an steilen Kanten: senkrechte Pfeiler mit Licht und Schatten */
-function cliffs(ctx: Ctx, cam: Camera, seg: Segment, seed: number, p: Palette, color: string) {
-  for (let k = 0; k < CELLS; k++) {
-    const steep = smoothstep(0.13, 0.24, Math.abs(seg.slopes[k]));
-    if (steep <= 0) continue;
-    const id = seg.index * CELLS + k;
-    const x = px(cam, seg, k, 0);
-    const w = px(cam, seg, k + 1, 0) - x + 0.8;
-    if (x > cam.width || x + w < 0) continue;
-    const tall = (20 + 26 * hash(seed, id, 640)) * steep * cam.ui;
-    const y0 = py(cam, seg, k, 0);
-    const y1 = py(cam, seg, k + 1, 0);
-    // Rechte Flanken liegen in der Sonne.
-    ctx.fillStyle = lit(color, p);
-    ctx.beginPath();
-    ctx.moveTo(x, y0);
-    ctx.lineTo(x + w, y1);
-    ctx.lineTo(x + w, y1 + tall * (0.75 + 0.3 * hash(seed, id, 641)));
-    ctx.lineTo(x, y0 + tall);
-    ctx.fill();
-    ctx.fillStyle = lit('#3f4650', p, seg.slopes[k] > 0 ? 0.34 : 0.14);
-    ctx.fill();
-    ctx.fillStyle = lit('#4a4238', p, 0.32);
-    ctx.fillRect(x, y0 + 1, w * (0.25 + 0.3 * hash(seed, id, 642)), tall * 0.95);
   }
 }
 
@@ -660,7 +634,7 @@ export function drawTerrain(ctx: Ctx, cam: Camera, world: World, p: Palette, see
     if (s.kind === 'village') zones(ctx, cam, s, seed, p, [['#8dae5d', 8, 22], ['#80a354', 44, 60]]);
     for (const f of s.fields) field(ctx, cam, s, f, p);
   }
-  if (look.cliffs) for (const s of visible) cliffs(ctx, cam, s, seed, p, look.cliffs);
+  if (look.cliffs) drawCliffs(ctx, cam, world, seed, p, look.cliffs, from, to, unit);
   for (const s of visible) if (s.lake) lakeSurface(ctx, cam, world, s.lake, p, seed, clock);
   roads(ctx, cam, world, p, seed, from, to, clock);
 

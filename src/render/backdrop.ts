@@ -3,6 +3,7 @@ import { hash, noise } from '../core/random';
 import type { Camera } from './camera';
 import { css, lit, mix, type Palette, type RGB } from './palette';
 import type { Backdrop } from './scenery';
+import { drawTables, type TableRange } from './tables';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -331,50 +332,6 @@ function plain(ctx: Ctx, cam: Camera, p: Palette, seed: number, clock: number, l
   });
 }
 
-/** Tafelberge der Sächsischen Schweiz: senkrechte Sandsteinwände über bewaldetem Fuß */
-function tableRange(ctx: Ctx, cam: Camera, seed: number, p: Palette, layer: number, parallax: number, gap: number, tall: number, base: number, haze: number) {
-  const zoom = zoomOf(cam);
-  const offset = shiftOf(cam, parallax);
-  const bottom = cam.groundLine - base * cam.ui;
-  const stone = css(mix(mix([206, 176, 128], p.tint, p.tintAmount), p.skyLow, haze));
-  const shade = css(mix(mix([128, 112, 104], p.tint, p.tintAmount), p.skyLow, haze), 0.55);
-  const wood = css(mix(mix([62, 98, 72], p.tint, p.tintAmount), p.skyLow, haze));
-  for (let n = Math.floor(offset / gap) - 1; n <= Math.floor((offset + cam.width / zoom) / gap) + 1; n++) {
-    const r = (c: number) => hash(seed, n, 480 + layer * 10 + c);
-    if (r(0) < 0.18) continue;
-    const x = ((n + 0.5 + 0.4 * (r(1) - 0.5)) * gap - offset) * zoom;
-    const h = tall * (0.55 + 0.45 * r(2)) * zoom;
-    const half = gap * (0.13 + 0.13 * r(3)) * zoom;
-    const wall = h * 0.42;
-    // Schuttkegel mit Wald
-    ctx.fillStyle = wood;
-    ctx.beginPath();
-    ctx.moveTo(x - half * 3, bottom + 4);
-    ctx.quadraticCurveTo(x - half * 1.5, bottom - h * 0.25, x - half, bottom - h + wall);
-    ctx.lineTo(x + half, bottom - h + wall);
-    ctx.quadraticCurveTo(x + half * 1.5, bottom - h * 0.25, x + half * 3, bottom + 4);
-    ctx.fill();
-    // Felswand aus Pfeilern
-    const count = 9;
-    for (let k = 0; k < count; k++) {
-      const a = x - half + (2 * half * k) / count;
-      const w = (2 * half) / count;
-      const top = bottom - h + h * 0.06 * hash(seed, n * 16 + k, 488 + layer);
-      const foot = bottom - h + wall * (0.95 + 0.35 * hash(seed, n * 16 + k, 489 + layer));
-      ctx.fillStyle = stone;
-      ctx.fillRect(a, top, w + 0.6, foot - top);
-      ctx.fillStyle = shade;
-      ctx.fillRect(a, top, w * (k < 3 ? 0.8 : 0.35), foot - top);
-    }
-    ctx.fillStyle = wood;
-    ctx.beginPath();
-    ctx.moveTo(x - half * 1.02, bottom - h + h * 0.05);
-    for (let k = 0; k <= 12; k++) ctx.lineTo(x - half + (half * k) / 6, bottom - h - h * (0.02 + 0.05 * hash(seed, n * 16 + k, 487)));
-    ctx.lineTo(x + half * 1.02, bottom - h + h * 0.05);
-    ctx.fill();
-  }
-}
-
 export function drawBackdrop(ctx: Ctx, cam: Camera, p: Palette, seed: number, hour: number, clock: number, look: Backdrop): void {
   const haze = p.skyLow;
   let deep = 0.3;
@@ -386,8 +343,10 @@ export function drawBackdrop(ctx: Ctx, cam: Camera, p: Palette, seed: number, ho
     hillRange(ctx, cam, seed, 3, 0.28, near, 2, mix(p.hillNear, fir, look.dark), p);
   } else if (look.kind === 'tables') {
     hillRange(ctx, cam, seed, 1, 0.04, 200, 30, p.hillFar, p);
-    tableRange(ctx, cam, seed, p, 1, 0.07, 330, 170, 18, 0.5);
-    tableRange(ctx, cam, seed, p, 2, 0.14, 420, 190, 4, 0.24);
+    const tables = (range: TableRange, parallax: number, base: number) =>
+      drawTables(ctx, seed, p, range, shiftOf(cam, parallax), zoomOf(cam), cam.width, cam.groundLine - base * cam.ui, 0.7 * cam.ui);
+    tables({ layer: 1, gap: 330, tall: 170, haze: 0.5 }, 0.07, 18);
+    tables({ layer: 2, gap: 420, tall: 190, haze: 0.24 }, 0.14, 4);
     hillRange(ctx, cam, seed, 3, 0.28, 110, 0, p.hillNear, p);
   } else if (look.kind === 'peaks') {
     const stone: RGB = [104, 116, 142];

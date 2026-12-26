@@ -1,4 +1,5 @@
 import type { RegionId } from '../config/regions';
+import type { Rock } from './cliffs';
 import type { Sprite } from './decor';
 import type { Crop } from './landscape';
 
@@ -33,8 +34,8 @@ export interface Scenery {
   alpine: boolean;
   /** Wie dicht die Rücken bewaldet sind, 0 = Wiesenkuppen */
   wooded: number;
-  /** Farbe der Felswände an steilen Kanten */
-  cliffs: string | null;
+  /** Gestein, das an steilen Kanten zutage tritt */
+  cliffs: Rock | null;
   /** Blühende Heide oder grüne Wacholderheide */
   heath: 'purple' | 'green';
   lakes: number;
@@ -108,7 +109,7 @@ export const SCENERY: Record<RegionId, Scenery> = {
     ...COMMON,
     conifers: ['pine0', 'fir1', 'fir2'],
     wooded: 0.75,
-    cliffs: '#d3b27c',
+    cliffs: 'sandstone',
     backdrop: { kind: 'tables' },
   },
   rhoen: {
@@ -119,7 +120,7 @@ export const SCENERY: Record<RegionId, Scenery> = {
     ...COMMON,
     leafy: 0.3,
     wooded: 0.8,
-    cliffs: '#e6e0d0',
+    cliffs: 'limestone',
     lakes: 0.1,
     backdrop: { kind: 'hills', sizes: [300, 170, 120], dark: 0.12 },
   },
