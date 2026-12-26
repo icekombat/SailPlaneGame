@@ -160,12 +160,12 @@ body.lesson.with-field #field { display: flex; top: 100px; }
 #school, #lesson, #workshop, #lesson-end { background: rgb(14 32 54 / 72%); }
 #school-count { margin-top: 8px; }
 #lesson-list { columns: 2; column-gap: 28px; width: min(820px, 100%); text-align: left; }
-#lesson-list section { display: grid; gap: 8px; padding-bottom: 18px; break-inside: avoid; }
+#lesson-list section { display: grid; gap: 6px; padding-bottom: 14px; break-inside: avoid; }
 #lesson-list h3 { color: #ffd36b; font-size: 16px; font-weight: 700; }
 #lesson-end-badge { color: #ffd36b; font-weight: 700; }
 #workshop-body { width: min(980px, 100%); }
 #workshop-done:disabled { opacity: 0.45; cursor: default; }
-.screen #lesson-list button { display: flex; align-items: center; gap: 14px; padding: 11px 18px; background: var(--glass); color: #fff; font-size: 19px; text-align: left; }
+.screen #lesson-list button { display: flex; align-items: center; gap: 14px; padding: 8px 18px; background: var(--glass); color: #fff; font-size: 19px; text-align: left; }
 .screen #lesson-list button:hover { background: rgb(42 68 98 / 80%); }
 #lesson-list b { font-weight: 600; }
 #lesson-list i { flex: none; width: 30px; height: 30px; border-radius: 50%; background: rgb(255 255 255 / 18%); font-size: 16px; font-style: normal; font-weight: 700; line-height: 30px; text-align: center; }

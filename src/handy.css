@@ -68,7 +68,7 @@
   .pad button.small { grid-area: extra; width: 56px; height: 56px; font-size: 12.5px; }
   .pad button[data-hold='brakes'] { grid-area: brakes; }
   .pad button.exit { grid-area: exit; visibility: hidden; }
-  .pad button.big { grid-area: big; width: var(--big); height: var(--big); font-size: 15px; background: rgb(214 98 28 / 88%); }
+  .pad button.big { grid-area: big; padding: 0 10px; white-space: normal; width: var(--big); height: var(--big); font-size: 15px; background: rgb(214 98 28 / 88%); }
   .pad button.down, .pad button:active { background: rgb(255 255 255 / 40%); }
   body[data-phase='circling'] .pad .exit { visibility: visible; }
   /* An der Winde zählt nur das Ausklinken. */

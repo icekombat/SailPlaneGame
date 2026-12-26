@@ -4,7 +4,7 @@ Entwurf vom 26. Dezember 2026. Noch nichts davon ist gebaut.
 
 **Ziel:** Wer alle Lektionen durchhat, versteht, warum ein Segelflugzeug ohne Motor Hunderte Kilometer weit kommt, worauf Piloten achten und wie man selbst dazu kommt. Vorwissen braucht niemand.
 
-**Heute** erklärt die Flugschule in fünf Lektionen nur die Aufwinde. Es fehlen das Flugzeug selbst, Start und Landung, die Taktik auf Strecke und alles rund um den echten Sport.
+**Stand:** Das erste Paket ist gebaut. Zu den fünf Aufwind-Lektionen sind Gleitzahl, richtige Fahrt, Flächenbelastung, Wasserballast, Landen und Endanflug gekommen. Es fehlen noch der Start, die Wolken, die Außenlandung, mehr Taktik auf Strecke und alles rund um den echten Sport.
 
 ## So wird gelehrt
 
@@ -76,11 +76,11 @@ Vier Formen:
 
 ## Reihenfolge beim Bauen
 
-1. **Erstes Paket:** Gleitzahl (2), die richtige Fahrt (3), Flächenbelastung (6), Wasserballast (7), Landen (19), Endanflug (23). Das Spiel rechnet all das schon, es wird nur nirgends erklärt. Dabei entstehen Vergleichsflug und Werkstatt, die alle späteren Lektionen mitnutzen.
+1. **Erstes Paket (gebaut):** Gleitzahl (2), die richtige Fahrt (3), Flächenbelastung (6), Wasserballast (7), Landen (19), Endanflug (23). Das Spiel rechnet all das schon, es wird nur nirgends erklärt. Dabei entstehen Vergleichsflug und Werkstatt, die alle späteren Lektionen mitnutzen.
 2. **Zweites Paket:** Höhe ist dein Tank (1), zu langsam (4), Wolken lesen (15), in der Wolke (16), Schauer (17), Windenstart (18), Außenlandung (20).
 3. **Drittes Paket:** lange Flügel (5), schnell oder hoch (21) und alle Seiten Kurzwissen (8, 9, 22, 24, 25, 26).
 
-Bei 26 Lektionen braucht die Übersicht Kapitel. Das Abzeichen für die Flugschule sollte es je Kapitel geben, sonst wird es für Einsteiger unerreichbar.
+Bei 26 Lektionen braucht die Übersicht Kapitel. Die gibt es inzwischen, ebenso ein Abzeichen je Kapitel.
 
 ## Vor dem Bauen zu klären
 
