@@ -166,7 +166,7 @@ export class Air {
     }
     if (this.weather !== 'blue') lift += streetLift(this.world, x, alt, base, power);
     if (this.weather === 'showers') lift += showerLift(this.seed, x, alt, base, time);
-    if (this.weather === 'windy') lift += waveLift(this.world, x, alt, alt - this.world.heightAt(x), base);
+    if (this.weather === 'windy') lift += waveLift(this.world, x, alt, alt - this.world.heightAt(x), base) * Math.min(1, windPower(hour));
     return lift + ridgeLift(this.world, x, alt - this.world.heightAt(x), windPower(hour) * weather.wind);
   }
 }

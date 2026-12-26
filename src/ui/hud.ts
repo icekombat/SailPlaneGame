@@ -182,7 +182,7 @@ export class Hud {
     if (landing === 'soon' && before < 1400 && agl < 700) return 'Platz voraus: Gleich kannst du landen';
     if (s.weather === 'windy' && agl > 450) {
       if (g.lift > 35 && crestsBetween(game.world, g.x - 600, g.x + 600).length) return `Leewelle! ${act}: einkreisen und bis über die Wolken steigen`;
-      if (crestsBetween(game.world, g.x + 300, g.x + 2200).length) return 'Linsenwolke voraus: Darunter trägt die Leewelle';
+      if (s.hour < 19.8 && crestsBetween(game.world, g.x + 300, g.x + 2200).length) return 'Linsenwolke voraus: Darunter trägt die Leewelle';
     }
     const ridge = ridgeAt(game.world, g.x) ?? ridgeAt(game.world, g.x + 1800);
     if (game.world.region.ridge.peaks && ridge) {

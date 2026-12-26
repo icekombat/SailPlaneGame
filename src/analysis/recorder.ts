@@ -31,7 +31,7 @@ export function airAt(game: Game): AirKind | null {
     thermal: 0,
     ridge: ridgeLift(world, x, agl, windPower(hour) * wind),
     street: s.weather === 'blue' ? 0 : streetLift(world, x, alt, base, power),
-    wave: s.weather === 'windy' ? waveLift(world, x, alt, agl, base) : 0,
+    wave: s.weather === 'windy' ? waveLift(world, x, alt, agl, base) * Math.min(1, windPower(hour)) : 0,
     shower: s.weather === 'showers' ? showerLift(s.seed, x, alt, base, s.time) : 0,
   };
   parts.thermal = lift - parts.ridge - parts.street - parts.wave - parts.shower;
