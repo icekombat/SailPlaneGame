@@ -2,6 +2,7 @@ import './style.css';
 import { Sound } from './audio/audio';
 import { isWeather, weatherFor, type WeatherKind } from './air/weather';
 import { LEVEL_IDS, LEVELS, type Level } from './config/levels';
+import { CLUB, isPlaneId } from './config/planes';
 import { isRegion, REGION_IDS, regionForDay, REGIONS, type RegionId } from './config/regions';
 import { TUNING } from './config/tuning';
 import { Game } from './core/game';
@@ -11,11 +12,13 @@ import { allSeen, allSeenIn, SightWatcher, sightsSeenIn } from './meta/sights';
 import { BADGES, BadgeWatcher, tourDone, type BadgeId } from './meta/badges';
 import { dailySeed, dayKey, dayLabel, dayStreak } from './meta/daily';
 import { GhostRecorder, loadGhost, saveGhost, type GhostTrack } from './meta/ghost';
-import { bestAnywhere, loadBadges, loadBest, loadDaily, loadLessons, loadLevel, loadSights, loadWish, saveBadge, saveBest, saveDaily, saveLesson, saveLevel, saveSight, saveWish, type Wish } from './meta/storage';
+import { bestFlight, CLUB_AIRCRAFT, loadAircraft, planeName, planeOf, saveAircraft, type Aircraft } from './meta/hangar';
+import { loadBadges, loadBest, loadDaily, loadLessons, loadLevel, loadSights, loadWish, planeKey, saveBadge, saveBest, saveDaily, saveLesson, saveLevel, saveSight, saveWish, type Wish } from './meta/storage';
 import { createInstructor } from './school/instructor';
 import { judgeLesson, LESSONS, lessonGame, startLesson, type Lesson, type Outcome } from './school/lessons';
 import { Renderer } from './render/renderer';
 import { Hud } from './ui/hud';
+import { fillPlaneRow, showPlanes } from './ui/planes';
 import { showLesson, showLessonEnd, showSchool } from './ui/school';
 import { fillTitle, focusTitle, onMenu, showBadges, showFree, showLevelInfo, showPause, showResult, showScreen, type MenuChoice } from './ui/screens';
 
@@ -30,6 +33,8 @@ interface Route {
   region: RegionId;
   /** Kalendertag, wenn es eine Tagesstrecke ist */
   day: string | null;
+  /** Ohne Angabe das Vereinsflugzeug, wie auf jeder Tagesstrecke */
+  aircraft?: Aircraft;
 }
 
 /** Mit ?seed=123 lässt sich dieselbe Strecke immer wieder fliegen. */
@@ -47,18 +52,20 @@ const primary = fixedSeed !== null || fixedWeather || fixedRegion ? 'free' : 'da
 
 const saved = loadWish();
 let wish: Wish = { region: fixedRegion ?? saved.region, weather: fixedWeather ?? (fixedSeed === null ? saved.weather : null) };
+let aircraft = loadAircraft();
 /** Nach „Überrasch mich“ bringt auch „Neue Strecke“ wieder eine Überraschung. */
 let surprised = false;
 
 const randomSeed = () => Math.floor(Math.random() * 1e9);
-const freeRoute = (seed: number): Route => ({ seed, weather: wish.weather ?? weatherFor(seed), region: wish.region, day: null });
+const freeRoute = (seed: number): Route => ({ seed, weather: wish.weather ?? weatherFor(seed), region: wish.region, day: null, aircraft });
 const surpriseRoute = (): Route => {
   const seed = randomSeed();
-  return { seed, weather: weatherFor(seed), region: REGION_IDS[Math.floor(Math.random() * REGION_IDS.length)], day: null };
+  return { seed, weather: weatherFor(seed), region: REGION_IDS[Math.floor(Math.random() * REGION_IDS.length)], day: null, aircraft };
 };
 const dailyRoute = (date: Date): Route => ({ seed: dailySeed(date), weather: weatherFor(dailySeed(date)), region: regionForDay(date), day: dayKey(date) });
-/** Jede Stufe hat eigene Geister. */
-const routeKey = (r: Route) => `${r.seed}:${r.weather}${level === 'easy' ? '' : `:${level}`}${r.region === 'rhoen' ? '' : `:${r.region}`}`;
+const flownWith = (r: Route) => r.aircraft ?? CLUB_AIRCRAFT;
+/** Jede Stufe und jedes Flugzeug hat eigene Geister. */
+const routeKey = (r: Route) => `${r.seed}:${r.weather}${level === 'easy' ? '' : `:${level}`}${r.region === 'rhoen' ? '' : `:${r.region}`}${planeKey(flownWith(r).plane)}`;
 
 /** Wird nur im Titel gewechselt, nie während eines Flugs. */
 let level: Level = loadLevel();
@@ -72,7 +79,7 @@ let badges: BadgeWatcher | null = null;
 let sights: SightWatcher | null = null;
 let newBadges: BadgeId[] = [];
 /** Vom Titel aus geöffnete Seite */
-let page: 'badges' | 'info' | 'free' | 'school' | 'lesson' | 'lesson-end' | 'tour' | 'tour-stage' | 'import' | 'report' | null = null;
+let page: 'badges' | 'info' | 'free' | 'planes' | 'school' | 'lesson' | 'lesson-end' | 'tour' | 'tour-stage' | 'import' | 'report' | null = null;
 /** Laufende oder gerade erklärte Lektion */
 let lesson: Lesson | null = null;
 /** Fluglehrer, der die Lektion vorfliegt */
@@ -84,7 +91,8 @@ function prepare(next: Route): void {
   route = next;
   lesson = null;
   instructor = null;
-  attach(new Game(route.seed, route.weather, LEVELS[level].rules, REGIONS[route.region]), level);
+  const { plane, wet } = flownWith(route);
+  attach(new Game(route.seed, route.weather, LEVELS[level].rules, REGIONS[route.region], planeOf(plane), wet), level);
   game.events.on('finished', ({ result }) => finish(result));
 }
 
@@ -172,16 +180,18 @@ function start(next: Route): void {
 function finish(result: RunResult): void {
   const { points } = result;
   const { day } = route;
+  const { plane } = flownWith(route);
   // Geister alter Strecken werden irgendwann gelöscht, die Tageswertung bleibt.
   const before = Math.max(ghost?.points ?? 0, (day && loadDaily(level)[day]) || 0);
   if (recorder) saveGhost(routeKey(route), recorder.finish(points));
   if (day) saveDaily(day, points, level);
-  const newBest = saveBest(points, level, route.region);
+  const newBest = saveBest(points, level, route.region, plane);
   showResult(result, {
     level,
     newBest,
     region: route.region,
-    best: loadBest(level, route.region),
+    plane: plane === CLUB ? '' : planeName(plane),
+    best: loadBest(level, route.region, plane),
     newRouteBest: points > before,
     routeBest: before,
     badges: BADGES.filter((b) => newBadges.includes(b.id)),
@@ -198,6 +208,7 @@ function openTitle(): void {
 }
 
 function showTitle(today: Date, daily: Route): void {
+  const best = bestFlight(level);
   fillTitle({
     primary,
     dailyDate: dayLabel(today),
@@ -207,7 +218,8 @@ function showTitle(today: Date, daily: Route): void {
     // Für die Serie zählt jeder Tag, egal in welcher Stufe.
     streak: dayStreak(Object.assign({}, ...LEVEL_IDS.map(loadDaily)), today),
     fixedSeed,
-    best: bestAnywhere(level),
+    best: best.points,
+    bestPlane: best.plane === CLUB ? '' : planeName(best.plane),
     badges: BADGES.filter((b) => loadBadges().has(b.id)).length,
     lessons: LESSONS.filter((l) => loadLessons().has(l.id)).length,
     level,
@@ -232,7 +244,8 @@ function openFree(picked?: MenuChoice): void {
   page = 'free';
   offered = freeRoute(offered.seed);
   prepare(offered);
-  showFree(wish, loadBest(level, wish.region), sightsSeenIn(wish.region, loadSights()), picked);
+  fillPlaneRow(aircraft);
+  showFree(wish, loadBest(level, wish.region, aircraft.plane), sightsSeenIn(wish.region, loadSights()), picked);
 }
 
 function pick(choice: MenuChoice): void {
@@ -243,8 +256,21 @@ function pick(choice: MenuChoice): void {
   openFree(choice);
 }
 
+function pickPlane(choice: MenuChoice): void {
+  const [kind, name] = choice.split(':');
+  if (choice === 'plane:list') {
+    page = 'planes';
+    return showPlanes(aircraft.plane);
+  }
+  if (kind === 'plane') aircraft = { ...aircraft, plane: isPlaneId(name) ? name : CLUB };
+  else aircraft = { ...aircraft, wet: name === 'full' };
+  saveAircraft(aircraft);
+  openFree(kind === 'plane' ? 'plane:list' : choice);
+}
+
 function closePage(): void {
   const from = page;
+  if (from === 'planes') return openFree('plane:list');
   if (from === 'lesson' || from === 'lesson-end') return openSchool();
   // Hinter der Flugschule kann noch die Landschaft einer Übung liegen.
   if (from === 'school') openTitle();
@@ -298,7 +324,8 @@ function choose(choice: MenuChoice): void {
     case 'pro': return chooseLevel(choice);
     default: {
       const chosen = LESSONS.find((l) => choice === `lesson:${l.id}`);
-      return chosen ? openLesson(chosen) : pick(choice);
+      if (chosen) return openLesson(chosen);
+      return /^(plane|ballast):/.test(choice) ? pickPlane(choice) : pick(choice);
     }
   }
 }
@@ -347,7 +374,7 @@ function frame(now: number): void {
         recorder?.record();
         badges?.step();
         sights?.step();
-        controls = { ...controls, action: NO_CONTROLS.action, exit: NO_CONTROLS.exit };
+        controls = { ...controls, action: NO_CONTROLS.action, exit: NO_CONTROLS.exit, dump: false };
         rest -= TUNING.step;
       }
     }

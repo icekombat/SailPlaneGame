@@ -1,6 +1,7 @@
 import { TUNING } from '../config/tuning';
 import { clamp } from '../core/math';
 import type { GameState } from '../core/state';
+import { performanceOf } from './polar';
 
 const L = TUNING.launch;
 
@@ -24,7 +25,8 @@ export const releaseQuality = (angle: number) => clamp(1 - Math.abs(angle - Math
 
 export function release(s: GameState): number {
   const q = releaseQuality(s.launchAngle);
-  s.glider.speed = TUNING.flight.bestSpeed * 0.85 + L.speedBonus * q;
+  const { bestSpeed } = performanceOf(s.glider);
+  s.glider.speed = bestSpeed * 0.85 + L.speedBonus * (bestSpeed / TUNING.flight.bestSpeed) * q;
   s.glider.pitch = clamp(s.glider.pitch, -0.1, 0.35);
   return q;
 }

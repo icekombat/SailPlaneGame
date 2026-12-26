@@ -1,4 +1,5 @@
 import { cloudBase } from '../src/air/day';
+import type { Plane } from '../src/config/planes';
 import type { Region } from '../src/config/regions';
 import { CALM, type Rules } from '../src/config/rules';
 import { TUNING } from '../src/config/tuning';
@@ -6,6 +7,7 @@ import { Game } from '../src/core/game';
 import type { Circle, Controls } from '../src/core/state';
 import { arrivalHeight } from '../src/flight/flight';
 import { missingHeight } from '../src/flight/approach';
+import { performanceOf } from '../src/flight/polar';
 import { releaseQuality } from '../src/flight/launch';
 import type { WeatherKind } from '../src/air/weather';
 import { streetAt } from '../src/air/streets';
@@ -69,7 +71,7 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
         else if (!c.brakes && g.alt > base * 0.6) c.stick = -0.5 * Math.min(1, (g.alt / base - 0.6) / 0.3);
       }
       // Wer das Schütteln spürt, lässt nach.
-      if (game.rules.stall && c.stick > 0 && g.speed < TUNING.flight.bestSpeed * TUNING.stall.ratio) c.stick = 0;
+      if (game.rules.stall && c.stick > 0 && g.speed < performanceOf(g).bestSpeed * TUNING.stall.ratio) c.stick = 0;
       lastLift = g.lift;
     } else if (s.phase === 'circling') {
       const circle = s.circle!;
@@ -91,8 +93,8 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
 }
 
 /** Fliegt eine Runde zu Ende. */
-export function flyBot(seed: number, opts: BotOptions, weather?: WeatherKind, dt = 1 / 60, rules: Rules = CALM, region?: Region) {
-  const game = new Game(seed, weather, rules, region);
+export function flyBot(seed: number, opts: BotOptions, weather?: WeatherKind, dt = 1 / 60, rules: Rules = CALM, region?: Region, plane?: Plane, wet = false) {
+  const game = new Game(seed, weather, rules, region, plane, wet);
   const s = game.state;
   const pilot = createPilot(game, opts);
   const stats = { circles: 0, circleTime: 0 };

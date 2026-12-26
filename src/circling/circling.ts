@@ -2,6 +2,7 @@ import type { Air } from '../air/air';
 import { TUNING } from '../config/tuning';
 import { approach } from '../core/math';
 import { readVario } from '../flight/flight';
+import { performanceOf } from '../flight/polar';
 import type { TapQuality } from '../core/events';
 import type { Circle, Controls, GameState } from '../core/state';
 
@@ -28,6 +29,7 @@ const planeZ = (c: Circle) => c.cz - C.radius * Math.cos(c.angle);
 export function stepCircle(s: GameState, air: Air, controls: Controls, dt: number): void {
   const g = s.glider;
   const c = s.circle!;
+  const { circleSpeed, circleSink } = performanceOf(g);
   c.time += dt;
   c.cooldown = Math.max(0, c.cooldown - dt);
   c.angle = (c.angle + (2 * Math.PI * dt) / C.period) % (2 * Math.PI);
@@ -42,11 +44,11 @@ export function stepCircle(s: GameState, air: Air, controls: Controls, dt: numbe
 
   // Überschüssige Fahrt wird beim Eindrehen zu Höhe.
   const before = g.speed;
-  g.speed += (C.speed - g.speed) * approach(3, dt);
+  g.speed += (circleSpeed - g.speed) * approach(3, dt);
   g.alt += (before ** 2 - g.speed ** 2) / (2 * TUNING.flight.gravity);
 
   g.lift = air.liftAt(g.x, g.alt, s.time, planeZ(c));
-  g.vario = g.lift - C.sink - C.brakeSink * g.brakes;
+  g.vario = g.lift - circleSink - C.brakeSink * g.brakes;
   g.alt += g.vario * dt;
   readVario(g, air.rules.lag, dt);
 
@@ -82,8 +84,9 @@ export function tapCentre(s: GameState, air: Air): TapQuality | null {
 export function exitCircle(s: GameState): void {
   const g = s.glider;
   // Zum Losfliegen wird etwas Höhe in Fahrt getauscht.
-  g.alt -= Math.max(0, C.exitSpeed ** 2 - g.speed ** 2) / (2 * TUNING.flight.gravity);
-  g.speed = Math.max(g.speed, C.exitSpeed);
+  const { exitSpeed } = performanceOf(g);
+  g.alt -= Math.max(0, exitSpeed ** 2 - g.speed ** 2) / (2 * TUNING.flight.gravity);
+  g.speed = Math.max(g.speed, exitSpeed);
   if (g.heading > Math.PI) g.heading -= 2 * Math.PI;
   s.circle = null;
 }
