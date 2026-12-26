@@ -29,6 +29,7 @@
     <div id="hud">
       <!-- Am Handy eine flache Kopfzeile und darunter eine Spalte für Meldungen, sonst ohne Wirkung -->
       <div id="top">
+        <button id="pause-button" data-press="pause" tabindex="-1" aria-label="Pause"></button>
         <div id="distance"><span id="km">0,0</span> <small>km</small></div>
         <div id="day">
           <span id="clock">11:00</span> <span id="weather"></span>
@@ -75,6 +76,7 @@
         <button data-hold="down" aria-label="Nase runter">▼</button>
       </div>
       <div class="pad right">
+        <button class="small" data-press="dump" id="water-key" hidden>Wasser<b></b></button>
         <button class="small" data-hold="brakes">Klappen</button>
         <button class="small exit" data-press="exit">Weiter</button>
         <button class="big" data-press="action" id="action-label">Kreisen</button>

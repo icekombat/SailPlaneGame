@@ -29,12 +29,15 @@
 .plane-facts b { font-size: 15.5px; font-weight: 650; white-space: nowrap; }
 .plane-facts span:nth-child(-n + 2) b { font-size: 19px; line-height: 1.1; color: #ffd36b; }
 
-/* Wasser an Bord: neben den Instrumenten, am Handy ein Tippknopf */
+/* Wasser an Bord: neben den Instrumenten, am Handy bei den Tasten */
 #water { position: absolute; left: calc(100% + 8px); bottom: 0; display: grid; justify-items: start; gap: 1px; padding: 8px 14px; border: 1px solid rgb(143 199 238 / 60%); border-radius: 12px; background: var(--glass); color: #fff; font: inherit; font-size: 12px; text-align: left; white-space: nowrap; cursor: pointer; pointer-events: auto; touch-action: none; }
 #water b { font-size: 18px; line-height: 1.1; }
 #water.open { border-color: #8fc7ee; background: rgb(36 96 150 / 85%); }
 #water kbd { min-width: 0; margin: 0 2px 0 0; padding: 0 5px; font-size: 11px; }
-@media (pointer: coarse) { #water kbd { display: none; } #water { min-height: 44px; } }
+@media (pointer: coarse) { #water { display: none; } }
+.pad #water-key { border-color: rgb(143 199 238 / 60%); line-height: 1.15; }
+.pad #water-key b { display: block; font-size: 14.5px; }
+.pad #water-key.open { border-color: #8fc7ee; background: rgb(36 96 150 / 85%); }
 
 @media (max-width: 760px) {
   .screen .plane { grid-template-columns: 104px minmax(0, 1fr); gap: 5px 12px; padding: 8px 10px; }
@@ -57,6 +60,7 @@
   #free #weather-list { gap: 5px; margin-top: 0; }
   .screen .plane-pick { gap: 10px; padding: 5px 11px; font-size: 15px; }
   .plane-pick svg { width: 54px; height: 25px; }
+  .plane-pick:not(:only-child) svg { display: none; }
   .plane-pick i { font-size: 12.5px; }
   .tanks { padding: 2px; }
   .screen .tanks button { padding: 5px 9px; font-size: 13.5px; }

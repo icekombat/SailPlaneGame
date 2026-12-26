@@ -131,9 +131,13 @@ export function fillPlaneRow({ plane: choice, wet }: Aircraft): void {
 export function updateWater(game: Game): void {
   const { water = 0, dumping = false } = game.state.glider;
   const chip = el('water');
-  chip.hidden = water <= 0;
+  el('water-key').hidden = chip.hidden = water <= 0;
   if (chip.hidden) return;
   chip.classList.toggle('open', dumping);
   el('water-left').textContent = `${Math.ceil(water)} l`;
   el('water-act').textContent = dumping ? 'schließen' : 'ablassen';
+  // Am Handy liegt derselbe Knopf bei den Tasten.
+  const key = el('water-key');
+  key.classList.toggle('open', dumping);
+  key.lastElementChild!.textContent = `${Math.ceil(water)} l`;
 }

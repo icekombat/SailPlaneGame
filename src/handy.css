@@ -53,6 +53,10 @@
 
 /* Tasten in Daumenreichweite. Das Instrument sitzt zwischen ihnen, deshalb rückt es etwas nach links. */
 @media (pointer: coarse) {
+  /* Zwei Striche, die Fläche zum Tippen reicht über das Zeichen hinaus. */
+  #pause-button { position: relative; display: block; flex: none; width: 14px; height: 18px; margin: 0 4px 0 2px; padding: 0; border: solid #fff; border-width: 0 4px; border-radius: 0; background: none; pointer-events: auto; touch-action: none; }
+  #pause-button::after { content: ''; position: absolute; inset: -14px -16px -14px -18px; }
+  body[data-phase='ready'] #pause-button, body[data-phase='finished'] #pause-button { visibility: hidden; }
   #touch { position: fixed; inset: auto 0 0; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); pointer-events: none; }
   body[data-phase='ready'] #touch, body[data-phase='finished'] #touch, body[data-phase='rollout'] #touch { display: none; }
   .pad { --big: clamp(84px, 26vw, 104px); display: grid; gap: 8px; }

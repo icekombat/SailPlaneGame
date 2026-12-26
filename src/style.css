@@ -180,7 +180,7 @@ body.lesson #field, body.lesson #distance { display: none; }
 .lesson-page dt { color: #ffd36b; font-size: 14.5px; font-weight: 700; }
 .screen .lesson-goal { font-size: 17px; }
 
-#touch { display: none; }
+#touch, #pause-button { display: none; }
 @media (pointer: coarse) { .keys, .keys-only { display: none; } }
 @media (max-width: 760px) and (orientation: portrait) {
   #free .quiet { font-size: 14.5px !important; }

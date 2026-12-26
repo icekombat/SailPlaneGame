@@ -36,6 +36,8 @@ export interface FlightScale {
   /** Macht aus Metern je Sekunde das angezeigte Steigen */
   climbToMs: number;
   gravity: number;
+  /** Weg je Höhe geteilt durch die Gleitzahl aus dem Datenblatt, ohne Angabe 1 */
+  glide?: number;
   /** Ungefähre Dauer eines Vollkreises in Sekunden */
   circle: number;
 }

@@ -151,7 +151,7 @@ function straightRuns({ points }: FlightLog, segments: Segment[]): Range[] {
   return out;
 }
 
-function glideOf({ points }: FlightLog, energy: Float64Array, runs: Range[]): FlightAnalysis['glide'] {
+function glideOf({ points, scale }: FlightLog, energy: Float64Array, runs: Range[]): FlightAnalysis['glide'] {
   let metres = 0;
   let lost = 0;
   for (const { from, to } of runs) {
@@ -159,7 +159,7 @@ function glideOf({ points }: FlightLog, energy: Float64Array, runs: Range[]): Fl
     lost += energy[from] - energy[to];
   }
   if (metres < LOSS_WINDOW.min) return null;
-  return { metres, ratio: lost > 0 ? metres / lost : null };
+  return { metres, ratio: lost > 0 ? metres / lost / (scale.glide ?? 1) : null };
 }
 
 function median(values: number[]): number {

@@ -4,11 +4,12 @@ import { waveLift } from '../air/waves';
 import { showerLift, WEATHER } from '../air/weather';
 import { TUNING } from '../config/tuning';
 import type { Game } from '../core/game';
+import { GLIDE } from '../flight/polar';
 import { ridgeLift } from '../world/ridges';
 import { sightsBetween } from '../world/sights';
 import type { AirKind, FlightLog, FlightMark, FlightPoint, FlightScale } from './flight-log';
 
-export const GAME_SCALE: FlightScale = { climbToMs: TUNING.display.climbToMs, gravity: TUNING.flight.gravity, circle: TUNING.circle.period };
+export const GAME_SCALE: FlightScale = { climbToMs: TUNING.display.climbToMs, gravity: TUNING.flight.gravity, glide: GLIDE, circle: TUNING.circle.period };
 
 const PER_SECOND = 6;
 /** Sind es mehr, fällt jeder zweite Punkt weg. So bleibt auch ein endloser Flug klein. */

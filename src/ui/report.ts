@@ -79,7 +79,7 @@ function stats(a: FlightAnalysis): Stat[] {
   if (a.centring) out.push(['Zentriert', percent(a.centring.share), a.centring.basis === 'possible' ? 'des möglichen Steigens' : 'deines besten Kreises im Schnitt']);
   if (a.glide) {
     const { ratio } = a.glide;
-    out.push(['Gleitzahl', ratio === null || ratio > 99 ? 'über 1:99' : `1:${Math.round(ratio)}`, ratio === null ? 'geradeaus keine Höhe verloren' : `${Math.round(ratio)} m weit je Meter Höhe`]);
+    out.push(['Gleitzahl', ratio === null || ratio > 99 ? 'über 1:99' : `1:${Math.round(ratio)}`, ratio === null ? 'geradeaus keine Höhe verloren' : 'geradeaus, mit allem Steigen und Sinken']);
   }
   if (a.loss) out.push(['Größter Höhenverlust', `${signed(-ten(a.loss.height))} m`, `km ${km(a.loss.fromKm)} bis ${km(a.loss.toKm)}${a.loss.cause ? `, ${CAUSES[a.loss.cause]}` : ''}`]);
   return out;
