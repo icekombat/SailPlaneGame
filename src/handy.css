@@ -77,7 +77,7 @@
 }
 
 /* Neben der Karte des Platzes bliebe dem Ziel einer Übung sonst nur ein schmaler Streifen. */
-@media (max-width: 480px) { body.with-field :is(#weather, #daybar, #field-bonus) { display: none; } }
+@media (max-width: 480px) { body.with-field :is(#weather, #daybar) { display: none; } }
 
 /* Querformat am Handy: Alles, was viel Platz braucht, rückt hinter das Flugzeug nach links. */
 @media (max-height: 480px) and (orientation: landscape) {

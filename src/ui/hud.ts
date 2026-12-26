@@ -79,7 +79,7 @@ export class Hud {
       if (!inside) this.toast('Wieder freie Sicht', 'good', 1.4);
       else if (!aids.hints) this.toast('In der Wolke: Jetzt hilft nur noch das Vario', 'bad', 2.4);
     });
-    game.events.on('airfieldPassed', ({ count }) =>
+    if (!lesson) game.events.on('airfieldPassed', ({ count }) =>
       this.toast(`Platz ${count} überflogen, nächster Bonus ×${airfieldMultiplier(count + 1).toLocaleString('de-DE')}`, 'good', 2.4));
   }
 

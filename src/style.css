@@ -152,6 +152,8 @@ kbd { display: inline-block; min-width: 28px; margin-right: 5px; padding: 3px 8p
 #goal i { display: block; width: 0; height: 100%; border-radius: 4px; background: #ffd36b; }
 body.lesson #goal { display: block; }
 body.lesson #field, body.lesson #distance { display: none; }
+/* Bonuspunkte gibt es in der Übung nicht. */
+body.lesson #field-bonus { display: none; }
 body.lesson.with-field #field { display: flex; top: 100px; }
 #lesson-live { position: absolute; left: max(22px, env(safe-area-inset-left)); width: 270px; padding: 10px 14px; border-radius: 12px; background: var(--glass); font-size: 14px; line-height: 1.3; }
 .extras { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }

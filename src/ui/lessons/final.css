@@ -17,5 +17,3 @@
 .home .goal-text { fill: #fff; font-size: 11px; text-anchor: end; }
 .home .glide { fill: none; stroke: var(--tone); stroke-width: 2.5; stroke-dasharray: 6 4; }
 .home .self { fill: #fff; }
-/* Bonuspunkte gibt es in der Übung nicht. */
-body:has(.home) #field-bonus { display: none; }
