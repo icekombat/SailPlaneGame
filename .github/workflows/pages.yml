@@ -1,9 +1,11 @@
-# Stellt das Spiel auf GitHub Pages. Startet nur von Hand unter „Actions“, nie bei einem Push.
+# Stellt das Spiel auf GitHub Pages. Startet bei jedem Push auf main, auf Wunsch auch von Hand unter „Actions“.
 # Vorher einmal unter Settings > Pages als Quelle „GitHub Actions“ wählen.
 name: Spiel veröffentlichen
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 
 permissions: {}
 

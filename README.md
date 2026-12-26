@@ -50,6 +50,6 @@ Die Anzeige auf Handy und Tablet steht in `src/handy.css`, Offline-Betrieb und w
 
 Alles Nötige steckt in `dist/index.html`. Liegt der ganze Ordner `dist` auf einer https-Seite, lässt sich das Spiel auf dem Startbildschirm ablegen und läuft nach dem ersten Besuch auch ohne Netz (`public/sw.js`). Neue Fassungen kommen beim nächsten Öffnen mit Netz an.
 
-Veröffentlicht wird nur von Hand: unter Actions „Spiel veröffentlichen“ starten (`.github/workflows/pages.yml`). Vorher einmal unter Settings > Pages als Quelle „GitHub Actions“ wählen. Bei einem privaten Repo braucht das GitHub Pro oder Team, und die Seite selbst ist immer öffentlich.
+Jeder Push auf `main` veröffentlicht das Spiel, sofern alle Tests durchlaufen (`.github/workflows/pages.yml`). Von Hand geht es unter Actions mit „Spiel veröffentlichen“. Vorher einmal unter Settings > Pages als Quelle „GitHub Actions“ wählen. Bei einem privaten Repo braucht das GitHub Pro oder Team, und die Seite selbst ist immer öffentlich.
 
 Wie man Anfänger beim ersten Spielen beobachtet, steht in `docs/spieltest.md`.
