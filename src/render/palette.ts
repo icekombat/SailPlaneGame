@@ -41,7 +41,23 @@ const KEYS: Key[] = [
   key(20.5, 0.68, '#171d45 #4a3c6c #b8606b #ff8258 #443c63 #332f52 #262743 #937693 #41385f #2f2a56'),
 ];
 
+let current: Palette | null = null;
+let currentHour = NaN;
+
+/**
+ * Licht zur Stunde. Es ändert sich in so feinen Stufen, dass man sie nicht sieht. Dazwischen
+ * kommt dasselbe Objekt zurück, daran erkennen andere Bilder, dass sie noch stimmen.
+ */
 export function paletteAt(hour: number): Palette {
+  const step = Math.round(hour * 200);
+  if (!current || step !== currentHour) {
+    currentHour = step;
+    current = mixPalette(step / 200);
+  }
+  return current;
+}
+
+function mixPalette(hour: number): Palette {
   const h = clamp(hour, KEYS[0].hour, KEYS[KEYS.length - 1].hour);
   let i = 1;
   while (i < KEYS.length - 1 && KEYS[i].hour < h) i++;
@@ -58,9 +74,20 @@ export function paletteAt(hour: number): Palette {
 }
 
 const parsed = new Map<string, RGB>();
+const mixed = new WeakMap<Palette, Map<string, string>>();
 /** Grundfarbe eines Objekts im Licht der aktuellen Tageszeit. */
 export function lit(color: string, p: Palette, alpha = 1): string {
-  let c = parsed.get(color);
-  if (!c) parsed.set(color, (c = hex(color)));
-  return css(mix(c, p.tint, p.tintAmount), alpha);
+  let known = mixed.get(p);
+  if (!known) mixed.set(p, (known = new Map()));
+  // Viele Dinge im Bild haben dieselbe Farbe, durchsichtige Töne sind seltener.
+  const key = alpha === 1 ? color : `${color}${alpha}`;
+  let out = known.get(key);
+  if (!out) {
+    let c = parsed.get(color);
+    if (!c) parsed.set(color, (c = hex(color)));
+    // Stufenlos wechselnde Deckkraft soll den Speicher nicht füllen.
+    if (known.size > 400) known.clear();
+    known.set(key, (out = css(mix(c, p.tint, p.tintAmount), alpha)));
+  }
+  return out;
 }

@@ -3,6 +3,7 @@ import { hash, noise } from '../core/random';
 import type { Camera } from './camera';
 import { css, lit, mix, type Palette, type RGB } from './palette';
 import type { Backdrop } from './scenery';
+import { drawTables, type TableRange } from './tables';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -10,58 +11,70 @@ type Ctx = CanvasRenderingContext2D;
 const zoomOf = (cam: Camera) => cam.ui * (0.75 + 0.6 * cam.scale);
 const shiftOf = (cam: Camera, parallax: number) => cam.centre * 0.4 * parallax;
 
-function path(ctx: Ctx, xs: number[], ys: number[]) {
-  ctx.beginPath();
-  xs.forEach((x, i) => (i ? ctx.lineTo(x, ys[i]) : ctx.moveTo(x, ys[i])));
+/** Kante einer Kette auf dem Bildschirm */
+interface Line {
+  xs: Float32Array;
+  ys: Float32Array;
+  count: number;
 }
 
-/** Füllt von der Kante bis zum unteren Bildrand. */
-function fillDown(ctx: Ctx, cam: Camera, xs: number[], ys: number[], fill: string | CanvasGradient) {
-  path(ctx, xs, ys);
-  ctx.lineTo(xs[xs.length - 1], cam.height);
-  ctx.lineTo(xs[0], cam.height);
+const pool: Line[] = [];
+/** Holt die Kante Nummer `slot` aus dem Vorrat, damit nicht jedes Bild neuen Speicher braucht. */
+function lineOf(slot: number, count: number): Line {
+  let line = pool[slot];
+  if (!line || line.xs.length < count) pool[slot] = line = { xs: new Float32Array(count + 64), ys: new Float32Array(count + 64), count };
+  line.count = count;
+  return line;
+}
+
+function path(ctx: Ctx, { xs, ys, count }: Line) {
+  ctx.beginPath();
+  ctx.moveTo(xs[0], ys[0]);
+  for (let i = 1; i < count; i++) ctx.lineTo(xs[i], ys[i]);
+}
+
+/** Spalten, für die gemerkt wird, ab welcher Höhe alles verdeckt ist */
+const COLUMNS = 24;
+
+/** Füllt von der Kante bis dorthin, wo ohnehin die nächste Kette oder der Boden alles verdeckt. */
+function fillDown(ctx: Ctx, cam: Camera, line: Line, floor: Float32Array, fill: string | CanvasGradient) {
+  path(ctx, line);
+  const wide = cam.width / COLUMNS;
+  for (let c = COLUMNS - 1; c >= 0; c--) {
+    ctx.lineTo(c === COLUMNS - 1 ? line.xs[line.count - 1] : (c + 1) * wide, floor[c] + 2);
+    ctx.lineTo(c ? c * wide : line.xs[0], floor[c] + 2);
+  }
   ctx.fillStyle = fill;
   ctx.fill();
 }
 
-/** Sanfte Mittelgebirgskette. Die nächste ist bewaldet. */
-function hillRange(ctx: Ctx, cam: Camera, seed: number, layer: number, parallax: number, size: number, base: number, color: RGB, p: Palette) {
-  const zoom = zoomOf(cam);
-  const offset = shiftOf(cam, parallax);
-  const bottom = cam.groundLine - base * cam.ui;
-  // Stützstellen hängen an der Landschaft, sonst wabert die Kante beim Vorbeiziehen.
-  const step = 7;
-  const first = Math.floor(offset / step);
-  const count = Math.ceil(cam.width / zoom / step) + 2;
-  const xs: number[] = [];
-  const ys: number[] = [];
-  for (let i = first; i <= first + count; i++) {
-    const u = (i * step) / size;
-    const relief = noise(seed, u, 300 + layer) * 0.62 + noise(seed, u * 2.3, 310 + layer) * 0.28 + noise(seed, u * 6.1, 320 + layer) * 0.1;
-    const wood = layer === 3 ? hash(seed, i, 330) * 0.026 : 0;
-    xs.push((i * step - offset) * zoom);
-    ys.push(bottom - (relief + wood) * size * 0.62 * zoom);
-  }
-  const fill = ctx.createLinearGradient(0, bottom - size * 0.5 * zoom, 0, bottom + 40);
-  fill.addColorStop(0, css(color));
-  fill.addColorStop(1, css(mix(color, p.skyLow, 0.5)));
-  fillDown(ctx, cam, xs, ys, fill);
-  ctx.strokeStyle = css(p.sun, 0.2);
-  ctx.lineWidth = cam.ui;
-  path(ctx, xs, ys);
-  ctx.stroke();
+/** Eine Kette, deren Kante schon feststeht. Gemalt wird sie erst, wenn klar ist, was davor steht. */
+interface Chain {
+  line: Line;
+  paint(floor: Float32Array): void;
 }
 
-interface Range {
-  layer: number;
-  parallax: number;
-  /** Abstand und Höhe der Gipfel */
-  gap: number;
-  tall: number;
-  base: number;
-  /** Ab diesem Anteil der größten Höhe liegt Schnee */
-  snow: number;
-  color: RGB;
+/** Bis zum Boden, abzüglich dessen, was die Kette davor verdeckt */
+function floorBehind(cam: Camera, ahead: Float32Array | null, { xs, ys, count }: Line): Float32Array {
+  const floor = new Float32Array(COLUMNS).fill(-Infinity);
+  const column = (x: number) => Math.min(COLUMNS - 1, Math.max(0, Math.floor((x / cam.width) * COLUMNS)));
+  for (let i = 1; i < count; i++) {
+    const y = Math.max(ys[i - 1], ys[i]);
+    const a = column(xs[i - 1]);
+    const b = column(xs[i]);
+    floor[a] = Math.max(floor[a], y);
+    floor[b] = Math.max(floor[b], y);
+  }
+  for (let c = 0; c < COLUMNS; c++) floor[c] = Math.min(floor[c], ahead ? ahead[c] : cam.groundLine);
+  return floor;
+}
+
+/** Malt von hinten nach vorn. Jede Kette reicht nur so weit hinab, wie man sie sieht. */
+function paintChains(cam: Camera, chains: readonly Chain[]) {
+  const floors: Float32Array[] = [];
+  floors[chains.length - 1] = new Float32Array(COLUMNS).fill(cam.groundLine);
+  for (let i = chains.length - 2; i >= 0; i--) floors[i] = floorBehind(cam, floors[i + 1], chains[i + 1].line);
+  chains.forEach((chain, i) => chain.paint(floors[i]));
 }
 
 /** Höhe und Schneetiefe an einer Stützstelle */
@@ -84,8 +97,55 @@ function remembered(key: string, compute: (i: number) => Sample): (i: number) =>
   };
 }
 
+/** Sanfte Mittelgebirgskette. Die nächste ist bewaldet. */
+function hillRange(ctx: Ctx, cam: Camera, seed: number, layer: number, parallax: number, size: number, base: number, color: RGB, p: Palette): Chain {
+  const zoom = zoomOf(cam);
+  const offset = shiftOf(cam, parallax);
+  const bottom = cam.groundLine - base * cam.ui;
+  // Stützstellen hängen an der Landschaft, sonst wabert die Kante beim Vorbeiziehen.
+  const step = 7;
+  const first = Math.floor(offset / step);
+  const count = Math.ceil(cam.width / zoom / step) + 3;
+  const line = lineOf(layer, count);
+  const sample = remembered(`h${seed}:${layer}:${size}`, (i) => {
+    const u = (i * step) / size;
+    const relief = noise(seed, u, 300 + layer) * 0.62 + noise(seed, u * 2.3, 310 + layer) * 0.28 + noise(seed, u * 6.1, 320 + layer) * 0.1;
+    const wood = layer === 3 ? hash(seed, i, 330) * 0.026 : 0;
+    return [(relief + wood) * size * 0.62, 0];
+  });
+  for (let n = 0; n < count; n++) {
+    line.xs[n] = ((first + n) * step - offset) * zoom;
+    line.ys[n] = bottom - sample(first + n)[0] * zoom;
+  }
+  return {
+    line,
+    paint(floor) {
+      const fill = ctx.createLinearGradient(0, bottom - size * 0.5 * zoom, 0, bottom + 40);
+      fill.addColorStop(0, css(color));
+      fill.addColorStop(1, css(mix(color, p.skyLow, 0.5)));
+      fillDown(ctx, cam, line, floor, fill);
+      ctx.strokeStyle = css(p.sun, 0.2);
+      ctx.lineWidth = cam.ui;
+      path(ctx, line);
+      ctx.stroke();
+    },
+  };
+}
+
+interface Range {
+  layer: number;
+  parallax: number;
+  /** Abstand und Höhe der Gipfel */
+  gap: number;
+  tall: number;
+  base: number;
+  /** Ab diesem Anteil der größten Höhe liegt Schnee */
+  snow: number;
+  color: RGB;
+}
+
 /** Schroffe Kette aus einzelnen Gipfeln, rechts im Licht, links im Schatten. */
-function peakRange(ctx: Ctx, cam: Camera, seed: number, p: Palette, r: Range) {
+function peakRange(ctx: Ctx, cam: Camera, seed: number, p: Palette, r: Range): Chain {
   const zoom = zoomOf(cam);
   const offset = shiftOf(cam, r.parallax);
   const bottom = cam.groundLine - r.base * cam.ui;
@@ -117,56 +177,64 @@ function peakRange(ctx: Ctx, cam: Camera, seed: number, p: Palette, r: Range) {
   const heightAt = (x: number) => sample(Math.round(x / STEP))[0];
   const step = STEP;
   const first = Math.floor(offset / step) - 1;
-  const count = Math.ceil(cam.width / zoom / step) + 3;
+  const count = Math.ceil(cam.width / zoom / step) + 4;
   const sx = (x: number) => (x - offset) * zoom;
-  const xs: number[] = [];
-  const ys: number[] = [];
-  const snow: number[] = [];
-  for (let i = first; i <= first + count; i++) {
-    const [h, white] = sample(i);
-    xs.push(sx(i * step));
-    ys.push(bottom - h * zoom);
-    snow.push(white * zoom);
+  const line = lineOf(3 + r.layer, count);
+  for (let n = 0; n < count; n++) {
+    line.xs[n] = sx((first + n) * step);
+    line.ys[n] = bottom - sample(first + n)[0] * zoom;
   }
-  const rock = ctx.createLinearGradient(0, bottom - r.tall * zoom, 0, bottom + 30);
-  rock.addColorStop(0, css(r.color));
-  rock.addColorStop(1, css(mix(r.color, p.skyLow, 0.6)));
-  fillDown(ctx, cam, xs, ys, rock);
+  const paint = (floor: Float32Array) => {
+    const rock = ctx.createLinearGradient(0, bottom - r.tall * zoom, 0, bottom + 30);
+    rock.addColorStop(0, css(r.color));
+    rock.addColorStop(1, css(mix(r.color, p.skyLow, 0.6)));
+    fillDown(ctx, cam, line, floor, rock);
 
-  path(ctx, xs, ys);
-  for (let i = xs.length - 1; i >= 0; i--) ctx.lineTo(xs[i], ys[i] + snow[i]);
-  ctx.fillStyle = css(mix(p.cloudLight, p.skyLow, 0.15), 0.94);
-  ctx.fill();
-
-  const shade = mix(r.color, [38, 52, 84], 0.55);
-  for (let n = Math.floor(offset / r.gap) - 2; n <= Math.floor((offset + cam.width / zoom) / r.gap) + 2; n++) {
-    const k = peak(n);
-    // Nur Gipfel, die nicht in der Flanke eines größeren stecken
-    if (heightAt(k.x) > k.tall + 0.24 * r.tall) continue;
-    const y = (x: number) => bottom - heightAt(x) * zoom;
-    const reach = k.left * 0.85;
+    // Schnee liegt nur auf den hohen Gipfeln, also genügt je Gipfel ein kleiner Fleck.
+    ctx.fillStyle = css(mix(p.cloudLight, p.skyLow, 0.15), 0.94);
     ctx.beginPath();
-    ctx.moveTo(sx(k.x), y(k.x));
-    for (let d = step; d <= reach; d += step) ctx.lineTo(sx(k.x - d), y(k.x - d));
-    // Zurück entlang der gezackten Kante zwischen Licht und Schatten
-    const foot = bottom - k.tall * 0.16 * zoom;
-    const top = y(k.x);
-    for (let j = 1; j <= 9; j++) {
-      const t = j / 10;
-      const jag = (j % 2 ? 0.09 : -0.05) * r.gap * (0.5 + hash(seed, n * 16 + j, 420 + r.layer));
-      ctx.lineTo(sx(k.x - reach * 0.5 * (1 - t) + jag * (1 - t)), foot + (top - foot) * t);
+    for (let n = 0; n < count; n++) {
+      if (!sample(first + n)[1]) continue;
+      const from = Math.max(0, n - 1);
+      while (n < count && sample(first + n)[1]) n++;
+      const to = Math.min(count - 1, n);
+      ctx.moveTo(line.xs[from], line.ys[from]);
+      for (let k = from + 1; k <= to; k++) ctx.lineTo(line.xs[k], line.ys[k]);
+      for (let k = to; k >= from; k--) ctx.lineTo(line.xs[k], line.ys[k] + sample(first + k)[1] * zoom);
     }
-    ctx.closePath();
-    const dark = ctx.createLinearGradient(0, top, 0, foot);
-    dark.addColorStop(0, css(shade, 0.62));
-    dark.addColorStop(1, css(shade, 0.06));
-    ctx.fillStyle = dark;
     ctx.fill();
-  }
-  ctx.strokeStyle = css(p.sun, 0.35);
-  ctx.lineWidth = cam.ui * 0.9;
-  path(ctx, xs, ys);
-  ctx.stroke();
+
+    const shade = mix(r.color, [38, 52, 84], 0.55);
+    for (let n = Math.floor(offset / r.gap) - 2; n <= Math.floor((offset + cam.width / zoom) / r.gap) + 2; n++) {
+      const k = peak(n);
+      // Nur Gipfel, die nicht in der Flanke eines größeren stecken
+      if (heightAt(k.x) > k.tall + 0.24 * r.tall || sx(k.x + r.gap * 0.1) < 0 || sx(k.x - k.left) > cam.width) continue;
+      const y = (x: number) => bottom - heightAt(x) * zoom;
+      const reach = k.left * 0.85;
+      ctx.beginPath();
+      ctx.moveTo(sx(k.x), y(k.x));
+      for (let d = step; d <= reach; d += step) ctx.lineTo(sx(k.x - d), y(k.x - d));
+      // Zurück entlang der gezackten Kante zwischen Licht und Schatten
+      const foot = bottom - k.tall * 0.16 * zoom;
+      const top = y(k.x);
+      for (let j = 1; j <= 9; j++) {
+        const t = j / 10;
+        const jag = (j % 2 ? 0.09 : -0.05) * r.gap * (0.5 + hash(seed, n * 16 + j, 420 + r.layer));
+        ctx.lineTo(sx(k.x - reach * 0.5 * (1 - t) + jag * (1 - t)), foot + (top - foot) * t);
+      }
+      ctx.closePath();
+      const dark = ctx.createLinearGradient(0, top, 0, foot);
+      dark.addColorStop(0, css(shade, 0.62));
+      dark.addColorStop(1, css(shade, 0.06));
+      ctx.fillStyle = dark;
+      ctx.fill();
+    }
+    ctx.strokeStyle = css(p.sun, 0.35);
+    ctx.lineWidth = cam.ui * 0.9;
+    path(ctx, line);
+    ctx.stroke();
+  };
+  return { line, paint };
 }
 
 function turbine(ctx: Ctx, x: number, y: number, h: number, angle: number, color: string) {
@@ -230,7 +298,7 @@ function plain(ctx: Ctx, cam: Camera, p: Palette, seed: number, clock: number, l
   land.addColorStop(0, css(mix(p.hillFar, haze, 0.35)));
   land.addColorStop(1, css(mix(p.hillNear, haze, 0.1)));
   ctx.fillStyle = land;
-  ctx.fillRect(0, horizon, cam.width, cam.height - horizon);
+  ctx.fillRect(0, horizon, cam.width, cam.groundLine + 2 - horizon);
 
   const wet = css(mix(p.skyLow, [96, 150, 176], 0.4));
   const sea = look.water === 'sea';
@@ -331,70 +399,39 @@ function plain(ctx: Ctx, cam: Camera, p: Palette, seed: number, clock: number, l
   });
 }
 
-/** Tafelberge der Sächsischen Schweiz: senkrechte Sandsteinwände über bewaldetem Fuß */
-function tableRange(ctx: Ctx, cam: Camera, seed: number, p: Palette, layer: number, parallax: number, gap: number, tall: number, base: number, haze: number) {
-  const zoom = zoomOf(cam);
-  const offset = shiftOf(cam, parallax);
-  const bottom = cam.groundLine - base * cam.ui;
-  const stone = css(mix(mix([206, 176, 128], p.tint, p.tintAmount), p.skyLow, haze));
-  const shade = css(mix(mix([128, 112, 104], p.tint, p.tintAmount), p.skyLow, haze), 0.55);
-  const wood = css(mix(mix([62, 98, 72], p.tint, p.tintAmount), p.skyLow, haze));
-  for (let n = Math.floor(offset / gap) - 1; n <= Math.floor((offset + cam.width / zoom) / gap) + 1; n++) {
-    const r = (c: number) => hash(seed, n, 480 + layer * 10 + c);
-    if (r(0) < 0.18) continue;
-    const x = ((n + 0.5 + 0.4 * (r(1) - 0.5)) * gap - offset) * zoom;
-    const h = tall * (0.55 + 0.45 * r(2)) * zoom;
-    const half = gap * (0.13 + 0.13 * r(3)) * zoom;
-    const wall = h * 0.42;
-    // Schuttkegel mit Wald
-    ctx.fillStyle = wood;
-    ctx.beginPath();
-    ctx.moveTo(x - half * 3, bottom + 4);
-    ctx.quadraticCurveTo(x - half * 1.5, bottom - h * 0.25, x - half, bottom - h + wall);
-    ctx.lineTo(x + half, bottom - h + wall);
-    ctx.quadraticCurveTo(x + half * 1.5, bottom - h * 0.25, x + half * 3, bottom + 4);
-    ctx.fill();
-    // Felswand aus Pfeilern
-    const count = 9;
-    for (let k = 0; k < count; k++) {
-      const a = x - half + (2 * half * k) / count;
-      const w = (2 * half) / count;
-      const top = bottom - h + h * 0.06 * hash(seed, n * 16 + k, 488 + layer);
-      const foot = bottom - h + wall * (0.95 + 0.35 * hash(seed, n * 16 + k, 489 + layer));
-      ctx.fillStyle = stone;
-      ctx.fillRect(a, top, w + 0.6, foot - top);
-      ctx.fillStyle = shade;
-      ctx.fillRect(a, top, w * (k < 3 ? 0.8 : 0.35), foot - top);
-    }
-    ctx.fillStyle = wood;
-    ctx.beginPath();
-    ctx.moveTo(x - half * 1.02, bottom - h + h * 0.05);
-    for (let k = 0; k <= 12; k++) ctx.lineTo(x - half + (half * k) / 6, bottom - h - h * (0.02 + 0.05 * hash(seed, n * 16 + k, 487)));
-    ctx.lineTo(x + half * 1.02, bottom - h + h * 0.05);
-    ctx.fill();
-  }
-}
-
 export function drawBackdrop(ctx: Ctx, cam: Camera, p: Palette, seed: number, hour: number, clock: number, look: Backdrop): void {
   const haze = p.skyLow;
   let deep = 0.3;
+  const hills = (layer: number, parallax: number, size: number, base: number, color: RGB) => hillRange(ctx, cam, seed, layer, parallax, size, base, color, p);
   if (look.kind === 'hills') {
     const [far, middle, near] = look.sizes;
     const fir = mix([34, 66, 64], p.tint, p.tintAmount);
-    hillRange(ctx, cam, seed, 1, 0.05, far, 40, mix(p.hillFar, fir, look.dark * 0.5), p);
-    hillRange(ctx, cam, seed, 2, 0.13, middle, 18, mix(p.hillMid, fir, look.dark * 0.8), p);
-    hillRange(ctx, cam, seed, 3, 0.28, near, 2, mix(p.hillNear, fir, look.dark), p);
+    paintChains(cam, [
+      hills(1, 0.05, far, 40, mix(p.hillFar, fir, look.dark * 0.5)),
+      hills(2, 0.13, middle, 18, mix(p.hillMid, fir, look.dark * 0.8)),
+      hills(3, 0.28, near, 2, mix(p.hillNear, fir, look.dark)),
+    ]);
   } else if (look.kind === 'tables') {
-    hillRange(ctx, cam, seed, 1, 0.04, 200, 30, p.hillFar, p);
-    tableRange(ctx, cam, seed, p, 1, 0.07, 330, 170, 18, 0.5);
-    tableRange(ctx, cam, seed, p, 2, 0.14, 420, 190, 4, 0.24);
-    hillRange(ctx, cam, seed, 3, 0.28, 110, 0, p.hillNear, p);
+    const tables = (range: TableRange, parallax: number, base: number) =>
+      drawTables(ctx, seed, p, range, shiftOf(cam, parallax), zoomOf(cam), cam.width, cam.groundLine - base * cam.ui, 0.7 * cam.ui);
+    const near = hills(3, 0.28, 110, 0, p.hillNear);
+    paintChains(cam, [hills(1, 0.04, 200, 30, p.hillFar), {
+      line: near.line,
+      paint(floor) {
+        tables({ layer: 1, gap: 330, tall: 170, haze: 0.5 }, 0.07, 18);
+        tables({ layer: 2, gap: 420, tall: 190, haze: 0.24 }, 0.14, 4);
+        near.paint(floor);
+      },
+    }]);
   } else if (look.kind === 'peaks') {
     const stone: RGB = [104, 116, 142];
-    peakRange(ctx, cam, seed, p, { layer: 1, parallax: 0.04, gap: 400, tall: 400, base: 20, snow: 0.52, color: mix(p.hillFar, stone, 0.25) });
-    peakRange(ctx, cam, seed, p, { layer: 2, parallax: 0.1, gap: 290, tall: 290, base: 10, snow: 0.66, color: mix(p.hillFar, stone, 0.55) });
-    peakRange(ctx, cam, seed, p, { layer: 3, parallax: 0.19, gap: 250, tall: 180, base: 0, snow: 2, color: mix(p.hillMid, stone, 0.3) });
-    hillRange(ctx, cam, seed, 3, 0.3, 150, -8, p.hillNear, p);
+    const peaks = (r: Range) => peakRange(ctx, cam, seed, p, r);
+    paintChains(cam, [
+      peaks({ layer: 1, parallax: 0.04, gap: 400, tall: 400, base: 20, snow: 0.52, color: mix(p.hillFar, stone, 0.25) }),
+      peaks({ layer: 2, parallax: 0.1, gap: 290, tall: 290, base: 10, snow: 0.66, color: mix(p.hillFar, stone, 0.55) }),
+      peaks({ layer: 3, parallax: 0.19, gap: 250, tall: 180, base: 0, snow: 2, color: mix(p.hillMid, stone, 0.3) }),
+      hills(3, 0.3, 150, -8, p.hillNear),
+    ]);
   } else {
     plain(ctx, cam, p, seed, clock, look);
     deep = 0.09;

@@ -222,44 +222,125 @@ const PAINTERS = {
 
 export type Sprite = keyof typeof PAINTERS;
 
+/**
+ * Kasten um das gemalte Bild: links, oben, rechts, unten in Einheiten. Leere Fläche zu übertragen
+ * kostet genauso viel wie volle. Wer hier fehlt, bekommt die ganze Zelle.
+ */
+const BOUNDS: Partial<Record<Sprite, readonly [number, number, number, number]>> = {
+  fir0: [-0.33, -1.02, 0.26, 0.08], fir1: [-0.37, -1.02, 0.29, 0.08], fir2: [-0.29, -1.02, 0.23, 0.07],
+  leaf0: [-0.5, -1, 0.39, 0.11], leaf1: [-0.5, -1, 0.39, 0.11], leaf2: [-0.5, -1, 0.39, 0.11],
+  bush0: [-0.7, -0.72, 0.56, 0.06], bush1: [-0.7, -0.72, 0.56, 0.06],
+  pine0: [-0.4, -1, 0.34, 0.09], pine1: [-0.4, -1, 0.28, 0.09], pine2: [-0.4, -1, 0.31, 0.09],
+  birch0: [-0.37, -1, 0.27, 0.09], birch1: [-0.37, -1, 0.27, 0.09],
+  juniper0: [-0.29, -1.02, 0.19, 0.07], juniper1: [-0.4, -1.02, 0.26, 0.09],
+  heather0: [-0.76, -0.64, 0.75, 0.1], heather1: [-0.76, -0.64, 0.75, 0.1],
+  tuft0: [-0.74, -0.91, 0.86, 0.02], tuft1: [-0.74, -0.91, 0.86, 0.02],
+  reed: [-0.49, -1.01, 0.49, 0.02], cross: [-0.26, -1.02, 0.26, 0.02],
+  sail0: [-0.44, -1.02, 0.44, 0.04], sail1: [-0.44, -1.02, 0.44, 0.04],
+};
+
 const NAMES = Object.keys(PAINTERS) as Sprite[];
-const CELL = new Map(NAMES.map((name, i) => [name, i]));
 const COLUMNS = 4;
 /** Anteil der Zelle, den eine Einheit einnimmt, und wo der Boden liegt */
 const UNIT = 0.56;
 const FLOOR = 0.86;
+/** So viele Bilder werden je Bild des Spiels nachgemalt, wenn sich das Licht ändert. */
+const PER_FRAME = 4;
 
-let sheet: HTMLCanvasElement | null = null;
-let sheetKey = '';
-let cell = 0;
+/** Ausschnitt im Bogen in Pixeln und seine Lage zum Fußpunkt in Einheiten */
+interface Cut {
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+interface Sheet {
+  canvas: HTMLCanvasElement;
+  key: string;
+  cell: number;
+  cuts: Record<string, Cut>;
+  /** So viele Bilder sind schon gemalt */
+  done: number;
+  tint: number;
+}
+
+const newSheet = (): Sheet => ({ canvas: document.createElement('canvas'), key: '', cell: 0, cuts: {}, done: 0, tint: 0 });
+/** Aus dem vorderen Bogen wird gezeichnet, der hintere entsteht nebenbei. */
+let front: Sheet | null = null;
+let back: Sheet | null = null;
+
+function begin(sheet: Sheet, key: string, cell: number, p: Palette): void {
+  sheet.key = key;
+  sheet.tint = p.tintAmount;
+  sheet.done = 0;
+  sheet.canvas.width = cell * COLUMNS;
+  sheet.canvas.height = cell * Math.ceil(NAMES.length / COLUMNS);
+  if (sheet.cell === cell) return;
+  sheet.cell = cell;
+  const unit = cell * UNIT;
+  NAMES.forEach((name, i) => {
+    const [l, t, r, b] = BOUNDS[name] ?? [-0.5 / UNIT, -FLOOR / UNIT, 0.5 / UNIT, (1 - FLOOR) / UNIT];
+    const left = Math.max(0, Math.floor(cell / 2 + l * unit));
+    const top = Math.max(0, Math.floor(cell * FLOOR + t * unit));
+    const sw = Math.min(cell, Math.ceil(cell / 2 + r * unit)) - left;
+    const sh = Math.min(cell, Math.ceil(cell * FLOOR + b * unit)) - top;
+    sheet.cuts[name] = {
+      sx: (i % COLUMNS) * cell + left, sy: Math.floor(i / COLUMNS) * cell + top, sw, sh,
+      x: (left - cell / 2) / unit, y: (top - cell * FLOOR) / unit, w: sw / unit, h: sh / unit,
+    };
+  });
+}
+
+function paintNext(sheet: Sheet, count: number, p: Palette): void {
+  const ctx = sheet.canvas.getContext('2d')!;
+  const { cell } = sheet;
+  for (const end = Math.min(NAMES.length, sheet.done + count); sheet.done < end; sheet.done++) {
+    const column = sheet.done % COLUMNS;
+    const row = Math.floor(sheet.done / COLUMNS);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(column * cell + 1, row * cell + 1, cell - 2, cell - 2);
+    ctx.clip();
+    ctx.setTransform(cell * UNIT, 0, 0, cell * UNIT, (column + 0.5) * cell, (row + FLOOR) * cell);
+    PAINTERS[NAMES[sheet.done]](ctx, (hex) => lit(hex, p));
+    ctx.restore();
+  }
+}
 
 /** Malt alle Bilder neu, sobald sich Licht oder Vergrößerung merklich geändert haben. */
 export function prepareDecor(p: Palette, pixels: number): void {
-  const size = Math.max(24, Math.ceil((pixels * 1.25) / UNIT / 16) * 16);
-  const key = `${size}:${Math.round(p.tintAmount * 90)}:${p.tint.map((v) => v >> 3)}`;
-  if (key === sheetKey) return;
-  sheetKey = key;
-  cell = size;
-  sheet ??= document.createElement('canvas');
-  sheet.width = size * COLUMNS;
-  sheet.height = size * Math.ceil(NAMES.length / COLUMNS);
-  const ctx = sheet.getContext('2d')!;
-  NAMES.forEach((name, i) => {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect((i % COLUMNS) * size + 1, Math.floor(i / COLUMNS) * size + 1, size - 2, size - 2);
-    ctx.clip();
-    ctx.setTransform(size * UNIT, 0, 0, size * UNIT, ((i % COLUMNS) + 0.5) * size, (Math.floor(i / COLUMNS) + FLOOR) * size);
-    PAINTERS[name](ctx, (hex) => lit(hex, p));
-    ctx.restore();
-  });
+  const cell = Math.max(24, Math.ceil((pixels * 1.25) / UNIT / 16) * 16);
+  const key = `${cell}:${Math.round(p.tintAmount * 90)}:${p.tint.map((v) => v >> 3)}`;
+  if (!front || cell > front.cell * 1.5 || cell < front.cell / 1.5 || Math.abs(front.tint - p.tintAmount) > 0.06) {
+    // Beim ersten Mal, nach einem Sprung des Fensters oder der Tageszeit gibt es nichts Brauchbares.
+    if (back) back.done = 0;
+    front ??= newSheet();
+    begin(front, key, cell, p);
+    paintNext(front, NAMES.length, p);
+    return;
+  }
+  const busy = back && back.done > 0 && back.done < NAMES.length;
+  if (!busy) {
+    if (key === front.key) return;
+    back ??= newSheet();
+    begin(back, key, cell, p);
+  }
+  paintNext(back!, PER_FRAME, p);
+  if (back!.done === NAMES.length) {
+    [front, back] = [back, front];
+    back!.done = 0;
+  }
 }
 
 /** Zeichnet ein Bild mit der Höhe `h` auf den Punkt (x, y). */
 export function drawDecor(ctx: Ctx, name: Sprite, x: number, y: number, h: number): void {
-  const i = CELL.get(name)!;
-  const s = h / UNIT;
-  ctx.drawImage(sheet!, (i % COLUMNS) * cell, Math.floor(i / COLUMNS) * cell, cell, cell, x - s / 2, y - s * FLOOR, s, s);
+  const c = front!.cuts[name];
+  ctx.drawImage(front!.canvas, c.sx, c.sy, c.sw, c.sh, x + c.x * h, y + c.y * h, c.w * h, c.h * h);
 }
 
 let halo: HTMLCanvasElement | null = null;
