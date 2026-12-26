@@ -17,7 +17,7 @@ Noch nicht gebaut. Unter „Gewünscht“ steht, was fest auf die Liste soll. De
 
 ## Vorschläge zum Flugplatz
 
-Den Platz als Startbildschirm gibt es auf dem Branch `flugplatz`. Hinter den Orten öffnen sich noch die alten Seiten.
+Den Platz als Startbildschirm gibt es schon. Hinter den Orten öffnen sich noch die alten Seiten.
 
 - [ ] **Halle von innen:** Die Flugzeuge stehen nebeneinander, man geht an ihnen entlang. Zum gewählten Muster zeigt ein Schild am Flugzeug die Leistung, daneben füllt man das Wasser ein.
 - [ ] **Kartentisch aus der Nähe:** Die Deutschlandkarte liegt groß auf dem Tisch, Regionen sind Fähnchen, das Wetter liegt als Karten daneben. Auch „Echter Flug“ gehört hierher.
