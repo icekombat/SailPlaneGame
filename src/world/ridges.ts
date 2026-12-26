@@ -24,7 +24,7 @@ export type LegFeature = 'ridge' | 'street' | 'none';
 
 /** Hang ist die tiefe, Wolkenstraße die hohe Route. Beide wechseln sich zufällig ab. */
 export function legFeature({ seed, region }: Land, index: number): LegFeature {
-  if (index < 0) return 'none';
+  if (index < 0 || (!region.ridges && !region.streets)) return 'none';
   if (index < 2 && !region.streets) return 'ridge';
   if (index < 2 && !region.ridges) return 'street';
   // Auf den ersten beiden Abschnitten lernt man beide Routen kennen.

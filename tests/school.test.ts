@@ -6,7 +6,8 @@ import { TUNING } from '../src/config/tuning';
 import { NO_CONTROLS, type Controls } from '../src/core/state';
 import { Game } from '../src/core/game';
 import { createInstructor } from '../src/school/instructor';
-import { CHAPTERS, flyRival, isFlight, judgeLesson, LESSONS, lessonGame, LONGEST, startLesson, verdict, type FlightLesson, type Outcome } from '../src/school/lessons';
+import { legFeature } from '../src/world/ridges';
+import { calm, CHAPTERS, flyRival, isFlight, judgeLesson, LESSONS, lessonGame, LONGEST, startLesson, verdict, type FlightLesson, type Outcome } from '../src/school/lessons';
 import { LIFT } from '../src/school/lift';
 import { rivalGhost } from '../src/meta/rival';
 import { sampleGhost } from '../src/meta/ghost';
@@ -90,6 +91,14 @@ describe('Aufbau der Flugschule', () => {
     expect(Math.abs(pose.x - game.state.glider.x)).toBeLessThan(80);
     expect(flyRival(lesson)!.plane!.id).toBe('k8');
     expect(rivalGhost(LIFT[0])).toBeNull();
+  });
+});
+
+describe('Ruhige Luft', () => {
+  it('kein Hang und keine Straße, auch nicht auf den ersten Abschnitten', () => {
+    for (const region of Object.values(REGIONS)) {
+      for (let leg = 0; leg < 6; leg++) expect(legFeature({ seed: 5, region: calm(region) }, leg)).toBe('none');
+    }
   });
 });
 

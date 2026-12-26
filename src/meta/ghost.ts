@@ -7,6 +7,8 @@ export interface GhostTrack {
   data: number[];
   /** Aufschrift am Flugzeug, wenn es nicht der beste eigene Flug ist */
   name?: string;
+  /** Vergleichsflugzeug einer Lektion: Am Bildrand steht sein Name, Entfernungen zeigt die Lektion selbst. */
+  rival?: boolean;
 }
 
 export interface GhostPose {
