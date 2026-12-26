@@ -25,7 +25,7 @@ const CRASHES: Record<Surface, string> = {
   airfield: 'Zu hart aufgesetzt: Kurz vor dem Boden abfangen.',
 };
 
-export type MenuChoice = 'daily' | 'free' | 'badges' | 'info' | 'back' | 'again' | 'new' | 'title' | 'go' | 'surprise' | 'school' | 'fly' | 'demo' | 'leave' | `lesson:${LessonId}` | Level | `region:${RegionId}` | `weather:${WeatherKind | 'any'}`;
+export type MenuChoice = 'daily' | 'free' | 'badges' | 'info' | 'back' | 'again' | 'new' | 'title' | 'go' | 'surprise' | 'school' | 'fly' | 'demo' | 'leave' | 'tour' | `tour:${string}` | 'import' | `import:${string}` | 'report' | 'share' | `plane:${string}` | `ballast:${string}` | `lesson:${LessonId}` | Level | `region:${RegionId}` | `weather:${WeatherKind | 'any'}`;
 
 export interface TitleInfo {
   /** Welche Wahl die Leertaste startet */
@@ -75,7 +75,7 @@ export function onMenu(handler: (choice: MenuChoice) => void): void {
   });
 }
 
-const SCREENS = ['title', 'school', 'lesson', 'lesson-end', 'free', 'badges', 'levels', 'result'] as const;
+const SCREENS = ['title', 'school', 'lesson', 'lesson-end', 'free', 'tour', 'tour-stage', 'import', 'report', 'badges', 'levels', 'result'] as const;
 
 /** Zeigt genau einen der Bildschirme, bei null nur das Spiel. */
 export function showScreen(name: (typeof SCREENS)[number] | null): void {
@@ -100,7 +100,7 @@ export function fillTitle(info: TitleInfo): void {
   for (const choice of ['daily', 'free'] as const) button(choice, 'title').classList.toggle('second', choice !== info.primary);
 }
 
-export const focusTitle = (choice: 'daily' | 'free' | 'badges' | 'info' | 'school') => focus(button(choice, 'title'));
+export const focusTitle = (choice: 'daily' | 'free' | 'badges' | 'info' | 'school' | 'tour') => focus(button(choice, 'title'));
 
 function option(choice: MenuChoice, on: boolean, name: string, text = ''): HTMLButtonElement {
   const item = document.createElement('button');

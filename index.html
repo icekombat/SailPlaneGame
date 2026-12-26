@@ -74,6 +74,7 @@
       <div class="choices">
         <button data-menu="daily"><b>Tagesstrecke</b><span id="daily-info"></span><span id="daily-place"></span><span id="daily-best"></span></button>
         <button data-menu="free" class="second"><b>Freier Flug</b><span id="free-info"></span></button>
+        <button data-menu="tour" class="second" hidden><b>Deutschlandflug</b><span id="tour-info"></span></button>
       </div>
       <div class="level-row">
       <div class="levels" role="group" aria-label="Schwierigkeit">
@@ -138,13 +139,26 @@
           <div id="weather-list" role="group" aria-label="Wetter"></div>
         </div>
       </div>
+      <div id="plane-list" role="group" aria-label="Flugzeug"></div>
       <p id="free-best" class="quiet"></p>
       <div class="actions">
         <button data-menu="go">Losfliegen</button>
         <button data-menu="surprise" class="second">Überrasch mich</button>
+        <button data-menu="import" class="second" hidden>Echter Flug</button>
         <button data-menu="back" class="second">Zurück</button>
       </div>
     </section>
+
+    <!-- Deutschlandflug: Übersicht und Zwischenstand nach einer Etappe -->
+    <section id="tour" class="screen" hidden></section>
+
+    <section id="tour-stage" class="screen" hidden></section>
+
+    <!-- Echter Flug aus einer IGC-Datei -->
+    <section id="import" class="screen" hidden></section>
+
+    <!-- Auswertung nach dem Flug -->
+    <section id="report" class="screen" hidden></section>
 
     <section id="badges" class="screen" hidden>
       <div>
@@ -189,6 +203,8 @@
       <div class="actions">
         <button data-menu="again">Nochmal</button>
         <button data-menu="new" class="second">Neue Strecke</button>
+        <button data-menu="report" class="second" hidden>Auswertung</button>
+        <button data-menu="share" class="second" hidden>Teilen</button>
         <button data-menu="title" class="second">Menü</button>
       </div>
     </section>

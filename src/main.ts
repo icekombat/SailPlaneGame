@@ -72,7 +72,7 @@ let badges: BadgeWatcher | null = null;
 let sights: SightWatcher | null = null;
 let newBadges: BadgeId[] = [];
 /** Vom Titel aus geöffnete Seite */
-let page: 'badges' | 'info' | 'free' | 'school' | 'lesson' | 'lesson-end' | null = null;
+let page: 'badges' | 'info' | 'free' | 'school' | 'lesson' | 'lesson-end' | 'tour' | 'tour-stage' | 'import' | 'report' | null = null;
 /** Laufende oder gerade erklärte Lektion */
 let lesson: Lesson | null = null;
 /** Fluglehrer, der die Lektion vorfliegt */
@@ -250,7 +250,7 @@ function closePage(): void {
   if (from === 'school') openTitle();
   page = null;
   showScreen('title');
-  focusTitle(from ?? primary);
+  focusTitle(from === null || from === 'tour-stage' || from === 'import' || from === 'report' ? primary : from);
 }
 
 function choose(choice: MenuChoice): void {
@@ -278,6 +278,14 @@ function choose(choice: MenuChoice): void {
       return showLevelInfo(level);
     case 'back': return closePage();
     case 'school': return openSchool();
+    // --- Deutschlandflug ---
+    case 'tour': return;
+    // --- Echter Flug ---
+    case 'import': return;
+    // --- Auswertung und Teilen ---
+    case 'report': return;
+    case 'share': return;
+    // --- Ende ---
     case 'fly': return flyLesson(lesson!, false);
     case 'demo': return flyLesson(lesson!, true);
     case 'leave':

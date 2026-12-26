@@ -1,2 +1,7 @@
 node_modules
+.claude/worktrees
+# Echte Flüge verraten, wer wann wo war.
+*.igc
+*.IGC
+flugdaten
 dist
