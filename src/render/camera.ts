@@ -23,7 +23,9 @@ export class Camera {
   follow(focusX: number, velocity: number, alt: number, cloudBase: number, dt: number): void {
     // Im Hochformat muss trotzdem genug Strecke voraus sichtbar sein.
     const minHeight = (2500 * this.height) / this.width;
-    const wanted = Math.max(1500 + alt * 0.75, cloudBase + 520, minHeight);
+    // Am Handy steht oben die Anzeige quer über dem Bild. Auch hoch in der Welle bleibt das Flugzeug darunter.
+    const clear = this.small ? alt / (this.groundLine / this.height - 0.22) : 0;
+    const wanted = Math.max(1500 + alt * 0.75, cloudBase + 520, minHeight, clear);
     if (!this.started) {
       this.x = focusX;
       this.velocity = velocity;
@@ -43,11 +45,20 @@ export class Camera {
   }
   get anchorX(): number {
     // Auf flachen Handybildschirmen links Platz für die Instrumente lassen.
-    return this.width * (this.height < 480 ? 0.4 : 0.27);
+    return this.flat ? Math.min(this.width * 0.46, Math.max(this.width * 0.4, 300)) : this.width * 0.27;
   }
   get groundLine(): number {
     // Im Hochformat liegt der Boden über den Bildschirmtasten.
-    return this.height * (this.height > this.width * 1.2 ? 0.7 : 0.88);
+    return this.height * (this.upright ? 0.7 : 0.88);
+  }
+  private get upright(): boolean {
+    return this.height > this.width * 1.2;
+  }
+  private get flat(): boolean {
+    return this.height <= 480;
+  }
+  private get small(): boolean {
+    return this.upright || this.flat;
   }
   get left(): number {
     return this.toWorldX(0);

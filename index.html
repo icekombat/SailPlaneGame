@@ -14,23 +14,30 @@
     <canvas id="view" aria-label="Segelflugspiel"></canvas>
 
     <div id="hud">
-      <div id="distance"><span id="km">0,0</span> <small>km</small></div>
-      <div id="day">
-        <span id="clock">11:00</span> <span id="weather"></span>
-        <div id="daybar"><i id="sun"></i></div>
+      <!-- Am Handy eine flache Kopfzeile und darunter eine Spalte für Meldungen, sonst ohne Wirkung -->
+      <div id="top">
+        <div id="distance"><span id="km">0,0</span> <small>km</small></div>
+        <div id="day">
+          <span id="clock">11:00</span> <span id="weather"></span>
+          <div id="daybar"><i id="sun"></i></div>
+        </div>
+        <div id="goal">
+          <span id="goal-text"></span>
+          <div><i id="goal-bar"></i></div>
+        </div>
+        <div id="field" class="card">
+          <div><span id="field-name"></span><b id="field-arrival"></b></div>
+          <strong id="field-bonus"></strong>
+        </div>
       </div>
-      <div id="sight" aria-live="polite">
-        <em id="sight-new" hidden>Neu entdeckt</em>
-        <b id="sight-name"></b>
-        <span id="sight-text"></span>
-      </div>
-      <div id="goal">
-        <span id="goal-text"></span>
-        <div><i id="goal-bar"></i></div>
-      </div>
-      <div id="field" class="card">
-        <div><span id="field-name"></span><b id="field-arrival"></b></div>
-        <strong id="field-bonus"></strong>
+      <div id="notes">
+        <div id="hint"></div>
+        <div id="sight" aria-live="polite">
+          <em id="sight-new" hidden>Neu entdeckt</em>
+          <b id="sight-name"></b>
+          <span id="sight-text"></span>
+        </div>
+        <div id="toast" role="status"></div>
       </div>
       <div id="panel">
         <svg id="dial" viewBox="0 0 120 120" aria-hidden="true">
@@ -46,8 +53,6 @@
         </dl>
       </div>
       <div id="launch" hidden><i id="launch-zone"></i><i id="launch-mark"></i></div>
-      <div id="toast" role="status"></div>
-      <div id="hint"></div>
     </div>
 
     <div id="touch">

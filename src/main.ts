@@ -1,4 +1,5 @@
 import './style.css';
+import './handy.css';
 import { Sound } from './audio/audio';
 import { isWeather, weatherFor, type WeatherKind } from './air/weather';
 import { LEVEL_IDS, LEVELS, type Level } from './config/levels';
