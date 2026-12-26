@@ -24,7 +24,7 @@ export interface GhostView {
   size: number;
 }
 
-/** Der beste Flug des Spielers auf dieser Strecke, halb durchsichtig. */
+/** Der beste Flug des Spielers auf dieser Strecke oder ein nachgeflogener echter, halb durchsichtig. */
 export class GhostPlane {
   private track: GhostTrack | null = null;
   private pose: GhostPose | null = null;
@@ -80,7 +80,7 @@ export class GhostPlane {
     } else {
       const far = Math.hypot(px - view.px, py - view.py) / ui;
       ctx.globalAlpha = this.fade * smoothstep(70, 150, far) * clamp(-outside / (60 * ui), 0, 1);
-      if (ctx.globalAlpha > 0.01) drawLabel(ctx, ui, px, py - size * lerp(2.4, 6.5, grow));
+      if (ctx.globalAlpha > 0.01) drawLabel(ctx, ui, px, py - size * lerp(2.4, 6.5, grow), this.track.name ?? 'Bester Flug');
     }
     ctx.restore();
   }
@@ -137,14 +137,14 @@ export class GhostPlane {
   }
 }
 
-function drawLabel(ctx: CanvasRenderingContext2D, ui: number, x: number, y: number): void {
+function drawLabel(ctx: CanvasRenderingContext2D, ui: number, x: number, y: number, text: string): void {
   ctx.font = `600 ${Math.max(11, 13 * ui)}px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   ctx.lineJoin = 'round';
   ctx.lineWidth = 3;
   ctx.strokeStyle = 'rgba(16,34,54,0.45)';
-  ctx.strokeText('Bester Flug', x, y);
+  ctx.strokeText(text, x, y);
   ctx.fillStyle = '#ffffff';
-  ctx.fillText('Bester Flug', x, y);
+  ctx.fillText(text, x, y);
 }

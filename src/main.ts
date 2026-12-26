@@ -11,11 +11,13 @@ import { allSeen, allSeenIn, SightWatcher, sightsSeenIn } from './meta/sights';
 import { BADGES, BadgeWatcher, tourDone, type BadgeId } from './meta/badges';
 import { dailySeed, dayKey, dayLabel, dayStreak } from './meta/daily';
 import { GhostRecorder, loadGhost, saveGhost, type GhostTrack } from './meta/ghost';
+import { realGhost, type RealFlight } from './meta/real-flights';
 import { bestAnywhere, loadBadges, loadBest, loadDaily, loadLessons, loadLevel, loadSights, loadWish, saveBadge, saveBest, saveDaily, saveLesson, saveLevel, saveSight, saveWish, type Wish } from './meta/storage';
 import { createInstructor } from './school/instructor';
 import { judgeLesson, LESSONS, lessonGame, startLesson, type Lesson, type Outcome } from './school/lessons';
 import { Renderer } from './render/renderer';
 import { Hud } from './ui/hud';
+import { ImportPage } from './ui/import';
 import { showLesson, showLessonEnd, showSchool } from './ui/school';
 import { fillTitle, focusTitle, onMenu, showBadges, showFree, showLevelInfo, showPause, showResult, showScreen, type MenuChoice } from './ui/screens';
 
@@ -23,6 +25,7 @@ const input = new Input(document.body);
 const renderer = new Renderer(document.getElementById('view') as HTMLCanvasElement);
 const sound = new Sound();
 const hud = new Hud();
+const imports = new ImportPage();
 
 interface Route {
   seed: number;
@@ -30,6 +33,8 @@ interface Route {
   region: RegionId;
   /** Kalendertag, wenn es eine Tagesstrecke ist */
   day: string | null;
+  /** Echter Flug, der als Geist mitfliegt */
+  rival?: RealFlight;
 }
 
 /** Mit ?seed=123 lässt sich dieselbe Strecke immer wieder fliegen. */
@@ -163,7 +168,7 @@ function start(next: Route): void {
     if (allSeen(seen) && saveBadge('atlas')) newBadges.push('atlas');
   });
   recorder = new GhostRecorder(game);
-  ghost = loadGhost(routeKey(route));
+  ghost = route.rival ? realGhost(route.rival, route.seed, route.weather, REGIONS[route.region], LEVELS[level].rules) : loadGhost(routeKey(route));
   renderer.setGhost(ghost);
   game.start();
   input.clear();
@@ -171,7 +176,13 @@ function start(next: Route): void {
 
 function finish(result: RunResult): void {
   const { points } = result;
-  const { day } = route;
+  const { day, rival, region } = route;
+  if (rival) {
+    // Gegen einen echten Flug geht es außer Konkurrenz: Bestwerte und Geister bleiben, wie sie sind.
+    const rivalKm = (ghost?.points ?? 0) / TUNING.scoring.pointsPerKm;
+    showResult(result, { level, region, newBest: false, best: loadBest(level, region), newRouteBest: false, routeBest: 0, badges: BADGES.filter((b) => newBadges.includes(b.id)), rivalKm });
+    return input.clear();
+  }
   // Geister alter Strecken werden irgendwann gelöscht, die Tageswertung bleibt.
   const before = Math.max(ghost?.points ?? 0, (day && loadDaily(level)[day]) || 0);
   if (recorder) saveGhost(routeKey(route), recorder.finish(points));
@@ -245,12 +256,13 @@ function pick(choice: MenuChoice): void {
 
 function closePage(): void {
   const from = page;
+  if (from === 'import') return openFree('import');
   if (from === 'lesson' || from === 'lesson-end') return openSchool();
   // Hinter der Flugschule kann noch die Landschaft einer Übung liegen.
   if (from === 'school') openTitle();
   page = null;
   showScreen('title');
-  focusTitle(from === null || from === 'tour-stage' || from === 'import' || from === 'report' ? primary : from);
+  focusTitle(from === null || from === 'tour-stage' || from === 'report' ? primary : from);
 }
 
 function choose(choice: MenuChoice): void {
@@ -266,7 +278,7 @@ function choose(choice: MenuChoice): void {
       surprised = true;
       return start(surpriseRoute());
     case 'again': return start(route);
-    case 'new': return start(surprised ? surpriseRoute() : freeRoute(randomSeed()));
+    case 'new': return start(route.rival ? { ...route, seed: randomSeed() } : surprised ? surpriseRoute() : freeRoute(randomSeed()));
     case 'title':
       openTitle();
       return focusTitle(primary);
@@ -281,7 +293,9 @@ function choose(choice: MenuChoice): void {
     // --- Deutschlandflug ---
     case 'tour': return;
     // --- Echter Flug ---
-    case 'import': return;
+    case 'import':
+      page = 'import';
+      return imports.open(wish.region);
     // --- Auswertung und Teilen ---
     case 'report': return;
     case 'share': return;
@@ -297,6 +311,10 @@ function choose(choice: MenuChoice): void {
     case 'pilot':
     case 'pro': return chooseLevel(choice);
     default: {
+      if (choice.startsWith('import:')) {
+        const real = imports.choose(choice.slice(7));
+        return real ? start({ ...real, seed: fixedSeed ?? randomSeed(), day: null }) : undefined;
+      }
       const chosen = LESSONS.find((l) => choice === `lesson:${l.id}`);
       return chosen ? openLesson(chosen) : pick(choice);
     }
@@ -320,6 +338,7 @@ function handleMenuKeys(): void {
     if (paused) setPaused(false);
     else if (page === 'free') choose('go');
     else if (page === 'lesson' || page === 'lesson-end') choose('fly');
+    else if (page === 'import') choose('import:fly');
     else if (page) closePage();
     else choose(phase === 'finished' ? 'again' : primary);
   }

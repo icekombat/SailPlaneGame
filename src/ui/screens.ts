@@ -53,6 +53,8 @@ export interface ResultInfo {
   /** 0 = auf dieser Strecke gibt es noch keine Wertung */
   routeBest: number;
   badges: Badge[];
+  /** So weit flog der echte Flug, gegen den es ging. Solche Runden zählen nicht für die Bestwerte. */
+  rivalKm?: number;
 }
 
 const el = (id: string) => document.getElementById(id)!;
@@ -174,8 +176,12 @@ export function showResult(r: RunResult, info: ResultInfo): void {
   set('result-alt', `${Math.round(r.maxAlt)} m`);
   set('result-points', String(r.points));
   set('result-route', info.newRouteBest ? 'Neuer bester Flug auf dieser Strecke' : info.routeBest ? `Bester Flug auf dieser Strecke: ${info.routeBest}` : '');
+  if (info.rivalKm !== undefined) {
+    const ahead = r.km - info.rivalKm;
+    set('result-route', `Echter Flug: ${km(info.rivalKm)} km, ${ahead >= 0 ? 'du warst' : 'dir fehlten'} ${km(Math.abs(ahead))} km${ahead >= 0 ? ' weiter' : ''}`);
+  }
   set('result-level', `${REGIONS[info.region].name} · ${LEVELS[info.level].name}`);
-  set('result-best', info.newBest ? 'Neue Bestleistung!' : `Bestleistung: ${info.best}`);
+  set('result-best', info.rivalKm !== undefined ? '' : info.newBest ? 'Neue Bestleistung!' : `Bestleistung: ${info.best}`);
   el('result-badges').replaceChildren(...info.badges.map((b) => badgeItem(b, true)));
   el('result-new').hidden = info.badges.length === 0;
   const screen = el('result');
