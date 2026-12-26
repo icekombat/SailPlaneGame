@@ -76,10 +76,10 @@
   #panel { left: calc(50% - clamp(11px, 3.3vw, 21px)); }
 }
 
-/* Querformat am Handy: Alles, was viel Platz braucht, rückt hinter das Flugzeug nach links. */
 /* Neben der Karte des Platzes bliebe dem Ziel einer Übung sonst nur ein schmaler Streifen. */
 @media (max-width: 480px) { body.with-field :is(#weather, #daybar, #field-bonus) { display: none; } }
 
+/* Querformat am Handy: Alles, was viel Platz braucht, rückt hinter das Flugzeug nach links. */
 @media (max-height: 480px) and (orientation: landscape) {
   #hud { --bottom: max(10px, env(safe-area-inset-bottom)); }
   #top { max-width: none; min-height: 32px; padding: 0; background: none; justify-content: flex-start; }
