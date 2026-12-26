@@ -90,11 +90,11 @@ export const ballast: FlightLesson = {
   why: `In die Flügel passt Wasser. Damit gleitet ein Segelflugzeug genauso weit, aber schneller: dein ${PLANE.name} am besten mit rund ${WET} statt ${DRY} km/h.`,
   look: 'Neben dir startet dasselbe Flugzeug ohne Wasser. Im Gleiten fällt es zurück. Im Aufwind ist es im Vorteil, denn wer leicht ist, steigt besser.',
   fly: 'Gleite mit vollen Tanks zur Wolke und kreise dort ein. Das Steigen ist schwach, also lass mit der Taste „Wasser“ den Ballast ab. Dann zentriere.',
-  goal: `Sei zuerst wieder auf ${TOP} m Höhe`,
+  goal: `Sei zuerst wieder auf ${TOP} m`,
   success: `Schwer gleitet man schneller, leicht steigt man besser. Am weitesten kommt der ${PLANE.name} voll mit rund ${WET} km/h, leer mit ${DRY}. Bei starkem Steigen behält man das Wasser, vor der Landung lässt man es ab.`,
   weather: 'cumulus',
   seed: 21145,
-  // Ein einzelner schwacher Bart. Erst ab dem dritten Abschnitt gibt es so weder Hang noch Wolkenstraße.
+  // Ein einzelner schwacher Bart, sonst nichts, was trägt
   region: { ...REGIONS.heide, streets: 0, ridges: 0, gaps: 0.8, thermals: 0.26 },
   plane: { id: PLANE.id, wet: true },
   // Reagiert wie ein geübter Mensch, nicht wie eine Maschine: So bleibt Zeit, das Ablassen in Ruhe zu finden.
@@ -150,6 +150,6 @@ export const ballast: FlightLesson = {
     if (g.dumping && g.x < TOO_EARLY) return 'Zu früh! Schließ das Wasser wieder, es macht dich schnell';
     if (g.x > THERMAL - 2000) return 'Gleich kommt der Aufwind. Einkreisen, sobald es steigt';
     if (time - ballast.time < 5) return 'Volle Tanks: Du gleitest schneller als das leichte Flugzeug';
-    return 'Ihr verliert je Kilometer fast gleich viel Höhe, aber du bist früher da';
+    return 'Ihr sinkt je Kilometer fast gleich viel. Du bist nur früher da';
   },
 };
