@@ -7,6 +7,7 @@ npm install
 npm run dev      # Spiel unter http://localhost:5173
 npm test         # Physik, Spielregeln und Balance mit Testpiloten
 npm run build    # fertiges Spiel als eine Datei: dist/index.html, läuft per Doppelklick
+SITE_URL=https://… npm run build   # trägt zusätzlich die Adresse für die Link-Vorschau ein
 ```
 
 `?seed=123` an der Adresse ergibt immer dieselbe Strecke, `?weather=cumulus`, `blue`, `windy` oder `showers` die Wetterlage, `?region=kueste`, `seen`, `heide`, `teuto`, `sachsen`, `rhoen`, `alb`, `schwarzwald` oder `alpen` die Region.
@@ -14,11 +15,15 @@ npm run build    # fertiges Spiel als eine Datei: dist/index.html, läuft per Do
 - **Flugschule:** fünf Lektionen zu allen Aufwindarten (Thermik mit und ohne Wolken, Wolkenstraße, Hang, Leewelle), jeweils mit Erklärung, Vorführung und Übungsflug. Alles dazu steht in `src/school`.
 - **Tagesstrecke:** jeden Tag für alle dieselbe Strecke in einer anderen Region mit demselben Wetter.
 - **Freier Flug:** Region auf der Deutschlandkarte und Wetter selbst wählen. Wie sich eine Region fliegt, steht in `src/config/regions.ts`, wie sie aussieht, in `src/render/scenery.ts`.
+- **Deutschlandflug:** Eine Reise in neun Etappen von der Nordsee bis zu den Alpen, in möglichst wenigen Tagen. Am Tag geht höchstens eine Etappe. Auf Plätzen unterwegs darf man landen und weiterfliegen oder übernachten, eine Außenlandung kostet einen Tag extra, ein Bruch zwei. Die Vorhersage zeigt, ob sich Warten lohnt. Ein abgebrochener Flug zählt wie eine Außenlandung. Regeln in `src/tour/trip.ts`, Route in `src/tour/stages.ts`, Wetter in `src/tour/forecast.ts`.
+- **Flugzeuge:** Im freien Flug stehen 17 echte Muster bereit, vom Grunau Baby IIb bis zur eta, mit ihren echten Kennzahlen. Fahrtmesser und Vario zeigen die echte Polare. Elf davon nehmen Wasserballast mit: Voll gleitet man bei höherem Tempo besser, steigt aber schlechter. Jedes Muster hat eigene Bestwerte und Geister. Tagesstrecke, Flugschule und Deutschlandflug fliegen alle mit demselben erfundenen Vereinsflugzeug, damit sie vergleichbar bleiben. Daten in `src/config/planes.ts`, Umrechnung ins Spiel in `src/flight/polar.ts`.
+- **Auswertung:** Nach jedem Flug zeigt ein Höhenprofil, wo man gekreist ist, wo Hang, Wolkenstraße oder Welle getragen haben und wo es abwärts ging, dazu Kennzahlen und höchstens zwei Sätze: was gut war und was beim nächsten Mal hilft. Die Rechnung steht in `src/analysis`.
+- **Teilen:** Macht aus dem Flug ein Bild mit kurzem Text, über das Teilen-Menü des Geräts oder als Download. Das Spiel selbst lädt dabei nichts hoch.
 - **Leewelle:** Bei starkem Wind steigt es hinter den Alpengipfeln bis weit über die Wolken.
 - **Wahrzeichen:** Jede Region hat drei bekannte Orte, etwa Neuschwanstein, die Basteibrücke oder den Leuchtturm Westerheversand. Wer sie überfliegt, sammelt sie. Liste in `src/config/sights.ts`, Zeichnungen in `src/render/sights.ts`.
 - **Geist:** Der beste Flug auf einer Strecke fliegt beim nächsten Mal mit.
 - **Drei Stufen:** Flugschüler, Pilot und Nach Gehör. Strecke und Wetter sind gleich, aber Hilfen fallen weg (`src/config/levels.ts`), und die Luft wird anspruchsvoller (`src/config/rules.ts`): ab Pilot Strömungsabriss und hohe Wolken vor der Sonne, nach Gehör dazu Seitenwind, träges Vario und enge, böige Bärte. Bestwerte und Geister gelten je Stufe und Region.
-- **Abzeichen:** 24 besondere Flüge.
+- **Abzeichen:** 26 besondere Flüge.
 
 Bestwerte, Abzeichen und Geister liegen nur im Browser (`localStorage`).
 
@@ -30,10 +35,20 @@ Bestwerte, Abzeichen und Geister liegen nur im Browser (`localStorage`).
 | Leertaste | ausklinken, einkreisen, im Kreis: zentrieren |
 | → | Kreis verlassen |
 | ← | Bremsklappen |
+| L | Wasserballast ablassen, nochmal: Ventile schließen |
 | P, M, R | Pause, Ton, Neustart |
 
 ## Aufbau
 
-Der Spielkern (`core`, `flight`, `air`, `circling`, `world`, `scoring`, `school`) rechnet nur und kennt den Browser nicht.
+Der Spielkern (`core`, `flight`, `air`, `circling`, `world`, `scoring`, `school`, `tour`, `analysis`) rechnet nur und kennt den Browser nicht.
 `render`, `audio`, `ui` und `meta` lesen den Zustand aus `core/state.ts` und reagieren auf `core/events.ts`, ändern aber nichts daran.
 Alle Werte zum Abstimmen stehen in `src/config/tuning.ts`.
+Die Anzeige auf Handy und Tablet steht in `src/handy.css`, Offline-Betrieb und wacher Bildschirm in `src/webapp`.
+
+## Als App und im Netz
+
+Alles Nötige steckt in `dist/index.html`. Liegt der ganze Ordner `dist` auf einer https-Seite, lässt sich das Spiel auf dem Startbildschirm ablegen und läuft nach dem ersten Besuch auch ohne Netz (`public/sw.js`). Neue Fassungen kommen beim nächsten Öffnen mit Netz an.
+
+Veröffentlicht wird nur von Hand: unter Actions „Spiel veröffentlichen“ starten (`.github/workflows/pages.yml`). Vorher einmal unter Settings > Pages als Quelle „GitHub Actions“ wählen. Bei einem privaten Repo braucht das GitHub Pro oder Team, und die Seite selbst ist immer öffentlich.
+
+Wie man Anfänger beim ersten Spielen beobachtet, steht in `docs/spieltest.md`.
