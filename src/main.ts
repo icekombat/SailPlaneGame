@@ -1,5 +1,7 @@
 import './style.css';
 import { Sound } from './audio/audio';
+import { analyse } from './analysis/analyse';
+import { FlightRecorder } from './analysis/recorder';
 import { isWeather, weatherFor, type WeatherKind } from './air/weather';
 import { LEVEL_IDS, LEVELS, type Level } from './config/levels';
 import { isRegion, REGION_IDS, regionForDay, REGIONS, type RegionId } from './config/regions';
@@ -16,6 +18,10 @@ import { createInstructor } from './school/instructor';
 import { judgeLesson, LESSONS, lessonGame, startLesson, type Lesson, type Outcome } from './school/lessons';
 import { Renderer } from './render/renderer';
 import { Hud } from './ui/hud';
+import type { Flight } from './ui/profile';
+import { closeReport, showReport } from './ui/report';
+import { conditions, routeName, type ShareInfo } from './ui/share-text';
+import { shareFlight } from './ui/share';
 import { showLesson, showLessonEnd, showSchool } from './ui/school';
 import { fillTitle, focusTitle, onMenu, showBadges, showFree, showLevelInfo, showPause, showResult, showScreen, type MenuChoice } from './ui/screens';
 
@@ -67,6 +73,10 @@ let route!: Route;
 /** Die freie Strecke, die der Titel gerade anbietet */
 let offered!: Route;
 let recorder: GhostRecorder | null = null;
+/** Schreibt für die Auswertung mit */
+let flightRecorder: FlightRecorder | null = null;
+/** Der zuletzt beendete Flug, solange sein Ergebnis zu sehen ist */
+let flown: { flight: Flight; info: ShareInfo } | null = null;
 let ghost: GhostTrack | null = null;
 let badges: BadgeWatcher | null = null;
 let sights: SightWatcher | null = null;
@@ -92,6 +102,7 @@ function prepare(next: Route): void {
 function attach(next: Game, assistance: Level): void {
   game = next;
   recorder = null;
+  flightRecorder = null;
   badges = null;
   sights = null;
   const { aids } = LEVELS[assistance];
@@ -163,6 +174,8 @@ function start(next: Route): void {
     if (allSeen(seen) && saveBadge('atlas')) newBadges.push('atlas');
   });
   recorder = new GhostRecorder(game);
+  flightRecorder = new FlightRecorder(game);
+  flown = null;
   ghost = loadGhost(routeKey(route));
   renderer.setGhost(ghost);
   game.start();
@@ -177,6 +190,11 @@ function finish(result: RunResult): void {
   if (recorder) saveGhost(routeKey(route), recorder.finish(points));
   if (day) saveDaily(day, points, level);
   const newBest = saveBest(points, level, route.region);
+  if (flightRecorder) {
+    const log = flightRecorder.finish();
+    const { region, weather, seed } = route;
+    flown = { flight: { log, analysis: analyse(log) }, info: { region, weather, seed, day, level, result } };
+  }
   showResult(result, {
     level,
     newBest,
@@ -245,12 +263,16 @@ function pick(choice: MenuChoice): void {
 
 function closePage(): void {
   const from = page;
+  if (from === 'report') {
+    page = null;
+    return closeReport();
+  }
   if (from === 'lesson' || from === 'lesson-end') return openSchool();
   // Hinter der Flugschule kann noch die Landschaft einer Übung liegen.
   if (from === 'school') openTitle();
   page = null;
   showScreen('title');
-  focusTitle(from === null || from === 'tour-stage' || from === 'import' || from === 'report' ? primary : from);
+  focusTitle(from === null || from === 'tour-stage' || from === 'import' ? primary : from);
 }
 
 function choose(choice: MenuChoice): void {
@@ -283,8 +305,11 @@ function choose(choice: MenuChoice): void {
     // --- Echter Flug ---
     case 'import': return;
     // --- Auswertung und Teilen ---
-    case 'report': return;
-    case 'share': return;
+    case 'report':
+      if (!flown) return;
+      page = 'report';
+      return showReport(flown.flight, `${routeName(flown.info)} · ${conditions(flown.info)}`);
+    case 'share': return void (flown && shareFlight(flown.flight, flown.info));
     // --- Ende ---
     case 'fly': return flyLesson(lesson!, false);
     case 'demo': return flyLesson(lesson!, true);
@@ -345,6 +370,7 @@ function frame(now: number): void {
           break;
         }
         recorder?.record();
+        flightRecorder?.record();
         badges?.step();
         sights?.step();
         controls = { ...controls, action: NO_CONTROLS.action, exit: NO_CONTROLS.exit };

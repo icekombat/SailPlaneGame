@@ -158,7 +158,29 @@
     <section id="import" class="screen" hidden></section>
 
     <!-- Auswertung nach dem Flug -->
-    <section id="report" class="screen" hidden></section>
+    <section id="report" class="screen" hidden>
+      <div>
+        <h2>Auswertung</h2>
+        <p id="report-route" class="quiet"></p>
+      </div>
+      <div id="report-body">
+        <figure>
+          <canvas id="report-profile" role="img" tabindex="0"></canvas>
+          <figcaption>
+            <ul id="report-legend"></ul>
+            <span id="report-readout"></span>
+          </figcaption>
+        </figure>
+        <p id="report-good" class="advice"></p>
+        <p id="report-next" class="advice"></p>
+        <dl id="report-stats"></dl>
+        <dl id="report-gains"></dl>
+      </div>
+      <div class="actions">
+        <button data-menu="back">Zurück</button>
+        <button data-menu="share" class="second">Teilen</button>
+      </div>
+    </section>
 
     <section id="badges" class="screen" hidden>
       <div>
@@ -203,8 +225,8 @@
       <div class="actions">
         <button data-menu="again">Nochmal</button>
         <button data-menu="new" class="second">Neue Strecke</button>
-        <button data-menu="report" class="second" hidden>Auswertung</button>
-        <button data-menu="share" class="second" hidden>Teilen</button>
+        <button data-menu="report" class="second">Auswertung</button>
+        <button data-menu="share" class="second">Teilen</button>
         <button data-menu="title" class="second">Menü</button>
       </div>
     </section>
