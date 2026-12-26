@@ -10,7 +10,7 @@ const LIFT_LABELS = ['Was da steigt', 'Woran du es erkennst', 'So fliegst du'] a
 
 export function showSchool(done: ReadonlySet<string>): void {
   const count = LESSONS.filter((l) => done.has(l.id)).length;
-  set('school-count', count === LESSONS.length ? 'Alle Lektionen geschafft, dein Flugschein ist verdient!' : 'So kommt man ohne Motor weit: kurz erklärt und gleich ausprobiert.');
+  set('school-count', count === LESSONS.length ? 'Alle Lektionen geschafft. Jetzt bist du bereit für den Tag!' : 'So kommt man ohne Motor weit: kurz erklärt und gleich ausprobiert.');
   let n = 0;
   el('lesson-list').replaceChildren(...CHAPTERS.map((chapter) => {
     const part = document.createElement('section');
@@ -72,10 +72,12 @@ export function showWorkshop(lesson: Lesson): void {
   body.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true });
 }
 
-export function showLessonEnd(lesson: Lesson, outcome: Outcome, next: LessonId | null, demo: boolean, game: Game): void {
+export function showLessonEnd(lesson: Lesson, outcome: Outcome, next: LessonId | null, demo: boolean, game: Game, badge?: string): void {
   const done = outcome === 'done';
   set('lesson-end-title', demo ? 'So geht das' : done ? 'Geschafft!' : 'Fast! Versuch es noch einmal');
   set('lesson-end-text', demo ? 'Jetzt bist du dran.' : verdict(lesson, outcome, game));
+  set('lesson-end-badge', badge ? `Neues Abzeichen: ${badge}` : '');
+  el('lesson-end-badge').hidden = !badge;
   const forward = el('lesson-next');
   forward.hidden = demo || !done || !next;
   if (next) forward.dataset.menu = `lesson:${next}`;

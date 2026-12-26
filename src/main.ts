@@ -20,7 +20,7 @@ import { loadBadges, loadBest, loadDaily, loadLessons, loadLevel, loadSights, lo
 import { rivalGhost } from './meta/rival';
 import { realGhost, type RealFlight } from './meta/real-flights';
 import { createInstructor } from './school/instructor';
-import { isFlight, judgeLesson, LESSONS, lessonGame, startLesson, type Lesson, type Outcome } from './school/lessons';
+import { CHAPTERS, isFlight, judgeLesson, LESSONS, lessonGame, startLesson, type Lesson, type Outcome } from './school/lessons';
 import { Renderer } from './render/renderer';
 import { Hud } from './ui/hud';
 import type { Flight } from './ui/profile';
@@ -220,12 +220,15 @@ function flyLesson(next: Lesson, demo: boolean): void {
 function endLesson(done: Lesson, outcome: Outcome): void {
   const demo = instructor !== null;
   if (isFlight(done)) game.halt();
+  let badge: BadgeId | undefined;
   if (!demo && outcome === 'done') {
     saveLesson(done.id);
-    if (LESSONS.every((l) => loadLessons().has(l.id))) saveBadge('school');
+    const chapter = CHAPTERS.find((c) => c.lessons.includes(done))!;
+    const learned = loadLessons();
+    if (chapter.lessons.every((l) => learned.has(l.id)) && saveBadge(chapter.badge)) badge = chapter.badge;
   }
   page = 'lesson-end';
-  showLessonEnd(done, outcome, LESSONS[LESSONS.indexOf(done) + 1]?.id ?? null, demo, game);
+  showLessonEnd(done, outcome, LESSONS[LESSONS.indexOf(done) + 1]?.id ?? null, demo, game, BADGES.find((b) => b.id === badge)?.name);
   input.clear();
 }
 

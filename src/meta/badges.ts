@@ -7,7 +7,12 @@ import { SWIFT_DAYS } from '../tour/trip';
 import { ridgeAt, type Ridge } from '../world/ridges';
 
 export const BADGES = [
-  { id: 'school', name: 'Flugschein', text: 'Alle Lektionen der Flugschule schaffen.' },
+  // Eines je Kapitel der Flugschule. `school` gab es schon, als sie nur die Aufwinde kannte.
+  { id: 'gliding', name: 'Ohne Motor', text: 'In der Flugschule lernen, warum das ohne Motor fliegt.' },
+  { id: 'glider', name: 'Flugzeugkenner', text: 'In der Flugschule alles über das Flugzeug lernen.' },
+  { id: 'school', name: 'Aufwindnase', text: 'In der Flugschule alle Arten von Aufwind finden.' },
+  { id: 'touchdown', name: 'Platzreife', text: 'In der Flugschule landen lernen.' },
+  { id: 'homing', name: 'Heimwärts', text: 'In der Flugschule den Endanflug lernen.' },
   { id: 'airfield', name: 'Heimgebracht', text: 'Auf einem Platz hinter dem Start landen.' },
   { id: 'soft', name: 'Samtpfote', text: 'Ganz weich aufsetzen.' },
   { id: 'centring', name: 'Feines Gehör', text: 'Dreimal hintereinander perfekt zentrieren.' },
