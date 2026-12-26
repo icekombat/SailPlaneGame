@@ -72,6 +72,16 @@ export const TUNING = {
     coreDrift: 55,
   },
 
+  /** Der Bart steigt in seiner Wolke weiter, dafür schwindet dort die Sicht. */
+  cloud: {
+    /** Ab diesem Anteil der Wolkenhöhe lässt das Steigen nach, beim zweiten ist es vorbei */
+    fadeFrom: 0.25,
+    fadeTo: 0.8,
+    /** Meter über der Basis, bis man nichts mehr sieht, und Dicke des Randes oben */
+    dense: 150,
+    edge: 70,
+  },
+
   /** Schräg stehende Bärte: Versatz zwischen Boden und Wolkenbasis bei normalem Wind */
   drift: { lean: 320 },
   /** Zeitkonstante des trägen Varios in Sekunden */

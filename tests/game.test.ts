@@ -45,8 +45,8 @@ describe('Spielkern', () => {
 });
 
 describe('Thermik', () => {
-  it('trägt nicht über die Wolkenbasis hinaus', () => {
-    const air = new Air(1, new World(1));
+  it('endet ohne Wolken an der Höhe, in der sonst die Wolken stehen', () => {
+    const air = new Air(1, new World(1), 'blue');
     const t = air.thermalsBetween(2000, 4000)[0];
     const core = air.core(t, 20, 700);
     expect(air.liftAt(core.x, 700, 20)).toBeGreaterThan(80);

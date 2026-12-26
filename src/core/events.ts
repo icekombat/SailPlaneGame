@@ -12,6 +12,8 @@ export interface GameEvents {
   stall: {};
   /** Hohe Wolken ziehen auf oder ab */
   veil: { covered: boolean };
+  /** Das Flugzeug taucht in eine Wolke ein oder kommt wieder heraus */
+  cloud: { inside: boolean };
   airfieldPassed: { count: number };
   touchdown: { result: RunResult };
   finished: { result: RunResult };

@@ -56,7 +56,7 @@ export function drawThermalHints(ctx: CanvasRenderingContext2D, cam: Camera, p: 
   // Ohne Wolken sind Bussarde und Flimmern die einzigen Wegweiser.
   const blue = air.weather === 'blue';
   const power = Math.min(1, thermalPower(hour) * air.sunlight(time) * 1.6);
-  if (power < 0.1) return;
+  if (power < 0.1 || world.region.thermals <= 0) return;
   for (const t of air.thermalsBetween(cam.left - 300, cam.right + 300)) {
     const stage = air.stage(t, time);
     if (stage.lift <= 0.1) continue;

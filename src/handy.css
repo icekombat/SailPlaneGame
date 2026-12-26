@@ -26,6 +26,8 @@
   #goal { flex: 1; max-width: 360px; font-size: 13.5px; line-height: 1.2; }
   #goal div { height: 6px; margin-top: 5px; }
   body.lesson #top { gap: 16px; }
+  body.lesson.with-field #field { display: grid; }
+  #lesson-live { position: static; width: min(200px, 46vw); margin: 6px 0 0 auto; padding: 6px 9px; font-size: 12px; line-height: 1.2; }
 
   #notes { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 6px; }
   #hint, #sight, #toast { position: static; translate: 0; max-width: min(460px, 100%); }
@@ -66,13 +68,16 @@
   .pad button.small { grid-area: extra; width: 56px; height: 56px; font-size: 12.5px; }
   .pad button[data-hold='brakes'] { grid-area: brakes; }
   .pad button.exit { grid-area: exit; visibility: hidden; }
-  .pad button.big { grid-area: big; width: var(--big); height: var(--big); font-size: 15px; background: rgb(214 98 28 / 88%); }
+  .pad button.big { grid-area: big; padding: 0 10px; white-space: normal; width: var(--big); height: var(--big); font-size: 15px; background: rgb(214 98 28 / 88%); }
   .pad button.down, .pad button:active { background: rgb(255 255 255 / 40%); }
   body[data-phase='circling'] .pad .exit { visibility: visible; }
   /* An der Winde zählt nur das Ausklinken. */
   body[data-phase='launch'] .pad .small { visibility: hidden; }
   #panel { left: calc(50% - clamp(11px, 3.3vw, 21px)); }
 }
+
+/* Neben der Karte des Platzes bliebe dem Ziel einer Übung sonst nur ein schmaler Streifen. */
+@media (max-width: 480px) { body.with-field :is(#weather, #daybar) { display: none; } }
 
 /* Querformat am Handy: Alles, was viel Platz braucht, rückt hinter das Flugzeug nach links. */
 @media (max-height: 480px) and (orientation: landscape) {
@@ -85,6 +90,8 @@
   #daybar { order: 1; width: 44px; }
   .card { gap: 9px; margin-left: auto; }
   body.lesson #goal { flex: 0 1 290px; margin-left: auto; }
+  /* Unter der Leiste schöbe die Anzeige den Rat bis unter die Tasten. */
+  #lesson-live { position: absolute; left: auto; right: var(--right); top: 66px; margin: 0; }
   #notes { align-items: flex-start; width: 216px; }
   #hint { font-size: 13.5px; text-align: left; }
   #sight { justify-items: start; text-align: left; }

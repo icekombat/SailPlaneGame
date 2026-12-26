@@ -6,10 +6,16 @@ import { TUNING } from '../src/config/tuning';
 import { NO_CONTROLS, type Controls } from '../src/core/state';
 import { Game } from '../src/core/game';
 import { createInstructor } from '../src/school/instructor';
-import { judgeLesson, LESSONS, lessonGame, startLesson, type Lesson, type Outcome } from '../src/school/lessons';
+import { legFeature } from '../src/world/ridges';
+import { calm, CHAPTERS, flyRival, isFlight, judgeLesson, LESSONS, lessonGame, LONGEST, startLesson, verdict, type FlightLesson, type Outcome } from '../src/school/lessons';
+import { LIFT } from '../src/school/lift';
+import { rivalGhost } from '../src/meta/rival';
+import { sampleGhost } from '../src/meta/ghost';
 import { World } from '../src/world/world';
 
-function fly(lesson: Lesson, pilot: (game: Game) => () => Controls) {
+const FLIGHTS = LESSONS.filter(isFlight);
+
+function fly(lesson: FlightLesson, pilot: (game: Game) => () => Controls) {
   const game = lessonGame(lesson);
   startLesson(lesson, game);
   const steer = pilot(game);
@@ -19,19 +25,19 @@ function fly(lesson: Lesson, pilot: (game: Game) => () => Controls) {
 }
 
 describe('Flugschule', () => {
-  it.each(LESSONS)('$name: der Fluglehrer schafft die Übung in kurzer Zeit', (lesson) => {
+  it.each(FLIGHTS)('$name: der Fluglehrer schafft die Übung in kurzer Zeit', (lesson) => {
     const flight = fly(lesson, (game) => createInstructor(lesson, game));
     expect(flight.outcome).toBe('done');
     expect(flight.seconds).toBeGreaterThan(8);
-    expect(flight.seconds).toBeLessThan(50);
+    expect(flight.seconds).toBeLessThan(0.7 * (lesson.longest ?? LONGEST));
   });
 
   it('wer nicht einkreist, fliegt am Aufwind vorbei', () => {
-    for (const lesson of LESSONS.filter((l) => l.style === 'circle' || l.style === 'wave')) expect(fly(lesson, () => () => NO_CONTROLS).outcome, lesson.id).toBe('past');
+    for (const lesson of FLIGHTS.filter((l) => l.style === 'circle' || l.style === 'wave')) expect(fly(lesson, () => () => NO_CONTROLS).outcome, lesson.id).toBe('past');
   });
 
   it('auch ein später Einstieg in den Bart gelingt', () => {
-    for (const lesson of LESSONS.slice(0, 2)) {
+    for (const lesson of LIFT.slice(0, 2)) {
       let since = 0;
       const outcome = fly(lesson, (game) => {
         const teacher = createInstructor(lesson, game);
@@ -46,7 +52,7 @@ describe('Flugschule', () => {
   });
 
   it('jede Übung gibt in jedem Augenblick einen Rat', () => {
-    for (const lesson of LESSONS) {
+    for (const lesson of FLIGHTS) {
       const game = lessonGame(lesson);
       startLesson(lesson, game);
       const steer = createInstructor(lesson, game);
@@ -54,6 +60,44 @@ describe('Flugschule', () => {
         game.step(steer());
         expect(lesson.coach(game, 'Leertaste').length, lesson.id).toBeGreaterThan(10);
       }
+    }
+  });
+});
+
+describe('Aufbau der Flugschule', () => {
+  it('jede Lektion kommt genau einmal vor und erklärt sich knapp', () => {
+    expect(new Set(LESSONS.map((l) => l.id)).size).toBe(LESSONS.length);
+    expect(CHAPTERS.flatMap((c) => c.lessons)).toEqual(LESSONS);
+    for (const l of LESSONS) {
+      for (const text of [l.why, l.look, l.fly]) expect(text.length, `${l.id}: ${text}`).toBeLessThan(190);
+      expect(l.goal.length, l.id).toBeLessThan(70);
+      expect(l.name.length, l.id).toBeLessThan(26);
+      const game = lessonGame(l);
+      for (const outcome of ['done', 'past', 'low', 'ground', 'late'] as const) if (outcome !== 'done' || typeof l.success === 'string') expect(verdict(l, outcome, game).length, l.id).toBeGreaterThan(20);
+    }
+  });
+
+  it('ein Vergleichsflugzeug startet am selben Ort und fliegt immer gleich', () => {
+    const lesson: FlightLesson = {
+      ...LIFT[0], plane: { id: 'ls4' },
+      rival: { id: 'k8', name: 'K 8', pilot: () => () => NO_CONTROLS },
+    };
+    const game = lessonGame(lesson);
+    startLesson(lesson, game);
+    expect(game.plane!.id).toBe('ls4');
+    const track = rivalGhost(lesson)!;
+    expect(track).toEqual(rivalGhost(lesson));
+    const pose = sampleGhost(track, 0.01) ?? sampleGhost(track, 0.125)!;
+    expect(Math.abs(pose.x - game.state.glider.x)).toBeLessThan(80);
+    expect(flyRival(lesson)!.plane!.id).toBe('k8');
+    expect(rivalGhost(LIFT[0])).toBeNull();
+  });
+});
+
+describe('Ruhige Luft', () => {
+  it('kein Hang und keine Straße, auch nicht auf den ersten Abschnitten', () => {
+    for (const region of Object.values(REGIONS)) {
+      for (let leg = 0; leg < 6; leg++) expect(legFeature({ seed: 5, region: calm(region) }, leg)).toBe('none');
     }
   });
 });
@@ -81,7 +125,7 @@ describe('Leewelle', () => {
 });
 
 it('das Ziel der Wellenübung liegt über den Wolken', () => {
-  const lesson = LESSONS.find((l) => l.id === 'wave')!;
+  const lesson = LIFT.find((l) => l.id === 'wave')!;
   const game = lessonGame(lesson);
   startLesson(lesson, game);
   const steer = createInstructor(lesson, game);

@@ -1,3 +1,4 @@
+import { cloudAt } from '../air/clouds';
 import { cloudBase, thermalPower } from '../air/day';
 import { streetAt } from '../air/streets';
 import { crestsBetween, waveTop } from '../air/waves';
@@ -14,7 +15,7 @@ import { releaseQuality } from '../flight/launch';
 import { airfieldMultiplier, distanceKm } from '../scoring/scoring';
 import { leeAt, ridgeAt } from '../world/ridges';
 import type { Sight } from '../config/sights';
-import type { Lesson } from '../school/lessons';
+import { isFlight, type Lesson } from '../school/lessons';
 import { updateWater } from './planes';
 import { showGoal, updateGoal } from './school';
 import { clockText, km, signed } from './format';
@@ -32,6 +33,8 @@ const TAP_TEXT: Record<TapQuality, [string, string]> = {
 /** Ohne Hänge oder Wolkenstraßen gilt bei Wind ein anderer Rat. */
 const tipFor = (weather: WeatherKind, region: Region) =>
   weather === 'windy' && !region.ridges ? 'Schwache Bärte, halte dich an die Wolkenstraßen' : WEATHER[weather].tip;
+
+const inCloud = ({ air, state: { seed, time, glider: g } }: Game) => cloudAt(air, seed, g.x, g.alt, time).fog > 0.35;
 
 /** Zeigt den Spielzustand an, verändert ihn aber nie. */
 export class Hud {
@@ -71,7 +74,12 @@ export class Hud {
     game.events.on('stall', () => this.toast('Strömungsabriss! Zu langsam', 'bad', 1.6));
     game.events.on('veil', ({ covered }) =>
       this.toast(covered ? 'Hohe Wolken: Thermik wird schwach' : 'Die Sonne kommt wieder durch', covered ? 'bad' : 'good', 2.6));
-    game.events.on('airfieldPassed', ({ count }) =>
+    game.events.on('cloud', ({ inside }) => {
+      // Wo Hinweise an sind, sagen die schon dasselbe.
+      if (!inside) this.toast('Wieder freie Sicht', 'good', 1.4);
+      else if (!aids.hints) this.toast('In der Wolke: Jetzt hilft nur noch das Vario', 'bad', 2.4);
+    });
+    if (!lesson) game.events.on('airfieldPassed', ({ count }) =>
       this.toast(`Platz ${count} überflogen, nächster Bonus ×${airfieldMultiplier(count + 1).toLocaleString('de-DE')}`, 'good', 2.4));
   }
 
@@ -99,7 +107,8 @@ export class Hud {
 
     this.el('km').textContent = km(distanceKm(g.x));
     this.el('clock').textContent = clockText(s.hour);
-    this.el('weather').textContent = WEATHER[s.weather].name;
+    const { thermals, streets, ridges } = game.world.region;
+    this.el('weather').textContent = thermals || streets || ridges ? WEATHER[s.weather].name : 'Ruhige Luft';
     const { startHour } = TUNING.day;
     this.el('sun').style.left = `${clamp((s.hour - startHour) / (20 - startHour), 0, 1) * 100}%`;
 
@@ -119,7 +128,7 @@ export class Hud {
     this.el('climb').style.color = climb > 0.1 ? '#ffb27a' : '#a9cdf5';
 
     if (this.lesson) updateGoal(this.lesson, game);
-    else this.updateAirfield(game);
+    if (!this.lesson || (isFlight(this.lesson) && this.lesson.field)) this.updateAirfield(game);
 
     const launching = s.phase === 'launch';
     this.el('launch').hidden = !launching;
@@ -128,11 +137,14 @@ export class Hud {
       this.el('launch').classList.toggle('now', releaseQuality(s.launchAngle) > 0.75);
     }
     document.body.dataset.phase = s.phase;
+    // Weiße Schrift braucht vor der weißen Wolke einen dunklen Grund.
+    document.body.classList.toggle('fog', inCloud(game));
     this.el('action-label').textContent = this.demo ? 'Selbst fliegen' : launching ? 'Ausklinken' : s.phase === 'circling' ? 'Zentrieren' : 'Kreisen';
     this.el('hint').textContent = this.lesson ? this.coach(this.lesson, game) : this.aids.hints ? this.hint(game, agl) : '';
   }
 
   private coach(lesson: Lesson, game: Game): string {
+    if (!isFlight(lesson)) return '';
     const circling = game.state.phase === 'circling';
     // Beim Vormachen erklärt derselbe Text, was der Fluglehrer gerade tut.
     if (this.demo) return lesson.coach(game, circling ? 'zentrieren' : 'Jetzt');
@@ -169,13 +181,18 @@ export class Hud {
       const base = cloudBase(s.hour, game.world.region);
       const wave = s.weather === 'windy' && crestsBetween(game.world, g.x - 700, g.x + 700).length > 0;
       if (wave && g.lift > 40) return 'Leewelle! Sie trägt dich bis über die Wolken';
-      if (g.alt > (wave ? waveTop(base) : base) - 90) return this.touch ? 'Höher geht es nicht. „Weiter“ fliegen' : 'Höher geht es nicht. → weiterfliegen';
       const known = c.samples.filter((v) => v !== null);
+      const on = this.touch ? '„Weiter“ fliegen' : '→ weiterfliegen';
+      const top = `Höher geht es nicht. ${on}`;
+      const cloudy = s.weather !== 'blue' && Math.max(...known) > 12;
+      if (g.alt > (wave ? waveTop(base) : base) - 90 && (wave || !cloudy)) return top;
+      if (g.alt > base - 90) return inCloud(game) ? `Hier drin steigt es weiter, aber du siehst nichts mehr. ${on}` : `Gleich zieht es dich in die Wolke. ${on} oder drinbleiben`;
       if (Math.max(...known) < 0) return this.touch ? 'Hier steigt nichts. „Weiter“ fliegen' : 'Hier steigt nichts. → weiterfliegen';
       if (g.lift < 20 && c.time > 4 && Math.max(...known) < 30) return this.touch ? 'Kaum noch Steigen. „Weiter“ fliegen' : 'Kaum noch Steigen. → weiterfliegen';
       return this.touch ? '„Zentrieren“ beim höchsten Ton, „Weiter“ zum Weiterfliegen' : 'Leertaste beim höchsten Ton: zentrieren   ·   → weiterfliegen';
     }
     if (s.phase !== 'flying') return '';
+    if (inCloud(game)) return this.touch ? 'In der Wolke: Geradeaus oder ▼, bis du wieder etwas siehst' : 'In der Wolke: Geradeaus oder ↓, bis du wieder etwas siehst';
     const field = game.world.nextAirfield(g.x);
     const before = field.x - field.halfLength - g.x;
     const landing = landingWindow(g, game.world);

@@ -1,3 +1,4 @@
+import { showerCloud } from '../air/clouds';
 import { cloudBase } from '../air/day';
 import { showerOnLeg } from '../air/weather';
 import { TUNING } from '../config/tuning';
@@ -43,7 +44,6 @@ export function drawShowers(ctx: CanvasRenderingContext2D, cam: Camera, world: W
     ctx.stroke();
 
     // Dieselbe Machart wie die anderen Wolken, nur dunkel, breit und schwer.
-    const look = { id: 200000 + leg, x, w: half * 1.3, h: half * 0.62, fray: 0, alpha: 0.98 * strength };
-    drawCloud(ctx, cam, p, seed, base, hour, look, mix(p.cloudLight, dark, 0.5), mix(dark, [40, 50, 66], 0.35));
+    drawCloud(ctx, cam, p, seed, base, hour, showerCloud(leg, shower), mix(p.cloudLight, dark, 0.5), mix(dark, [40, 50, 66], 0.35));
   }
 }

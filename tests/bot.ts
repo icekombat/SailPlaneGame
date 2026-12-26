@@ -22,6 +22,8 @@ export interface BotOptions {
   lands: boolean;
   /** Drückt bei trägem Vario entsprechend früher */
   leads?: boolean;
+  /** Steigt bis in die Wolke, solange es dort noch lohnt */
+  clouds?: boolean;
 }
 
 export const SKILLED: BotOptions = { centres: true, minLift: 50, lands: true, leads: true };
@@ -79,10 +81,11 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
       const avg = known.reduce((a, b) => a + b, 0) / Math.max(1, known.length);
       const over = game.world.region.ridge.peaks && g.lift < 90 && game.world.surfaceAt(g.x) === 'ridge' && missingHeight(g, game.world, 2600, 170) < 0;
       if (circle.time > 2.2) {
-        const top = Math.max(...known);
+        const loudest = Math.max(...known);
         const low = Math.min(...known);
-        if (opts.centres && top - low > 25 && atBest(circle, g.reading, top, low)) c.action = true;
-        if (g.alt > cloudBase(s.hour, game.world.region) - 110 || (over && avg < 45) || (avg < 15 && circle.time > (opts.centres ? 5 : 2.2))) {
+        if (opts.centres && loudest - low > 25 && atBest(circle, g.reading, loudest, low)) c.action = true;
+        const top = cloudBase(s.hour, game.world.region) - 110;
+        if ((opts.clouds ? g.alt > top && avg < 45 : g.alt > top) || (over && avg < 45) || (avg < 15 && circle.time > (opts.centres ? 5 : 2.2))) {
           c.exit = true;
           ignoreUntil = s.time + 2.2;
         }

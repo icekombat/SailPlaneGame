@@ -1,9 +1,9 @@
+import { cloudsBetween } from '../air/clouds';
 import { showerOnLeg } from '../air/weather';
 import { TUNING } from '../config/tuning';
 import type { Game } from '../core/game';
 import { smoothstep } from '../core/math';
 import type { Camera } from './camera';
-import { cloudsBetween } from './clouds';
 import type { Palette } from './palette';
 
 /** Wolkenschatten auf dem Boden. Sie liegen genau unter der Wolke und zeigen so, wo der Bart steht. */

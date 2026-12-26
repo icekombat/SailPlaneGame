@@ -44,6 +44,7 @@
           <strong id="field-bonus"></strong>
         </div>
       </div>
+      <div id="lesson-live" hidden></div>
       <div id="notes">
         <div id="hint"></div>
         <div id="sight" aria-live="polite">
@@ -127,9 +128,9 @@
       <div class="lesson-page">
         <svg id="lesson-art" aria-hidden="true"></svg>
         <dl>
-          <div><dt>Was da steigt</dt><dd id="lesson-why"></dd></div>
-          <div><dt>Woran du es erkennst</dt><dd id="lesson-look"></dd></div>
-          <div><dt>So fliegst du</dt><dd id="lesson-fly"></dd></div>
+          <div><dt id="lesson-label-1"></dt><dd id="lesson-why"></dd></div>
+          <div><dt id="lesson-label-2"></dt><dd id="lesson-look"></dd></div>
+          <div><dt id="lesson-label-3"></dt><dd id="lesson-fly"></dd></div>
         </dl>
       </div>
       <p class="lesson-goal">Deine Übung: <b id="lesson-goal"></b></p>
@@ -140,9 +141,20 @@
       </div>
     </section>
 
+    <section id="workshop" class="screen" hidden>
+      <h2 id="workshop-title"></h2>
+      <p class="lesson-goal">Deine Aufgabe: <b id="workshop-goal"></b></p>
+      <div id="workshop-body"></div>
+      <div class="actions">
+        <button id="workshop-done" data-menu="workshop-done" disabled>Geschafft, weiter</button>
+        <button data-menu="back" class="second">Zurück</button>
+      </div>
+    </section>
+
     <section id="lesson-end" class="screen" hidden>
       <h2 id="lesson-end-title"></h2>
       <p id="lesson-end-text"></p>
+      <p id="lesson-end-badge" hidden></p>
       <div class="actions">
         <button id="lesson-next" data-menu="school">Nächste Lektion</button>
         <button data-menu="fly">Nochmal</button>

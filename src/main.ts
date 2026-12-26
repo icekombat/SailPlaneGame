@@ -5,7 +5,7 @@ import { analyse } from './analysis/analyse';
 import { FlightRecorder } from './analysis/recorder';
 import { isWeather, WEATHER, weatherFor, type WeatherKind } from './air/weather';
 import { LEVEL_IDS, LEVELS, type Level } from './config/levels';
-import { CLUB, isPlaneId } from './config/planes';
+import { CLUB, isPlaneId, PLANES } from './config/planes';
 import { isRegion, REGION_IDS, regionForDay, REGIONS, type RegionId } from './config/regions';
 import { TUNING } from './config/tuning';
 import { Game } from './core/game';
@@ -17,9 +17,10 @@ import { dailySeed, dayKey, dayLabel, dayStreak } from './meta/daily';
 import { GhostRecorder, loadGhost, saveGhost, type GhostTrack } from './meta/ghost';
 import { bestFlight, CLUB_AIRCRAFT, loadAircraft, planeName, planeOf, saveAircraft, type Aircraft } from './meta/hangar';
 import { loadBadges, loadBest, loadDaily, loadLessons, loadLevel, loadSights, loadWish, planeKey, saveBadge, saveBest, saveDaily, saveLesson, saveLevel, saveSight, saveWish, type Wish } from './meta/storage';
+import { rivalGhost } from './meta/rival';
 import { realGhost, type RealFlight } from './meta/real-flights';
 import { createInstructor } from './school/instructor';
-import { judgeLesson, LESSONS, lessonGame, startLesson, type Lesson, type Outcome } from './school/lessons';
+import { CHAPTERS, isFlight, judgeLesson, LESSONS, lessonGame, startLesson, type Lesson, type Outcome } from './school/lessons';
 import { Renderer } from './render/renderer';
 import { Hud } from './ui/hud';
 import type { Flight } from './ui/profile';
@@ -28,7 +29,7 @@ import { conditions, routeName, type ShareInfo } from './ui/share-text';
 import { shareFlight } from './ui/share';
 import { fillPlaneRow, showPlanes } from './ui/planes';
 import { ImportPage } from './ui/import';
-import { showLesson, showLessonEnd, showSchool } from './ui/school';
+import { showLesson, showLessonEnd, showSchool, showWorkshop } from './ui/school';
 import { keepAwake } from './webapp/awake';
 import { registerOffline } from './webapp/offline';
 import { TourMode } from './ui/tour-mode';
@@ -101,7 +102,7 @@ let badges: BadgeWatcher | null = null;
 let sights: SightWatcher | null = null;
 let newBadges: BadgeId[] = [];
 /** Vom Titel aus geöffnete Seite */
-let page: 'badges' | 'info' | 'free' | 'planes' | 'school' | 'lesson' | 'lesson-end' | 'tour' | 'tour-stage' | 'import' | 'report' | 'stage-report' | null = null;
+let page: 'badges' | 'info' | 'free' | 'planes' | 'school' | 'lesson' | 'workshop' | 'lesson-end' | 'tour' | 'tour-stage' | 'import' | 'report' | 'stage-report' | null = null;
 /** Laufende oder gerade erklärte Lektion */
 let lesson: Lesson | null = null;
 /** Fluglehrer, der die Lektion vorfliegt */
@@ -197,14 +198,20 @@ function openLesson(next: Lesson): void {
 }
 
 function flyLesson(next: Lesson, demo: boolean): void {
+  if (!isFlight(next)) {
+    page = 'workshop';
+    showWorkshop(next);
+    return input.clear();
+  }
   showScreen(null);
   page = null;
   setPaused(false);
   lesson = next;
   const fresh = lessonGame(lesson);
-  instructor = demo ? createInstructor(lesson, fresh) : null;
+  instructor = demo ? createInstructor(next, fresh) : null;
   attach(fresh, 'easy');
-  startLesson(lesson, game);
+  if (next.rival) renderer.setGhost(rivalGhost(next), PLANES[next.rival.id]);
+  startLesson(next, game);
   renderer.remember();
   renderer.camera.snap();
   input.clear();
@@ -212,13 +219,16 @@ function flyLesson(next: Lesson, demo: boolean): void {
 
 function endLesson(done: Lesson, outcome: Outcome): void {
   const demo = instructor !== null;
-  game.halt();
+  if (isFlight(done)) game.halt();
+  let badge: BadgeId | undefined;
   if (!demo && outcome === 'done') {
     saveLesson(done.id);
-    if (LESSONS.every((l) => loadLessons().has(l.id))) saveBadge('school');
+    const chapter = CHAPTERS.find((c) => c.lessons.includes(done))!;
+    const learned = loadLessons();
+    if (chapter.lessons.every((l) => learned.has(l.id)) && saveBadge(chapter.badge)) badge = chapter.badge;
   }
   page = 'lesson-end';
-  showLessonEnd(done, outcome, LESSONS[LESSONS.indexOf(done) + 1]?.id ?? null, demo);
+  showLessonEnd(done, outcome, LESSONS[LESSONS.indexOf(done) + 1]?.id ?? null, demo, game, BADGES.find((b) => b.id === badge)?.name);
   input.clear();
 }
 
@@ -343,6 +353,7 @@ function closePage(): void {
   }
   if (from === 'planes') return openFree('plane:list');
   if (from === 'import') return openFree('import');
+  if (from === 'workshop') return openLesson(lesson!);
   if (from === 'lesson' || from === 'lesson-end') return openSchool();
   // Hinter der Flugschule kann noch die Landschaft einer Übung liegen.
   if (from === 'school' || from === 'tour' || from === 'tour-stage') openTitle();
@@ -395,6 +406,7 @@ function choose(choice: MenuChoice): void {
     // --- Ende ---
     case 'fly': return flyLesson(lesson!, false);
     case 'demo': return flyLesson(lesson!, true);
+    case 'workshop-done': return endLesson(lesson!, 'done');
     case 'leave':
       setPaused(false);
       if (tour.flying) return tour.abort();
@@ -436,6 +448,7 @@ function handleMenuKeys(): void {
     else if (page === 'free') choose('go');
     else if (page === 'tour' || page === 'tour-stage') tour.go();
     else if (page === 'lesson' || page === 'lesson-end') choose('fly');
+    else if (page === 'workshop') return;
     else if (page === 'import') choose('import:fly');
     else if (page) closePage();
     else choose(phase === 'finished' ? 'again' : primary);
@@ -456,7 +469,7 @@ function frame(now: number): void {
       while (rest >= TUNING.step) {
         renderer.remember();
         game.step(instructor ? instructor() : controls);
-        const outcome = lesson && !page && judgeLesson(lesson, game);
+        const outcome = lesson && !page && isFlight(lesson) && judgeLesson(lesson, game);
         if (lesson && outcome) {
           endLesson(lesson, outcome);
           break;

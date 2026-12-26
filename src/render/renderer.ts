@@ -1,5 +1,7 @@
+import { cloudAt } from '../air/clouds';
 import { cloudBase } from '../air/day';
 import type { Aids } from '../config/levels';
+import type { Plane } from '../config/planes';
 import { TUNING } from '../config/tuning';
 import type { Game } from '../core/game';
 import { approach, clamp, lerp } from '../core/math';
@@ -9,6 +11,7 @@ import { drawBackdrop } from './backdrop';
 import { Camera } from './camera';
 import { drawClouds } from './clouds';
 import { drawThermalHints, drawThermalRing, Dust, Trail } from './effects';
+import { Fog } from './fog';
 import { GhostPlane } from './ghost';
 import { drawGlider, ELEVATION_SIN } from './glider';
 import { lit, paletteAt, type Palette } from './palette';
@@ -30,10 +33,12 @@ export class Renderer {
   private readonly trail = new Trail();
   private readonly dust = new Dust();
   private readonly ghost = new GhostPlane(RING_X);
+  private readonly fog = new Fog();
   private readonly quality = new Quality();
   private game!: Game;
   private aids!: Aids;
   private look: Look = CLUB_LOOK;
+  private ghostLook: Look = CLUB_LOOK;
   private previous = { x: 0, alt: 0 };
   /** Abstand des gezeichneten Flugzeugs von seiner echten Position, in Pixeln */
   private offset = { x: 0, y: 0 };
@@ -67,6 +72,7 @@ export class Renderer {
     this.look = lookOf(game.plane);
     this.trail.clear();
     this.ghost.reset();
+    this.fog.reset();
     this.offset = { x: 0, y: 0 };
     this.remember();
     game.events.on('touchdown', ({ result }) => {
@@ -78,8 +84,9 @@ export class Renderer {
     });
   }
 
-  /** Geist, der in dieser Runde mitfliegt. */
-  setGhost(track: GhostTrack | null): void {
+  /** Geist, der in dieser Runde mitfliegt, ohne Angabe im selben Muster. */
+  setGhost(track: GhostTrack | null, plane: Plane | null = this.game.plane): void {
+    this.ghostLook = lookOf(plane);
     this.ghost.setTrack(track);
   }
 
@@ -126,7 +133,10 @@ export class Renderer {
     }
     if (s.phase === 'launch') this.drawCable(p, x, alt);
     if (this.ghost.active) this.drawGhost(p, x, alt, alpha, dt);
+    const cloud = cloudAt(game.air, s.seed, x, alt, s.time);
+    this.fog.behind(ctx, cam, p, cloud, cam.sx(x) + this.offset.x, cam.sy(alt) + this.offset.y, x, alt, this.clock, dt);
     this.drawPlane(p, x, alt, dt);
+    this.fog.before(ctx, cam, p, cloud, x, alt, this.clock);
     this.dust.draw(ctx, dt, cam.ui);
     ctx.restore();
   }
@@ -142,7 +152,7 @@ export class Renderer {
       px: cam.sx(x) + this.offset.x,
       py: cam.sy(alt) + this.offset.y,
       size: this.planeSize(),
-      look: this.look,
+      look: this.ghostLook,
     }, dt);
   }
 

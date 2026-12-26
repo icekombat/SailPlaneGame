@@ -1,4 +1,5 @@
 import { Air } from '../air/air';
+import { cloudAt } from '../air/clouds';
 import { hourAt } from '../air/day';
 import { weatherFor, type WeatherKind } from '../air/weather';
 import { enterCircle, exitCircle, stepCircle, tapCentre } from '../circling/circling';
@@ -24,6 +25,7 @@ export class Game {
   readonly world: World;
   readonly state: GameState;
   private covered = false;
+  private inCloud = false;
 
   /** Ohne `plane` fliegt das Vereinsflugzeug. `wet`: mit vollen Wassertanks */
   constructor(
@@ -109,6 +111,17 @@ export class Game {
         break;
     }
     s.maxAlt = Math.max(s.maxAlt, s.glider.alt);
+    this.watchCloud();
+  }
+
+  private watchCloud(): void {
+    const { seed, time, glider } = this.state;
+    const { fog } = cloudAt(this.air, seed, glider.x, glider.alt, time);
+    // Am Rand flackert es sonst zwischen drinnen und draußen.
+    const inside = fog > (this.inCloud ? 0.1 : 0.45);
+    if (inside === this.inCloud) return;
+    this.inCloud = inside;
+    this.events.emit('cloud', { inside });
   }
 
   private watchSky(): void {
