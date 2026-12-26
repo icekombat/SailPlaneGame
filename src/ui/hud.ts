@@ -60,6 +60,8 @@ export class Hud {
     this.lesson = lesson;
     this.demo = demo;
     showGoal(lesson, demo ? `Vorführung · ${this.touch ? 'tippen' : 'Leertaste'}: selbst fliegen` : lesson?.goal);
+    // Meldungen aus dem vorigen Flug gehören nicht in diesen.
+    this.el('toast').className = '';
     this.toastTimer = 0;
     this.sightTimer = 0;
     this.el('sight').classList.remove('show');

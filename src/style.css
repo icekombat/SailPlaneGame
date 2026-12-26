@@ -193,12 +193,12 @@ body.lesson #field, body.lesson #distance { display: none; }
   #lesson .lesson-goal { font-size: 14.5px; }
   #lesson .actions { gap: 7px; }
   #lesson .actions button { padding-block: 10px; }
-  .picker { grid-template-columns: 138px minmax(0, 1fr); gap: 10px 14px; }
+  .picker { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .picker > div { display: contents; }
-  #germany { width: 138px; }
+  #germany { width: 104px; justify-self: center; }
   #weather-list { grid-column: 1 / -1; justify-content: center; margin-top: 4px; }
-  #region-list { grid-template-columns: 1fr; gap: 3px; }
-  .screen #region-list button { padding: 2.5px 12px; border-radius: 8px; font-size: 15.5px; }
+  #region-list { gap: 5px; }
+  .screen #region-list button { padding: 5px 9px; border-radius: 8px; font-size: min(15px, 4vw); white-space: nowrap; }
   #region-text { grid-column: 1 / -1; min-height: 2.5em; margin: 0; font-size: 14.5px !important; text-align: center; }
   .screen .actions .second { padding-inline: 18px; font-size: 17px; }
   .level-row { gap: 6px; }
