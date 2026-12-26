@@ -15,6 +15,8 @@ small { font-size: 0.6em; font-weight: 500; opacity: 0.85; }
 #hud { position: fixed; inset: 0; padding: max(18px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left)); pointer-events: none; font-variant-numeric: tabular-nums; transition: opacity 0.3s; }
 body[data-phase='ready'] #hud, body[data-phase='finished'] #hud { opacity: 0; }
 
+/* Kopfzeile und Meldungsspalte gibt es nur am Handy, siehe handy.css. */
+#top, #notes { display: contents; }
 #distance { position: absolute; padding: 10px 16px 12px; border-radius: 12px; background: var(--glass); font-size: 40px; font-weight: 700; line-height: 1; }
 #day { position: absolute; left: 50%; translate: -50% 0; width: 206px; padding: 8px 18px 14px; border-radius: 12px; background: var(--glass); text-align: center; font-size: 18px; font-weight: 600; }
 #weather { margin-left: 6px; font-size: 13px; font-weight: 500; }
@@ -179,40 +181,9 @@ body.lesson #field, body.lesson #distance { display: none; }
 .screen .lesson-goal { font-size: 17px; }
 
 #touch { display: none; }
-@media (pointer: coarse) {
-  .keys, .keys-only { display: none; }
-  #touch { position: fixed; inset: auto 0 0; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); pointer-events: none; }
-  body[data-phase='ready'] #touch, body[data-phase='finished'] #touch, body[data-phase='rollout'] #touch { display: none; }
-  .pad { display: flex; flex-direction: column; gap: 10px; }
-  .pad.right { display: grid; grid-template-columns: auto auto; justify-items: end; align-items: end; }
-  .pad button { width: 66px; height: 66px; border: 1px solid rgb(255 255 255 / 30%); border-radius: 50%; background: var(--glass); color: #fff; font: inherit; font-size: 20px; font-weight: 650; pointer-events: auto; touch-action: none; }
-  .pad button.small { font-size: 12.5px; }
-  .pad button.big { grid-column: 1 / -1; width: 104px; height: 104px; font-size: 16px; background: rgb(214 98 28 / 88%); }
-  .pad button.down, .pad button:active { background: rgb(255 255 255 / 40%); }
-  .pad .exit { visibility: hidden; }
-  body[data-phase='circling'] .exit { visibility: visible; }
-  #panel { bottom: auto; top: 76px; padding-right: 14px; gap: 8px; }
-  #dial { width: 76px; }
-  #panel dl { gap: 2px; min-width: 70px; }
-  #panel dd { font-size: 18px; }
-  #hint { max-width: calc(100vw - 280px); font-size: 14px; padding: 7px 12px; }
-}
-@media (max-width: 760px) {
-  #distance { padding: 8px 12px; font-size: 25px; }
-  #day { width: 112px; padding: 5px 12px 11px; font-size: 14px; }
-  .card { padding: 7px 11px; gap: 10px; font-size: 12px; top: max(16px, env(safe-area-inset-top)); }
-  .card b { font-size: 14px; }
-  .card strong { font-size: 19px; }
-  #toast { font-size: 21px; width: 90vw; }
-}
+@media (pointer: coarse) { .keys, .keys-only { display: none; } }
 @media (max-width: 760px) and (orientation: portrait) {
-  .card { top: 88px; }
-  #panel { top: 152px; }
-  #toast { top: 262px; }
-  #sight { top: 300px; }
   #free .quiet { font-size: 14.5px !important; }
-  #sight b { font-size: 18px; }
-  #sight span { font-size: 14px; }
   .choices, #badge-list, .lesson-page { grid-template-columns: 1fr; }
   .lesson-page { gap: 10px; }
   .lesson-page dl { gap: 7px; font-size: 14px; line-height: 1.3; }
@@ -222,8 +193,6 @@ body.lesson #field, body.lesson #distance { display: none; }
   #lesson .lesson-goal { font-size: 14.5px; }
   #lesson .actions { gap: 7px; }
   #lesson .actions button { padding-block: 10px; }
-  #goal { width: calc(100vw - 180px); top: 16px; right: 16px; padding: 7px 12px 10px; font-size: 13.5px; }
-  body.lesson #day { left: 16px; translate: 0; }
   .picker { grid-template-columns: 138px minmax(0, 1fr); gap: 10px 14px; }
   .picker > div { display: contents; }
   #germany { width: 138px; }
@@ -239,15 +208,8 @@ body.lesson #field, body.lesson #distance { display: none; }
   #level-table th:first-child { padding-left: 10px; }
   #level-table tr:first-child th:not(:first-child) { font-size: 11px; }
   .actions button:first-child { width: 100%; }
-  #hint { bottom: 210px; max-width: 88vw; width: max-content; }
-  #launch { bottom: 262px; }
 }
 @media (max-height: 480px) {
-  #toast { font-size: 17px; }
-  #sight { top: 102px; max-width: 300px; padding: 5px 14px 7px; }
-  #sight em { font-size: 11px; }
-  #sight b { font-size: 15px; }
-  #sight span { font-size: 12px; }
   .screen { gap: 7px; padding-block: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-bottom)); }
   .screen p { font-size: 15px; }
   h1 { font-size: 46px; }
@@ -270,7 +232,6 @@ body.lesson #field, body.lesson #distance { display: none; }
   .lesson-page dl { gap: 4px; font-size: 12.5px; line-height: 1.25; }
   .lesson-page dt { font-size: 11.5px; }
   .screen .lesson-goal { font-size: 13.5px; }
-  #goal { width: 210px; padding: 7px 12px 10px; font-size: 13.5px; }
   #title .quiet { min-height: auto; font-size: 14px !important; }
   .choices button { padding: 8px 12px; }
   .choices span { font-size: 14px; }
