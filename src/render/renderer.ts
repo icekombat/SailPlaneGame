@@ -1,6 +1,7 @@
 import { cloudAt } from '../air/clouds';
 import { cloudBase } from '../air/day';
 import type { Aids } from '../config/levels';
+import type { Plane } from '../config/planes';
 import { TUNING } from '../config/tuning';
 import type { Game } from '../core/game';
 import { approach, clamp, lerp } from '../core/math';
@@ -37,6 +38,7 @@ export class Renderer {
   private game!: Game;
   private aids!: Aids;
   private look: Look = CLUB_LOOK;
+  private ghostLook: Look = CLUB_LOOK;
   private previous = { x: 0, alt: 0 };
   /** Abstand des gezeichneten Flugzeugs von seiner echten Position, in Pixeln */
   private offset = { x: 0, y: 0 };
@@ -82,8 +84,9 @@ export class Renderer {
     });
   }
 
-  /** Geist, der in dieser Runde mitfliegt. */
-  setGhost(track: GhostTrack | null): void {
+  /** Geist, der in dieser Runde mitfliegt, ohne Angabe im selben Muster. */
+  setGhost(track: GhostTrack | null, plane: Plane | null = this.game.plane): void {
+    this.ghostLook = lookOf(plane);
     this.ghost.setTrack(track);
   }
 
@@ -149,7 +152,7 @@ export class Renderer {
       px: cam.sx(x) + this.offset.x,
       py: cam.sy(alt) + this.offset.y,
       size: this.planeSize(),
-      look: this.look,
+      look: this.ghostLook,
     }, dt);
   }
 

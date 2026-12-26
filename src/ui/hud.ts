@@ -15,7 +15,7 @@ import { releaseQuality } from '../flight/launch';
 import { airfieldMultiplier, distanceKm } from '../scoring/scoring';
 import { leeAt, ridgeAt } from '../world/ridges';
 import type { Sight } from '../config/sights';
-import type { Lesson } from '../school/lessons';
+import { isFlight, type Lesson } from '../school/lessons';
 import { updateWater } from './planes';
 import { showGoal, updateGoal } from './school';
 import { clockText, km, signed } from './format';
@@ -127,7 +127,7 @@ export class Hud {
     this.el('climb').style.color = climb > 0.1 ? '#ffb27a' : '#a9cdf5';
 
     if (this.lesson) updateGoal(this.lesson, game);
-    else this.updateAirfield(game);
+    if (!this.lesson || (isFlight(this.lesson) && this.lesson.field)) this.updateAirfield(game);
 
     const launching = s.phase === 'launch';
     this.el('launch').hidden = !launching;
@@ -143,6 +143,7 @@ export class Hud {
   }
 
   private coach(lesson: Lesson, game: Game): string {
+    if (!isFlight(lesson)) return '';
     const circling = game.state.phase === 'circling';
     // Beim Vormachen erklärt derselbe Text, was der Fluglehrer gerade tut.
     if (this.demo) return lesson.coach(game, circling ? 'zentrieren' : 'Jetzt');

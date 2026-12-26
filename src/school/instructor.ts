@@ -1,9 +1,10 @@
 import type { Game } from '../core/game';
 import { NO_CONTROLS, type Controls } from '../core/state';
-import type { Lesson } from './lessons';
+import type { FlightLesson } from './lesson';
 
 /** Der Fluglehrer macht eine Lektion vor. Er sieht und hört nur, was auch der Schüler sieht. */
-export function createInstructor(lesson: Lesson, game: Game): () => Controls {
+export function createInstructor(lesson: FlightLesson, game: Game): () => Controls {
+  if (lesson.pilot) return lesson.pilot(game);
   const s = game.state;
   let lastLift = 0;
   return () => {

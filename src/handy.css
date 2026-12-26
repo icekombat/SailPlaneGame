@@ -26,6 +26,8 @@
   #goal { flex: 1; max-width: 360px; font-size: 13.5px; line-height: 1.2; }
   #goal div { height: 6px; margin-top: 5px; }
   body.lesson #top { gap: 16px; }
+  body.lesson.with-field #field { display: grid; }
+  #lesson-live { position: static; width: min(200px, 46vw); margin: 6px 0 0 auto; padding: 6px 9px; font-size: 12px; line-height: 1.2; }
 
   #notes { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 6px; }
   #hint, #sight, #toast { position: static; translate: 0; max-width: min(460px, 100%); }

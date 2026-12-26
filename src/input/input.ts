@@ -18,6 +18,8 @@ export class Input {
   constructor(root: HTMLElement) {
     addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // Regler in der Werkstatt brauchen die Pfeiltasten selbst.
+      if (e.target instanceof HTMLInputElement && e.code !== 'Escape') return;
       const hold = HOLD_KEYS[e.code];
       const press = PRESS_KEYS[e.code];
       if (!hold && !press) return;
