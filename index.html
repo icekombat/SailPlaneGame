@@ -85,33 +85,29 @@
     </div>
 
     <section id="title" class="screen">
-      <h1>Endanflug</h1>
-      <p>Flieg so weit, wie der Tag dich trägt.</p>
-      <ul class="keys">
-        <li><kbd>↑</kbd><kbd>↓</kbd> langsamer, schneller</li>
-        <li><kbd>Leertaste</kbd> kreisen, zentrieren</li>
-        <li><kbd>→</kbd> weiterfliegen</li>
-        <li><kbd>←</kbd> Bremsklappen</li>
-      </ul>
-      <div class="choices">
-        <button data-menu="daily"><b>Tagesstrecke</b><span id="daily-info"></span><span id="daily-place"></span><span id="daily-best"></span></button>
-        <button data-menu="free" class="second"><b>Freier Flug</b><span id="free-info"></span></button>
-        <button data-menu="tour" class="second"><b>Deutschlandflug</b><span id="tour-info"></span></button>
+      <header>
+        <h1>Endanflug</h1>
+        <p>Flieg so weit, wie der Tag dich trägt.</p>
+        <p id="title-best"></p>
+      </header>
+      <button data-menu="hangar" data-place="hangar"><span class="sign"><b>Hangar</b><span id="hangar-info"></span></span></button>
+      <button data-menu="school" data-place="school"><span class="sign"><b>Flugschule</b><span id="school-progress"></span></span></button>
+      <button data-menu="badges" data-place="badges"><span class="sign"><b>Abzeichen</b><span id="badge-count"></span></span></button>
+      <button data-menu="tour" data-place="tour"><span class="sign"><b>Deutschlandflug</b><span id="tour-info"></span></span></button>
+      <button data-menu="free" data-place="free"><span class="sign"><b>Kartentisch</b><span id="free-info"></span></span></button>
+      <button data-menu="daily" data-place="daily"><span class="sign"><b>Tagesstrecke</b><span id="daily-info"></span><span id="daily-best"></span></span></button>
+      <button data-menu="takeoff" data-place="fly"><span class="sign"><b>Losfliegen</b><span id="fly-info"></span></span></button>
+      <div data-place="level">
+        <div class="sign">
+          <div class="levels" role="group" aria-label="Schwierigkeit">
+            <button data-menu="easy">Flugschüler</button>
+            <button data-menu="pilot">Pilot</button>
+            <button data-menu="pro">Nach Gehör</button>
+            <button data-menu="info" class="info" aria-label="Was bedeuten die Stufen?" title="Was bedeuten die Stufen?">i</button>
+          </div>
+          <span id="level-text"></span>
+        </div>
       </div>
-      <div class="level-row">
-      <div class="levels" role="group" aria-label="Schwierigkeit">
-        <button data-menu="easy">Flugschüler</button>
-        <button data-menu="pilot">Pilot</button>
-        <button data-menu="pro">Nach Gehör</button>
-      </div>
-      <button data-menu="info" class="info" aria-label="Was bedeuten die Stufen?" title="Was bedeuten die Stufen?">i</button>
-      </div>
-      <p id="level-text" class="quiet"></p>
-      <div class="extras">
-        <button data-menu="school" class="second small">Flugschule <span id="school-progress"></span></button>
-        <button data-menu="badges" class="second small">Abzeichen <span id="badge-count"></span></button>
-      </div>
-      <p id="title-best" class="quiet"></p>
     </section>
 
     <section id="school" class="screen" hidden>

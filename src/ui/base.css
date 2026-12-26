@@ -1,0 +1,63 @@
+/*
+ * Der Flugplatz als Startbildschirm. Jeder Knopf liegt genau über seinem Ort im Bild,
+ * base.ts rechnet die Lage aus. Zu sehen ist davon nur das kleine Schild.
+ */
+#title { display: block; padding: 0; overflow: hidden; touch-action: manipulation; background: linear-gradient(rgb(14 32 54 / 26%), transparent 30%); }
+#title header { position: absolute; left: max(34px, env(safe-area-inset-left)); top: max(26px, env(safe-area-inset-top)); text-align: left; text-shadow: 0 2px 18px rgb(14 32 54 / 45%); pointer-events: none; }
+#title h1 { margin-left: -3px; font-size: clamp(44px, 6.4vw, 82px); }
+#title header p { margin-top: 6px; font-size: 18px; }
+#title header p:empty { display: none; }
+#title #title-best { font-size: 16px; font-weight: 650; color: #ffe2a3; }
+
+.screen [data-place] { position: absolute; padding: 0; border-radius: 14px; background: none; color: inherit; }
+.screen button[data-place]:hover { background: none; }
+.screen button[data-place]:focus-visible { outline: 0; }
+.sign { position: absolute; left: 50%; bottom: calc(100% + 6px); display: grid; justify-items: center; gap: 1px; width: max-content; padding: 6px 13px 7px; translate: -50% 0; border-radius: 10px; background: rgb(255 252 242 / 94%); color: var(--ink); font-size: clamp(13px, 1.8vh, 21px); font-weight: 550; line-height: 1.25; box-shadow: 0 1px 0 #fff inset, 0 5px 16px rgb(12 30 48 / 28%); transition: transform 0.18s ease-out, box-shadow 0.18s, background-color 0.18s; }
+.sign::after { content: ''; position: absolute; top: 100%; left: 50%; width: 14px; height: 7px; translate: -50% -0.5px; background: inherit; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.sign b { font-size: 1.23em; font-weight: 700; }
+.sign span:empty { display: none; }
+[data-place]:is(:hover, :focus-visible) > .sign { transform: translateY(-5px) scale(1.04); background: #fff; box-shadow: 0 12px 26px rgb(12 30 48 / 38%); }
+[data-place]:focus-visible > .sign { outline: 3px solid var(--sun); outline-offset: 2px; }
+[data-place='fly'] > .sign { padding: 10px 24px 11px; background: var(--sun); color: #2b1303; font-size: clamp(14px, 1.95vh, 23px); box-shadow: 0 6px 22px rgb(120 50 8 / 42%); }
+[data-place='fly'] > .sign b { font-size: 1.64em; }
+[data-place='fly']:is(:hover, :focus-visible) > .sign { background: #ffa05f; }
+[data-place='fly']:focus-visible > .sign { outline-color: #fff; }
+/* Wer noch nie geflogen ist, soll die Flugschule nicht übersehen. */
+[data-place='school'].welcome > .sign { background: #ffd36b; }
+
+/* Was vorn steht, hat sein Schild im Gras davor. So bleibt der Blick auf den Platz frei. */
+:is([data-place='level'], [data-place='fly'], [data-place='daily'], [data-place='free']) > .sign { bottom: auto; top: calc(100% + 9px); }
+:is([data-place='level'], [data-place='fly'], [data-place='daily'], [data-place='free']) > .sign::after { top: auto; bottom: 100%; translate: -50% 0.5px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+#title [data-place='level'] { pointer-events: none; }
+[data-place='level'] > .sign { padding: 4px 4px 6px; pointer-events: auto; }
+[data-place='level']:hover > .sign { transform: none; }
+#title .levels { align-items: center; padding: 0; background: none; }
+#title .levels button { padding: 7px 13px; border-radius: 7px; color: var(--ink); font-size: 1.12em; }
+#title .levels button:hover { background: rgb(20 38 59 / 9%); }
+#title .levels button[aria-pressed='true'] { background: var(--ink); color: #fff; }
+#title .levels .info { width: 27px; height: 27px; margin: 0 6px; padding: 0; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgb(20 38 59 / 55%); font-size: 15px; }
+#level-text { padding: 0 8px; }
+
+@media (max-width: 760px), (max-height: 480px) {
+  #title header { left: max(16px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); }
+  #title h1 { font-size: clamp(34px, 11vw, 46px); }
+  #title header p { margin-top: 2px; font-size: 14px; }
+  #title #title-best { font-size: 13px; }
+  .sign { padding: 4px 9px 5px; font-size: 11.5px; line-height: 1.2; }
+  .sign b { font-size: 14px; }
+  /* Die Stufen erklärt am Handy der Knopf daneben. */
+  #level-text { display: none; }
+  [data-place='fly'] > .sign { padding: 8px 18px 9px; font-size: 12.5px; }
+  [data-place='fly'] > .sign b { font-size: 19px; }
+}
+@media (max-width: 760px) { [data-place='level'] > .sign { padding: 4px; } #title .levels button { font-size: 14.5px; } }
+@media (max-height: 480px) {
+  /* Für Beiwerk ist hier kein Platz, die Namen der Orte genügen. */
+  .sign > span, #title header p:not(#title-best) { display: none; }
+  #fly-info { display: block !important; }
+  #title h1 { font-size: 32px; }
+  /* Neben dem Schild der Schwierigkeit ist es eng. */
+  [data-place='fly'] > .sign { left: 74%; }
+  #title .levels button { padding: 6px 9px; font-size: 13px; }
+  #title .levels .info { width: 24px; height: 24px; padding: 0; }
+}

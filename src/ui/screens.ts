@@ -25,11 +25,13 @@ const CRASHES: Record<Surface, string> = {
   airfield: 'Zu hart aufgesetzt: Kurz vor dem Boden abfangen.',
 };
 
-export type MenuChoice = 'daily' | 'free' | 'badges' | 'info' | 'back' | 'again' | 'new' | 'title' | 'go' | 'surprise' | 'school' | 'fly' | 'demo' | 'workshop-done' | 'leave' | 'tour' | `tour:${string}` | 'import' | `import:${string}` | 'report' | 'share' | `plane:${string}` | `ballast:${string}` | `lesson:${LessonId}` | Level | `region:${RegionId}` | `weather:${WeatherKind | 'any'}`;
+export type MenuChoice = 'takeoff' | 'hangar' | 'daily' | 'free' | 'badges' | 'info' | 'back' | 'again' | 'new' | 'title' | 'go' | 'surprise' | 'school' | 'fly' | 'demo' | 'workshop-done' | 'leave' | 'tour' | `tour:${string}` | 'import' | `import:${string}` | 'report' | 'share' | `plane:${string}` | `ballast:${string}` | `lesson:${LessonId}` | Level | `region:${RegionId}` | `weather:${WeatherKind | 'any'}`;
 
 export interface TitleInfo {
-  /** Welche Wahl die Leertaste startet */
-  primary: 'daily' | 'free';
+  /** Was das startbereite Flugzeug fliegt */
+  next: string;
+  /** Flugzeug für den freien Flug */
+  plane: string;
   dailyDate: string;
   dailyWeather: WeatherKind;
   dailyRegion: RegionId;
@@ -91,22 +93,23 @@ export function showScreen(name: (typeof SCREENS)[number] | null): void {
 const focus = (target: HTMLElement) => target.focus({ preventScroll: true });
 
 export function fillTitle(info: TitleInfo): void {
-  set('daily-info', info.dailyDate);
-  set('daily-place', `${REGIONS[info.dailyRegion].name} · ${WEATHER[info.dailyWeather].name}`);
+  set('fly-info', info.next);
+  set('hangar-info', info.plane);
+  button('daily', 'title').title = info.dailyDate;
+  set('daily-info', `${REGIONS[info.dailyRegion].name} · ${WEATHER[info.dailyWeather].name}`);
   const best = info.dailyBest === null ? 'Heute noch nicht geflogen' : `Heute: ${info.dailyBest} Punkte`;
   set('daily-best', info.streak > 1 ? `${best} · ${info.streak} Tage in Folge` : best);
-  set('free-info', `${info.fixedSeed === null ? '' : `Strecke ${info.fixedSeed} · `}Region und Wetter wählen`);
+  set('free-info', `${info.fixedSeed === null ? '' : `Strecke ${info.fixedSeed} · `}Region und Wetter`);
   set('badge-count', `${info.badges} von ${BADGES.length}`);
-  set('school-progress', info.lessons === LESSONS.length ? '✓' : `${info.lessons} von ${LESSONS.length}`);
+  set('school-progress', info.lessons === LESSONS.length ? 'Alle Lektionen geschafft' : `${info.lessons} von ${LESSONS.length} Lektionen`);
   set('level-text', LEVELS[info.level].text);
   for (const id of LEVEL_IDS) button(id, 'title').setAttribute('aria-pressed', String(id === info.level));
-  set('title-best', info.best ? `Bestleistung: ${info.best} Punkte${info.bestPlane && ` mit ${info.bestPlane}`}` : info.lessons ? '' : 'Neu beim Segelfliegen? Die Flugschule zeigt dir, wie es geht.');
+  set('title-best', info.best ? `Bestleistung: ${info.best} Punkte${info.bestPlane && ` mit ${info.bestPlane}`}` : info.lessons ? '' : 'Neu hier? Fang in der Flugschule an.');
   // Wer noch nie geflogen ist, soll die Flugschule nicht übersehen.
-  button('school', 'title').classList.toggle('second', info.best > 0 || info.lessons > 0);
-  for (const choice of ['daily', 'free'] as const) button(choice, 'title').classList.toggle('second', choice !== info.primary);
+  button('school', 'title').classList.toggle('welcome', !info.best && !info.lessons);
 }
 
-export const focusTitle = (choice: 'daily' | 'free' | 'badges' | 'info' | 'school' | 'tour') => focus(button(choice, 'title'));
+export const focusTitle = (choice: 'takeoff' | 'hangar' | 'free' | 'badges' | 'info' | 'school' | 'tour') => focus(button(choice, 'title'));
 
 function option(choice: MenuChoice, on: boolean, name: string, text = ''): HTMLButtonElement {
   const item = document.createElement('button');

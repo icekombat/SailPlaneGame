@@ -8,6 +8,7 @@ import { approach, clamp, lerp } from '../core/math';
 import { buffet } from '../flight/stall';
 import { airOver, veilOf } from './atmosphere';
 import { drawBackdrop } from './backdrop';
+import { Airfield, type BaseView } from './base/airfield';
 import { Camera } from './camera';
 import { drawClouds } from './clouds';
 import { drawThermalHints, drawThermalRing, Dust, Trail } from './effects';
@@ -34,6 +35,7 @@ export class Renderer {
   private readonly dust = new Dust();
   private readonly ghost = new GhostPlane(RING_X);
   private readonly fog = new Fog();
+  private readonly airfield = new Airfield();
   private readonly quality = new Quality();
   private game!: Game;
   private aids!: Aids;
@@ -94,6 +96,13 @@ export class Renderer {
   remember(): void {
     this.previous.x = this.game.state.glider.x;
     this.previous.alt = this.game.state.glider.alt;
+  }
+
+  /** Der Flugplatz hinter den Menüs */
+  drawBase(view: BaseView, dt: number): void {
+    this.clock += dt;
+    if (devicePixelRatio > 1 && this.quality.note(dt)) this.resize();
+    this.airfield.draw(this.ctx, innerWidth, innerHeight, view, this.clock, dt);
   }
 
   draw(dt: number, alpha: number): void {

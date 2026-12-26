@@ -72,9 +72,6 @@ kbd { display: inline-block; min-width: 28px; margin-right: 5px; padding: 3px 8p
 .screen button.second:hover { background: rgb(42 68 98 / 80%); }
 .screen button.small { padding: 9px 20px; font-size: 16px; }
 .screen button.small span { margin-left: 4px; font-weight: 500; }
-.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(640px, 100%); }
-.choices button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 14px 16px; }
-.choices span { font-size: 15px; font-weight: 550; line-height: 1.35; }
 .levels { display: flex; padding: 4px; border-radius: 12px; background: var(--glass); }
 .screen .levels button { white-space: nowrap; padding: 8px 18px; border-radius: 9px; background: none; color: #fff; font-size: 16px; font-weight: 600; }
 .screen .levels button:hover { background: rgb(255 255 255 / 12%); }
@@ -98,7 +95,6 @@ kbd { display: inline-block; min-width: 28px; margin-right: 5px; padding: 3px 8p
 #free .picker button[aria-pressed='true'] { background: #fff; color: var(--ink); }
 #free { background: rgb(14 32 54 / 62%); }
 #free .quiet { min-height: auto; }
-.level-row { display: flex; align-items: center; gap: 10px; }
 .screen button.info { flex: none; width: 34px; height: 34px; padding: 0; border-radius: 50%; background: var(--glass); color: #fff; box-shadow: inset 0 0 0 2px rgb(255 255 255 / 70%); font: italic 700 19px/1 Georgia, serif; }
 .screen button.info:hover { background: rgb(42 68 98 / 80%); }
 /* Nur die Tabelle rollt, „Zurück“ bleibt immer sichtbar. */
@@ -118,7 +114,6 @@ kbd { display: inline-block; min-width: 28px; margin-right: 5px; padding: 3px 8p
 #level-table i { font-style: normal; font-weight: 800; }
 #level-table .yes { color: #ffd36b; }
 #level-table .no { opacity: 0.6; }
-#level-text { min-height: auto; margin-top: -6px; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .actions .second { padding-inline: 24px; }
 .records { min-height: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; }
@@ -156,7 +151,6 @@ body.lesson #field, body.lesson #distance { display: none; }
 body.lesson #field-bonus { display: none; }
 body.lesson.with-field #field { display: flex; top: 100px; }
 #lesson-live { position: absolute; left: max(22px, env(safe-area-inset-left)); width: 270px; padding: 10px 14px; border-radius: 12px; background: var(--glass); font-size: 14px; line-height: 1.3; }
-.extras { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 #school, #lesson, #workshop, #lesson-end { background: rgb(14 32 54 / 72%); }
 #school-count { margin-top: 8px; }
 #lesson-list { columns: 2; column-gap: 28px; width: min(820px, 100%); text-align: left; }
@@ -194,7 +188,7 @@ body.lesson.with-field #field { display: flex; top: 100px; }
 @media (pointer: coarse) { .keys, .keys-only { display: none; } }
 @media (max-width: 760px) and (orientation: portrait) {
   #free .quiet { font-size: 14.5px !important; }
-  .choices, #badge-list, .lesson-page { grid-template-columns: 1fr; }
+  #badge-list, .lesson-page { grid-template-columns: 1fr; }
   #lesson-list { columns: 1; }
   .lesson-page { gap: 10px; }
   .lesson-page dl { gap: 7px; font-size: 14px; line-height: 1.3; }
@@ -212,8 +206,6 @@ body.lesson.with-field #field { display: flex; top: 100px; }
   .screen #region-list button { padding: 5px 9px; border-radius: 8px; font-size: min(15px, 4vw); white-space: nowrap; }
   #region-text { grid-column: 1 / -1; min-height: 2.5em; margin: 0; font-size: 14.5px !important; text-align: center; }
   .screen .actions .second { padding-inline: 18px; font-size: 17px; }
-  .level-row { gap: 6px; }
-  .screen .levels button { padding-inline: 11px; font-size: 15px; }
   #level-table { font-size: 14px; }
   #level-table td, #level-table th { padding-inline: 4px; }
   #level-table th:first-child { padding-left: 10px; }
@@ -229,14 +221,12 @@ body.lesson.with-field #field { display: flex; top: 100px; }
   #result dl { grid-template-columns: 1fr 1fr; width: min(560px, 90vw); gap: 2px 26px; font-size: 14px; }
   .screen button { padding: 9px 30px; font-size: 17px; }
   .screen button.small { padding: 6px 18px; font-size: 15px; }
-  .screen .levels button { padding: 7px 16px; font-size: 14px; }
   #germany { width: 152px; }
   #region-list { grid-template-columns: repeat(3, 1fr); gap: 5px; }
   .screen #region-list button { padding: 6px 9px; border-radius: 8px; font-size: 13.5px; }
   #region-text { min-height: 2.4em; margin-top: 6px; font-size: 13.5px !important; }
   #weather-list { margin-top: 7px; gap: 5px; }
   .screen #weather-list button { padding: 5px 9px; font-size: 13px; }
-  #level-text { margin-top: 0; }
   #lesson-list { width: min(680px, 100%); }
   #lesson-list section { gap: 5px; padding-bottom: 9px; }
   #lesson-list h3 { font-size: 14px; }
@@ -245,9 +235,6 @@ body.lesson.with-field #field { display: flex; top: 100px; }
   .lesson-page dl { gap: 4px; font-size: 12.5px; line-height: 1.25; }
   .lesson-page dt { font-size: 11.5px; }
   .screen .lesson-goal { font-size: 13.5px; }
-  #title .quiet { min-height: auto; font-size: 14px !important; }
-  .choices button { padding: 8px 12px; }
-  .choices span { font-size: 14px; }
   .keys { gap: 5px 30px; margin: 2px 0; }
   #badges .quiet { min-height: 0; }
   /* Hier zählt jede Zeile: Neue Abzeichen nur mit Namen. */

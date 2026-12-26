@@ -21,11 +21,13 @@ import { rivalGhost } from './meta/rival';
 import { realGhost, type RealFlight } from './meta/real-flights';
 import { createInstructor } from './school/instructor';
 import { CHAPTERS, isFlight, judgeLesson, LESSONS, lessonGame, startLesson, type Lesson, type Outcome } from './school/lessons';
+import type { BaseView } from './render/base/airfield';
 import { Renderer } from './render/renderer';
 import { Hud } from './ui/hud';
 import type { Flight } from './ui/profile';
 import { closeReport, showReport } from './ui/report';
 import { conditions, routeName, type ShareInfo } from './ui/share-text';
+import { hotPlace, placeSigns } from './ui/base';
 import { shareFlight } from './ui/share';
 import { fillPlaneRow, showPlanes } from './ui/planes';
 import { ImportPage } from './ui/import';
@@ -63,14 +65,18 @@ const fixedWeather = isWeather(weatherParam) ? weatherParam : null;
 /** ?region=heide, rhoen oder alpen */
 const regionParam = params.get('region');
 const fixedRegion = isRegion(regionParam) ? regionParam : null;
-/** Wer eine Strecke in der Adresse nennt, will auch genau die fliegen. */
-const primary = fixedSeed !== null || fixedWeather || fixedRegion ? 'free' : 'daily';
+/** Was das startbereite Flugzeug fliegt. Wer eine Strecke in der Adresse nennt, will auch genau die fliegen. */
+let next: 'daily' | 'free' = fixedSeed !== null || fixedWeather || fixedRegion ? 'free' : 'daily';
 
 const saved = loadWish();
 let wish: Wish = { region: fixedRegion ?? saved.region, weather: fixedWeather ?? (fixedSeed === null ? saved.weather : null) };
 let aircraft = loadAircraft();
 /** Nach „Überrasch mich“ bringt auch „Neue Strecke“ wieder eine Überraschung. */
 let surprised = false;
+/** Die Flugzeugwahl wurde in der Halle geöffnet, nicht beim freien Flug. */
+let inHangar = false;
+/** Anteil der verdienten Abzeichen, so viele Wimpel hängen am Mast. */
+let pennants = 0;
 
 const randomSeed = () => Math.floor(Math.random() * 1e9);
 const freeRoute = (seed: number): Route => ({ seed, weather: wish.weather ?? weatherFor(seed), region: wish.region, day: null, aircraft });
@@ -275,14 +281,17 @@ function openTitle(): void {
   const today = new Date();
   const daily = dailyRoute(today);
   offered = freeRoute(fixedSeed ?? randomSeed());
-  prepare(primary === 'daily' ? daily : offered);
+  prepare(next === 'daily' ? daily : offered);
   showTitle(today, daily);
 }
 
 function showTitle(today: Date, daily: Route): void {
   const best = bestFlight(level);
+  const earned = BADGES.filter((b) => loadBadges().has(b.id)).length;
+  pennants = earned / BADGES.length;
   fillTitle({
-    primary,
+    next: `${next === 'daily' ? 'Tagesstrecke' : 'Freier Flug'} · ${REGIONS[route.region].name}`,
+    plane: planeName(aircraft.plane),
     dailyDate: dayLabel(today),
     dailyWeather: daily.weather,
     dailyRegion: daily.region,
@@ -292,29 +301,54 @@ function showTitle(today: Date, daily: Route): void {
     fixedSeed,
     best: best.points,
     bestPlane: best.plane === CLUB ? '' : planeName(best.plane),
-    badges: BADGES.filter((b) => loadBadges().has(b.id)).length,
+    badges: earned,
     lessons: LESSONS.filter((l) => loadLessons().has(l.id)).length,
     level,
   });
   tour.fillButton();
   page = null;
   showScreen('title');
+  placeSigns();
 }
 
-function chooseLevel(next: Level): void {
-  level = next;
+/** Solange niemand fliegt, sieht man den Flugplatz. */
+const atBase = () => game.state.phase === 'ready' && !lesson && !tour.flying;
+
+const PARKED = [PLANES.k8, PLANES.ask21, PLANES.asg29];
+
+/** Am Platz ist es so spät wie draußen vor dem Fenster. Nachts bleibt es bei der Dämmerung. */
+function baseHour(now: Date): number {
+  const hour = now.getHours() + Math.floor(now.getMinutes() / 15) / 4;
+  return hour < 5 ? 20.25 : Math.min(20.25, Math.max(11, hour));
+}
+
+function baseView(): BaseView {
+  const { region, weather, seed } = route;
+  return {
+    region, weather, seed, level,
+    hour: baseHour(new Date()),
+    plane: planeOf(flownWith(route).plane),
+    parked: PARKED,
+    badges: pennants,
+    hot: page ? null : hotPlace(),
+  };
+}
+
+function chooseLevel(picked: Level): void {
+  level = picked;
   saveLevel(level);
   const today = new Date();
   // Dieselben Strecken bleiben im Angebot, nur die Hilfen dahinter wechseln.
   prepare(route);
   showTitle(today, dailyRoute(today));
   // Die Leertaste soll danach gleich losfliegen.
-  focusTitle(primary);
+  focusTitle('takeoff');
 }
 
 /** Zeigt die Auswahl, dahinter schon die gewählte Landschaft. */
 function openFree(picked?: MenuChoice): void {
   page = 'free';
+  next = 'free';
   offered = freeRoute(offered.seed);
   prepare(offered);
   fillPlaneRow(aircraft);
@@ -329,6 +363,13 @@ function pick(choice: MenuChoice): void {
   openFree(choice);
 }
 
+/** Aus der Halle zurück auf den Platz, dort steht jetzt das gewählte Flugzeug. */
+function leaveHangar(focus: 'hangar' | 'takeoff'): void {
+  inHangar = false;
+  openTitle();
+  focusTitle(focus);
+}
+
 function pickPlane(choice: MenuChoice): void {
   const [kind, name] = choice.split(':');
   if (choice === 'plane:list') {
@@ -338,6 +379,11 @@ function pickPlane(choice: MenuChoice): void {
   if (kind === 'plane') aircraft = { ...aircraft, plane: isPlaneId(name) ? name : CLUB };
   else aircraft = { ...aircraft, wet: name === 'full' };
   saveAircraft(aircraft);
+  if (inHangar) {
+    // Auf der Tagesstrecke fliegen alle dasselbe Flugzeug.
+    next = 'free';
+    return leaveHangar('takeoff');
+  }
   openFree(kind === 'plane' ? 'plane:list' : choice);
 }
 
@@ -351,20 +397,24 @@ function closePage(): void {
     page = null;
     return closeReport();
   }
-  if (from === 'planes') return openFree('plane:list');
+  if (from === 'planes') return inHangar ? leaveHangar('hangar') : openFree('plane:list');
   if (from === 'import') return openFree('import');
   if (from === 'workshop') return openLesson(lesson!);
   if (from === 'lesson' || from === 'lesson-end') return openSchool();
   // Hinter der Flugschule kann noch die Landschaft einer Übung liegen.
-  if (from === 'school' || from === 'tour' || from === 'tour-stage') openTitle();
-  page = null;
-  showScreen('title');
-  focusTitle(from === 'tour-stage' ? 'tour' : from === null ? primary : from);
+  openTitle();
+  focusTitle(from === 'tour-stage' ? 'tour' : from === null ? 'takeoff' : from);
 }
 
 function choose(choice: MenuChoice): void {
   switch (choice) {
+    case 'takeoff': return choose(next === 'daily' ? 'daily' : 'go');
+    case 'hangar':
+      page = 'planes';
+      inHangar = true;
+      return showPlanes(aircraft.plane);
     case 'daily':
+      next = 'daily';
       surprised = false;
       return start(dailyRoute(new Date()));
     case 'free': return openFree();
@@ -378,7 +428,7 @@ function choose(choice: MenuChoice): void {
     case 'new': return start(route.rival ? { ...route, seed: randomSeed() } : surprised ? surpriseRoute() : freeRoute(randomSeed()));
     case 'title':
       openTitle();
-      return focusTitle(primary);
+      return focusTitle('takeoff');
     case 'badges':
       page = 'badges';
       return showBadges(loadBadges());
@@ -412,7 +462,7 @@ function choose(choice: MenuChoice): void {
       if (tour.flying) return tour.abort();
       if (lesson) return openSchool();
       openTitle();
-      return focusTitle(primary);
+      return focusTitle('takeoff');
     case 'easy':
     case 'pilot':
     case 'pro': return chooseLevel(choice);
@@ -451,7 +501,7 @@ function handleMenuKeys(): void {
     else if (page === 'workshop') return;
     else if (page === 'import') choose('import:fly');
     else if (page) closePage();
-    else choose(phase === 'finished' ? 'again' : primary);
+    else choose(phase === 'finished' ? 'again' : 'takeoff');
   }
 }
 
@@ -483,7 +533,8 @@ function frame(now: number): void {
       }
     }
   }
-  renderer.draw(paused ? 0 : dt, rest / TUNING.step);
+  if (atBase()) renderer.drawBase(baseView(), dt);
+  else renderer.draw(paused ? 0 : dt, rest / TUNING.step);
   sound.update(game, dt, !paused);
   hud.update(game, dt, sound.muted);
   keepAwake(!paused && !page && game.state.phase !== 'ready' && game.state.phase !== 'finished');
