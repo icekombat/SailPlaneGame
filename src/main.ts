@@ -17,6 +17,7 @@ import { judgeLesson, LESSONS, lessonGame, startLesson, type Lesson, type Outcom
 import { Renderer } from './render/renderer';
 import { Hud } from './ui/hud';
 import { showLesson, showLessonEnd, showSchool } from './ui/school';
+import { TourMode } from './ui/tour-mode';
 import { fillTitle, focusTitle, onMenu, showBadges, showFree, showLevelInfo, showPause, showResult, showScreen, type MenuChoice } from './ui/screens';
 
 const input = new Input(document.body);
@@ -103,6 +104,45 @@ function attach(next: Game, assistance: Level): void {
   if (import.meta.env.DEV) Object.assign(window, { game, renderer });
 }
 
+/** Achtet während eines Flugs auf Abzeichen und Wahrzeichen. */
+function watch(by: Level): void {
+  newBadges = [];
+  badges = new BadgeWatcher(game, by, (id) => {
+    if (saveBadge(id)) newBadges.push(id);
+    if (tourDone(loadBadges()) && saveBadge('tour')) newBadges.push('tour');
+  });
+  sights = new SightWatcher(game, (sight) => {
+    const fresh = saveSight(sight.id);
+    hud.sight(sight, fresh);
+    if (!fresh) return;
+    const seen = loadSights();
+    if (allSeenIn(game.world.region.id, seen) && saveBadge('sights')) newBadges.push('sights');
+    if (allSeen(seen) && saveBadge('atlas')) newBadges.push('atlas');
+  });
+}
+
+/** Reiseflüge laufen an Bestwerten, Geistern und Tageswertung vorbei. */
+const tour = new TourMode({
+  level: () => level,
+  toast: (text, tone, seconds) => hud.toast(text, tone, seconds),
+  badges: () => BADGES.filter((b) => newBadges.includes(b.id)),
+  award: (id) => {
+    if (saveBadge(id)) newBadges.push(id);
+  },
+  page: (next, view, by = level) => {
+    page = next;
+    setPaused(false);
+    lesson = null;
+    instructor = null;
+    if (view) {
+      attach(view, by);
+      renderer.camera.snap();
+    }
+    if (!next) watch(by);
+    input.clear();
+  },
+});
+
 function openSchool(): void {
   page = 'school';
   showSchool(loadLessons());
@@ -149,19 +189,7 @@ function start(next: Route): void {
   page = null;
   setPaused(false);
   prepare(next);
-  newBadges = [];
-  badges = new BadgeWatcher(game, level, (id) => {
-    if (saveBadge(id)) newBadges.push(id);
-    if (tourDone(loadBadges()) && saveBadge('tour')) newBadges.push('tour');
-  });
-  sights = new SightWatcher(game, (sight) => {
-    const fresh = saveSight(sight.id);
-    hud.sight(sight, fresh);
-    if (!fresh) return;
-    const seen = loadSights();
-    if (allSeenIn(route.region, seen) && saveBadge('sights')) newBadges.push('sights');
-    if (allSeen(seen) && saveBadge('atlas')) newBadges.push('atlas');
-  });
+  watch(level);
   recorder = new GhostRecorder(game);
   ghost = loadGhost(routeKey(route));
   renderer.setGhost(ghost);
@@ -212,6 +240,7 @@ function showTitle(today: Date, daily: Route): void {
     lessons: LESSONS.filter((l) => loadLessons().has(l.id)).length,
     level,
   });
+  tour.fillButton();
   page = null;
   showScreen('title');
 }
@@ -247,10 +276,10 @@ function closePage(): void {
   const from = page;
   if (from === 'lesson' || from === 'lesson-end') return openSchool();
   // Hinter der Flugschule kann noch die Landschaft einer Übung liegen.
-  if (from === 'school') openTitle();
+  if (from === 'school' || from === 'tour' || from === 'tour-stage') openTitle();
   page = null;
   showScreen('title');
-  focusTitle(from === null || from === 'tour-stage' || from === 'import' || from === 'report' ? primary : from);
+  focusTitle(from === 'tour-stage' ? 'tour' : from === null || from === 'import' || from === 'report' ? primary : from);
 }
 
 function choose(choice: MenuChoice): void {
@@ -279,7 +308,7 @@ function choose(choice: MenuChoice): void {
     case 'back': return closePage();
     case 'school': return openSchool();
     // --- Deutschlandflug ---
-    case 'tour': return;
+    case 'tour': return tour.open();
     // --- Echter Flug ---
     case 'import': return;
     // --- Auswertung und Teilen ---
@@ -290,6 +319,7 @@ function choose(choice: MenuChoice): void {
     case 'demo': return flyLesson(lesson!, true);
     case 'leave':
       setPaused(false);
+      if (tour.flying) return tour.abort();
       if (lesson) return openSchool();
       openTitle();
       return focusTitle(primary);
@@ -297,6 +327,7 @@ function choose(choice: MenuChoice): void {
     case 'pilot':
     case 'pro': return chooseLevel(choice);
     default: {
+      if (choice.startsWith('tour:')) return tour.choose(choice);
       const chosen = LESSONS.find((l) => choice === `lesson:${l.id}`);
       return chosen ? openLesson(chosen) : pick(choice);
     }
@@ -312,6 +343,7 @@ function setPaused(on: boolean): void {
 function handleMenuKeys(): void {
   if (input.take('mute')) hud.toast(sound.toggleMute() ? 'Ton aus' : 'Ton an', 'good');
   const { phase } = game.state;
+  if (tour.flying && input.take('restart')) hud.toast('Auf der Reise gibt es keinen Neustart', 'bad', 2);
   if (input.take('restart') && phase !== 'ready' && !page) return lesson ? flyLesson(lesson, false) : start(route);
   // Wer während der Vorführung eingreift, übernimmt selbst.
   if (instructor && lesson && !page && !paused && input.take('action')) return flyLesson(lesson, false);
@@ -319,6 +351,7 @@ function handleMenuKeys(): void {
   if ((paused || phase === 'ready' || phase === 'finished') && input.take('action')) {
     if (paused) setPaused(false);
     else if (page === 'free') choose('go');
+    else if (page === 'tour' || page === 'tour-stage') tour.go();
     else if (page === 'lesson' || page === 'lesson-end') choose('fly');
     else if (page) closePage();
     else choose(phase === 'finished' ? 'again' : primary);
@@ -355,6 +388,7 @@ function frame(now: number): void {
   renderer.draw(paused ? 0 : dt, rest / TUNING.step);
   sound.update(game, dt, !paused);
   hud.update(game, dt, sound.muted);
+  tour.updateHud();
 }
 
 // Safari gibt den Ton nur direkt in der Eingabe selbst frei.
@@ -366,7 +400,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     setPaused(true);
     sound.update(game, 0, false);
-  } else if (game.state.phase === 'ready' && !lesson && route.day && route.day !== dayKey(new Date())) {
+  } else if (game.state.phase === 'ready' && !lesson && page !== 'tour' && route.day && route.day !== dayKey(new Date())) {
     // Der Titel lag über Mitternacht offen.
     openTitle();
   }

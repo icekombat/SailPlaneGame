@@ -49,8 +49,11 @@ export class Game {
     this.state.phaseTime = 0;
   }
 
-  start(): void {
+  /** `time`: Sekunden seit Tagesbeginn, für einen späteren Start am selben Tag. */
+  start(time = 0): void {
     if (this.state.phase !== 'ready') return;
+    Object.assign(this.state, { time, hour: hourAt(time) });
+    this.air.startAt(time);
     this.enter('launch');
     this.events.emit('launchStart', {});
   }
