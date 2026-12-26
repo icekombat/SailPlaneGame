@@ -79,3 +79,12 @@
   #result .quiet { font-size: 14px !important; }
   #result .actions button { padding: 7px 18px 8px; font-size: 16px; }
 }
+
+/* Am Rechner stehen viele neue Abzeichen nur mit Namen da, sonst rutschen die Knöpfe aus dem Bild. */
+@media (min-width: 761px) and (min-height: 481px) and (max-height: 900px) {
+  :is(#result-badges, #stage-badges):has(li:nth-child(4)) { grid-template-columns: repeat(auto-fit, minmax(180px, 210px)); }
+  :is(#result-badges, #stage-badges):has(li:nth-child(4)) li { min-height: 0; padding-block: 7px; }
+  :is(#result-badges, #stage-badges):has(li:nth-child(4)) li::before { width: 20px; height: 20px; font-size: 12px; line-height: 20px; }
+  :is(#result-badges, #stage-badges):has(li:nth-child(4)) span { display: none; }
+  #result:has(#result-badges li:nth-child(4)) { gap: 9px; }
+}

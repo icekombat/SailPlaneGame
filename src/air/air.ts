@@ -40,6 +40,7 @@ const LIFE = [
 /** Die Luft hängt nur vom Seed und der Zeit ab, gleiche Seeds ergeben also gleiche Tage. */
 export class Air {
   private cache = new Map<number, Thermal | null>();
+  private started = 0;
 
   constructor(
     private readonly seed: number,
@@ -47,6 +48,12 @@ export class Air {
     readonly weather: WeatherKind = 'cumulus',
     readonly rules: Rules = CALM,
   ) {}
+
+  /** Die ersten Bärte sollen auch bei einem späten Start frisch sein. */
+  startAt(time: number): void {
+    this.started = time;
+    this.cache.clear();
+  }
 
   /** Wie dicht hohe Wolken vor der Sonne stehen, 0..1. */
   cover(time: number): number {
@@ -84,7 +91,7 @@ export class Air {
         strength: T.strength * (first ? 1.1 : helper ? 1 : 0.6 + 0.8 * r(4)),
         radius: T.radius * (0.9 + 0.35 * r(5)),
         period: first || helper ? T.maxPeriod : period,
-        offset: first ? 0.2 : i === 2 ? 0.08 : i === 5 ? 0.87 : r(7),
+        offset: (first ? 0.2 : i === 2 ? 0.08 : i === 5 ? 0.87 : r(7)) - this.started / (first || helper ? T.maxPeriod : period),
       };
     }
     this.cache.set(i, thermal);

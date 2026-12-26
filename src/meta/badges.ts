@@ -3,6 +3,7 @@ import type { Level } from '../config/levels';
 import type { Game } from '../core/game';
 import type { RunResult } from '../core/state';
 import { distanceKm } from '../scoring/scoring';
+import { SWIFT_DAYS } from '../tour/trip';
 import { ridgeAt, type Ridge } from '../world/ridges';
 
 export const BADGES = [
@@ -30,6 +31,8 @@ export const BADGES = [
   { id: 'sights', name: 'Reiselustig', text: 'Alle drei Wahrzeichen einer Region überfliegen.' },
   { id: 'atlas', name: 'Deutschlandreise', text: 'Alle 27 Wahrzeichen überfliegen.' },
   { id: 'tour', name: 'Von der Küste zu den Alpen', text: 'In allen neun Regionen auf einem Platz landen.' },
+  { id: 'journey', name: 'Deutschlandflieger', text: 'Den Deutschlandflug von der Nordsee bis zu den Alpen schaffen.' },
+  { id: 'swift', name: 'Rückenwind', text: `Den Deutschlandflug in höchstens ${SWIFT_DAYS} Tagen schaffen.` },
 ] as const;
 
 export type Badge = (typeof BADGES)[number];

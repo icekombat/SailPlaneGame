@@ -3,7 +3,7 @@ import './handy.css';
 import { Sound } from './audio/audio';
 import { analyse } from './analysis/analyse';
 import { FlightRecorder } from './analysis/recorder';
-import { isWeather, weatherFor, type WeatherKind } from './air/weather';
+import { isWeather, WEATHER, weatherFor, type WeatherKind } from './air/weather';
 import { LEVEL_IDS, LEVELS, type Level } from './config/levels';
 import { CLUB, isPlaneId } from './config/planes';
 import { isRegion, REGION_IDS, regionForDay, REGIONS, type RegionId } from './config/regions';
@@ -29,6 +29,7 @@ import { fillPlaneRow, showPlanes } from './ui/planes';
 import { showLesson, showLessonEnd, showSchool } from './ui/school';
 import { keepAwake } from './webapp/awake';
 import { registerOffline } from './webapp/offline';
+import { TourMode } from './ui/tour-mode';
 import { fillTitle, focusTitle, onMenu, showBadges, showFree, showLevelInfo, showPause, showResult, showScreen, type MenuChoice } from './ui/screens';
 
 const input = new Input(document.body);
@@ -87,12 +88,15 @@ let recorder: GhostRecorder | null = null;
 let flightRecorder: FlightRecorder | null = null;
 /** Der zuletzt beendete Flug, solange sein Ergebnis zu sehen ist */
 let flown: { flight: Flight; info: ShareInfo } | null = null;
+/** Letzter Flug der Reise. Er hat keine eigene Wertung und wird deshalb nicht geteilt. */
+let staged: { flight: Flight; info: string } | null = null;
+let stagedLevel: Level = level;
 let ghost: GhostTrack | null = null;
 let badges: BadgeWatcher | null = null;
 let sights: SightWatcher | null = null;
 let newBadges: BadgeId[] = [];
 /** Vom Titel aus geöffnete Seite */
-let page: 'badges' | 'info' | 'free' | 'planes' | 'school' | 'lesson' | 'lesson-end' | 'tour' | 'tour-stage' | 'import' | 'report' | null = null;
+let page: 'badges' | 'info' | 'free' | 'planes' | 'school' | 'lesson' | 'lesson-end' | 'tour' | 'tour-stage' | 'import' | 'report' | 'stage-report' | null = null;
 /** Laufende oder gerade erklärte Lektion */
 let lesson: Lesson | null = null;
 /** Fluglehrer, der die Lektion vorfliegt */
@@ -124,6 +128,53 @@ function attach(next: Game, assistance: Level): void {
   rest = 0;
   if (import.meta.env.DEV) Object.assign(window, { game, renderer });
 }
+
+/** Achtet während eines Flugs auf Abzeichen und Wahrzeichen. */
+function watch(by: Level): void {
+  newBadges = [];
+  badges = new BadgeWatcher(game, by, (id) => {
+    if (saveBadge(id)) newBadges.push(id);
+    if (tourDone(loadBadges()) && saveBadge('tour')) newBadges.push('tour');
+  });
+  sights = new SightWatcher(game, (sight) => {
+    const fresh = saveSight(sight.id);
+    hud.sight(sight, fresh);
+    if (!fresh) return;
+    const seen = loadSights();
+    if (allSeenIn(game.world.region.id, seen) && saveBadge('sights')) newBadges.push('sights');
+    if (allSeen(seen) && saveBadge('atlas')) newBadges.push('atlas');
+  });
+}
+
+/** Reiseflüge laufen an Bestwerten, Geistern und Tageswertung vorbei. */
+const tour = new TourMode({
+  level: () => level,
+  toast: (text, tone, seconds) => hud.toast(text, tone, seconds),
+  badges: () => BADGES.filter((b) => newBadges.includes(b.id)),
+  award: (id) => {
+    if (saveBadge(id)) newBadges.push(id);
+  },
+  page: (next, view, by = level) => {
+    page = next;
+    if (next === 'tour-stage' && flightRecorder) {
+      const log = flightRecorder.finish();
+      staged = { flight: { log, analysis: analyse(log) }, info: ['Deutschlandflug', game.world.region.name, WEATHER[game.state.weather].name, LEVELS[stagedLevel].name].join(' · ') };
+    }
+    setPaused(false);
+    lesson = null;
+    instructor = null;
+    if (view) {
+      attach(view, by);
+      renderer.camera.snap();
+    }
+    if (!next) {
+      watch(by);
+      flightRecorder = new FlightRecorder(game);
+      stagedLevel = by;
+    }
+    input.clear();
+  },
+});
 
 function openSchool(): void {
   page = 'school';
@@ -171,19 +222,7 @@ function start(next: Route): void {
   page = null;
   setPaused(false);
   prepare(next);
-  newBadges = [];
-  badges = new BadgeWatcher(game, level, (id) => {
-    if (saveBadge(id)) newBadges.push(id);
-    if (tourDone(loadBadges()) && saveBadge('tour')) newBadges.push('tour');
-  });
-  sights = new SightWatcher(game, (sight) => {
-    const fresh = saveSight(sight.id);
-    hud.sight(sight, fresh);
-    if (!fresh) return;
-    const seen = loadSights();
-    if (allSeenIn(route.region, seen) && saveBadge('sights')) newBadges.push('sights');
-    if (allSeen(seen) && saveBadge('atlas')) newBadges.push('atlas');
-  });
+  watch(level);
   recorder = new GhostRecorder(game);
   flightRecorder = new FlightRecorder(game);
   flown = null;
@@ -245,6 +284,7 @@ function showTitle(today: Date, daily: Route): void {
     lessons: LESSONS.filter((l) => loadLessons().has(l.id)).length,
     level,
   });
+  tour.fillButton();
   page = null;
   showScreen('title');
 }
@@ -291,6 +331,10 @@ function pickPlane(choice: MenuChoice): void {
 
 function closePage(): void {
   const from = page;
+  if (from === 'stage-report') {
+    page = 'tour-stage';
+    return closeReport('tour-stage');
+  }
   if (from === 'report') {
     page = null;
     return closeReport();
@@ -298,10 +342,10 @@ function closePage(): void {
   if (from === 'planes') return openFree('plane:list');
   if (from === 'lesson' || from === 'lesson-end') return openSchool();
   // Hinter der Flugschule kann noch die Landschaft einer Übung liegen.
-  if (from === 'school') openTitle();
+  if (from === 'school' || from === 'tour' || from === 'tour-stage') openTitle();
   page = null;
   showScreen('title');
-  focusTitle(from === null || from === 'tour-stage' || from === 'import' ? primary : from);
+  focusTitle(from === 'tour-stage' ? 'tour' : from === null || from === 'import' ? primary : from);
 }
 
 function choose(choice: MenuChoice): void {
@@ -330,11 +374,15 @@ function choose(choice: MenuChoice): void {
     case 'back': return closePage();
     case 'school': return openSchool();
     // --- Deutschlandflug ---
-    case 'tour': return;
+    case 'tour': return tour.open();
     // --- Echter Flug ---
     case 'import': return;
     // --- Auswertung und Teilen ---
     case 'report':
+      if (page === 'tour-stage' && staged) {
+        page = 'stage-report';
+        return showReport(staged.flight, staged.info, false);
+      }
       if (!flown) return;
       page = 'report';
       return showReport(flown.flight, `${routeName(flown.info)} · ${conditions(flown.info)}`);
@@ -344,6 +392,7 @@ function choose(choice: MenuChoice): void {
     case 'demo': return flyLesson(lesson!, true);
     case 'leave':
       setPaused(false);
+      if (tour.flying) return tour.abort();
       if (lesson) return openSchool();
       openTitle();
       return focusTitle(primary);
@@ -351,6 +400,7 @@ function choose(choice: MenuChoice): void {
     case 'pilot':
     case 'pro': return chooseLevel(choice);
     default: {
+      if (choice.startsWith('tour:')) return tour.choose(choice);
       const chosen = LESSONS.find((l) => choice === `lesson:${l.id}`);
       if (chosen) return openLesson(chosen);
       return /^(plane|ballast):/.test(choice) ? pickPlane(choice) : pick(choice);
@@ -367,6 +417,7 @@ function setPaused(on: boolean): void {
 function handleMenuKeys(): void {
   if (input.take('mute')) hud.toast(sound.toggleMute() ? 'Ton aus' : 'Ton an', 'good');
   const { phase } = game.state;
+  if (tour.flying && input.take('restart')) hud.toast('Auf der Reise gibt es keinen Neustart', 'bad', 2);
   if (input.take('restart') && phase !== 'ready' && !page) return lesson ? flyLesson(lesson, false) : start(route);
   // Wer während der Vorführung eingreift, übernimmt selbst.
   if (instructor && lesson && !page && !paused && input.take('action')) return flyLesson(lesson, false);
@@ -374,6 +425,7 @@ function handleMenuKeys(): void {
   if ((paused || phase === 'ready' || phase === 'finished') && input.take('action')) {
     if (paused) setPaused(false);
     else if (page === 'free') choose('go');
+    else if (page === 'tour' || page === 'tour-stage') tour.go();
     else if (page === 'lesson' || page === 'lesson-end') choose('fly');
     else if (page) closePage();
     else choose(phase === 'finished' ? 'again' : primary);
@@ -412,6 +464,7 @@ function frame(now: number): void {
   sound.update(game, dt, !paused);
   hud.update(game, dt, sound.muted);
   keepAwake(!paused && !page && game.state.phase !== 'ready' && game.state.phase !== 'finished');
+  tour.updateHud();
 }
 
 // Safari gibt den Ton nur direkt in der Eingabe selbst frei.
@@ -423,7 +476,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     setPaused(true);
     sound.update(game, 0, false);
-  } else if (game.state.phase === 'ready' && !lesson && route.day && route.day !== dayKey(new Date())) {
+  } else if (game.state.phase === 'ready' && !lesson && page !== 'tour' && route.day && route.day !== dayKey(new Date())) {
     // Der Titel lag über Mitternacht offen.
     openTitle();
   }

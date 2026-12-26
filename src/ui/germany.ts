@@ -20,22 +20,27 @@ const RIVERS: readonly Line[] = [
 ];
 
 const SCALE = 40;
-const at = (lon: number, lat: number) => [(lon - 5.6) * 0.63 * SCALE, (55.1 - lat) * SCALE] as const;
+export const at = (lon: number, lat: number) => [(lon - 5.6) * 0.63 * SCALE, (55.1 - lat) * SCALE] as const;
 const path = (line: Line) => line.map(([lon, lat], i) => `${i ? 'L' : 'M'}${at(lon, lat).map((v) => v.toFixed(1)).join(' ')}`).join('');
 
-const node = (tag: string, attributes: Record<string, string>, parent: Element) => {
+export const node = (tag: string, attributes: Record<string, string>, parent: Element) => {
   const made = document.createElementNS('http://www.w3.org/2000/svg', tag);
   for (const [name, value] of Object.entries(attributes)) made.setAttribute(name, value);
   parent.append(made);
   return made;
 };
 
-/** Karte zum Antippen. Für Tastatur und Vorleser gibt es daneben dieselbe Auswahl als Liste. */
-export function drawGermany(svg: Element, current: RegionId): void {
+/** Umriss und Flüsse */
+export function drawLand(svg: Element): void {
   svg.replaceChildren();
   svg.setAttribute('viewBox', '0 0 242 318');
   node('path', { d: `${path(BORDER)}Z`, class: 'land' }, svg);
   for (const river of RIVERS) node('path', { d: path(river), class: 'river' }, svg);
+}
+
+/** Karte zum Antippen. Für Tastatur und Vorleser gibt es daneben dieselbe Auswahl als Liste. */
+export function drawGermany(svg: Element, current: RegionId): void {
+  drawLand(svg);
   for (const id of REGION_IDS) {
     const [x, y] = at(REGIONS[id].lon, REGIONS[id].lat);
     const spot = node('g', { 'data-menu': `region:${id}`, class: id === current ? 'spot current' : 'spot', transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` }, svg);

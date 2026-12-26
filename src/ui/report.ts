@@ -38,11 +38,11 @@ export function showReport(flight: Flight, route: string, shareable = true): voi
   redraw();
 }
 
-/** Zurück zum Ergebnis, der Tastaturfokus bleibt am Knopf „Auswertung“. */
-export function closeReport(): void {
+/** Zurück zur vorigen Seite, der Tastaturfokus bleibt dort am Knopf „Auswertung“. */
+export function closeReport(to: 'result' | 'tour-stage' = 'result'): void {
   shown = null;
-  showScreen('result');
-  document.querySelector<HTMLElement>("#result [data-menu='report']")!.focus({ preventScroll: true });
+  showScreen(to);
+  document.querySelector<HTMLElement>(`#${to} [data-menu='report']`)!.focus({ preventScroll: true });
 }
 
 function legend({ log, analysis }: Flight): HTMLElement[] {
