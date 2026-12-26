@@ -77,6 +77,9 @@
 }
 
 /* Querformat am Handy: Alles, was viel Platz braucht, rückt hinter das Flugzeug nach links. */
+/* Neben der Karte des Platzes bliebe dem Ziel einer Übung sonst nur ein schmaler Streifen. */
+@media (max-width: 480px) { body.with-field :is(#weather, #daybar, #field-bonus) { display: none; } }
+
 @media (max-height: 480px) and (orientation: landscape) {
   #hud { --bottom: max(10px, env(safe-area-inset-bottom)); }
   #top { max-width: none; min-height: 32px; padding: 0; background: none; justify-content: flex-start; }
@@ -87,6 +90,8 @@
   #daybar { order: 1; width: 44px; }
   .card { gap: 9px; margin-left: auto; }
   body.lesson #goal { flex: 0 1 290px; margin-left: auto; }
+  /* Unter der Leiste schöbe die Anzeige den Rat bis unter die Tasten. */
+  #lesson-live { position: absolute; left: auto; right: var(--right); top: 66px; margin: 0; }
   #notes { align-items: flex-start; width: 216px; }
   #hint { font-size: 13.5px; text-align: left; }
   #sight { justify-items: start; text-align: left; }
