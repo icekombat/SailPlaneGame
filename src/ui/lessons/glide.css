@@ -1,0 +1,20 @@
+.glide-live svg { display: block; width: 100%; overflow: visible; }
+.glide-live path { fill: none; stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.glide-live .ahead { stroke-width: 2; stroke-dasharray: 1 5; }
+.glide-live .ground, .glide-live .goal { stroke: rgb(255 255 255 / 55%); stroke-width: 1.5; }
+.glide-live .goal { stroke: #fff; }
+.glide-live .flag { fill: #fff; }
+.glide-live .mine { stroke: #ffd36b; }
+.glide-live .other { stroke: #a9cdf5; }
+.glide-live circle.mine { fill: #ffd36b; }
+.glide-live circle.other { fill: #a9cdf5; }
+.glide-live dl { display: grid; grid-template-columns: auto auto 1fr; gap: 1px 10px; align-items: baseline; margin-top: 5px; white-space: nowrap; }
+.glide-live dt.mine { color: #ffd36b; }
+.glide-live dt.other { color: #a9cdf5; }
+.glide-live dt { font-weight: 700; }
+.glide-live b { font-size: 1.25em; }
+.glide-live dd.reach { text-align: right; }
+/* Am quer gehaltenen Handy schöbe das Bild sonst den Rat bis unter die Tasten. */
+@media (max-height: 480px) and (orientation: landscape) {
+  #lesson-live:has(.glide-live) { position: absolute; left: auto; right: var(--right); top: 66px; margin: 0; }
+}
