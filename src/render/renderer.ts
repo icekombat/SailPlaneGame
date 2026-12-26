@@ -12,6 +12,7 @@ import { GhostPlane } from './ghost';
 import { drawGlider, ELEVATION_SIN } from './glider';
 import { lit, paletteAt, type Palette } from './palette';
 import type { GhostTrack } from '../meta/ghost';
+import { Quality } from './quality';
 import { SCENERY } from './scenery';
 import { drawCloudShadows } from './shadows';
 import { drawShowers } from './showers';
@@ -28,6 +29,7 @@ export class Renderer {
   private readonly trail = new Trail();
   private readonly dust = new Dust();
   private readonly ghost = new GhostPlane(RING_X);
+  private readonly quality = new Quality();
   private game!: Game;
   private aids!: Aids;
   private previous = { x: 0, alt: 0 };
@@ -44,10 +46,13 @@ export class Renderer {
     // Meldet auch, wenn ein anfangs unsichtbares Fenster seine erste Größe bekommt.
     new ResizeObserver(() => this.resize()).observe(document.documentElement);
     addEventListener('resize', () => this.resize());
+    document.addEventListener('visibilitychange', () => this.quality.restart());
   }
 
   private resize(): void {
-    const ratio = Math.min(2, devicePixelRatio || 1);
+    // Nie gröber als ein Bildpunkt je Pixel, sonst wird es auf großen Bildschirmen unscharf.
+    const full = Math.min(2, devicePixelRatio || 1);
+    const ratio = Math.max(Math.min(1, full), full * this.quality.scale);
     this.canvas.width = Math.round(innerWidth * ratio);
     this.canvas.height = Math.round(innerHeight * ratio);
     this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -88,6 +93,7 @@ export class Renderer {
     this.clock += dt;
     // Ohne sichtbare Fläche gibt es nichts zu zeichnen, und die Kamera würde durch 0 teilen.
     if (cam.width < 1 || cam.height < 1) return;
+    if (devicePixelRatio > 1 && this.quality.note(dt)) this.resize();
     const x = lerp(this.previous.x, g.x, alpha);
     const alt = lerp(this.previous.alt, g.alt, alpha);
     const circle = s.circle;
@@ -181,13 +187,22 @@ export class Renderer {
     const agl = Math.max(0, alt - game.world.heightAt(x));
     ctx.fillStyle = `rgba(20,30,40,${0.3 * (1 - clamp(agl / 700, 0, 1))})`;
     ctx.beginPath();
-    ctx.ellipse(px, cam.sy(game.world.heightAt(x)) + 4 * cam.ui, size * 4, size * 0.55, 0, 0, Math.PI * 2);
+    // Am Hang liegt er schräg, sonst schwebt eine Seite in der Luft.
+    const reach = (size * 3) / cam.scale;
+    const [behind, ahead] = [game.world.heightAt(x - reach), game.world.heightAt(x + reach)];
+    const tilt = Math.atan2(behind - ahead, reach * 2);
+    ctx.ellipse(px, cam.sy(Math.min(game.world.heightAt(x), (behind + ahead) / 2)) + 4 * cam.ui, size * 4, size * 0.55, tilt, 0, Math.PI * 2);
     ctx.fill();
 
     this.flex += (clamp(g.lift / 140, -0.4, 1.1) - this.flex) * approach(6, dt);
-    // Das Flugzeug muss auch in der Dämmerung gut zu sehen sein.
-    const bright = { ...p, tintAmount: p.tintAmount * 0.5 };
-    drawGlider(ctx, px, py, size, { heading: g.heading, pitch: g.pitch, bank: g.bank, brakes: g.brakes, flex: grounded ? -0.3 : this.flex }, bright);
+    drawGlider(ctx, px, py, size, { heading: g.heading, pitch: g.pitch, bank: g.bank, brakes: g.brakes, flex: grounded ? -0.3 : this.flex }, this.brighter(p));
+  }
+
+  private bright: { from: Palette; to: Palette } | null = null;
+  /** Das Flugzeug muss auch in der Dämmerung gut zu sehen sein. */
+  private brighter(p: Palette): Palette {
+    if (this.bright?.from !== p) this.bright = { from: p, to: { ...p, tintAmount: p.tintAmount * 0.5 } };
+    return this.bright!.to;
   }
 
   private drawCable(p: Palette, x: number, alt: number): void {

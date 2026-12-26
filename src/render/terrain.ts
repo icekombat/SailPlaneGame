@@ -10,51 +10,22 @@ import { CELL, CELLS, levelAt, nearer, ROAD, segmentOf, type Field, type House, 
 import { drawSights } from './sights';
 import { SCENERY } from './scenery';
 import { css, lit, mix, type Palette } from './palette';
+import { band, floorAt, layers, px, py, SLANT, stripOf, trace, type Layer, type Strip } from './strip';
 
 const SEG = TUNING.world.segmentSize;
-/** Der Boden ist schräg von der Seite gesehen: je Pixel Tiefe rückt er so weit nach links. */
-const SLANT = 0.35;
 
 type Ctx = CanvasRenderingContext2D;
 
-/** Bildpunkt über Stützstelle k in Tiefe d. Jede Tiefe ist eine verschobene Kopie der Geländelinie. */
-const px = (cam: Camera, seg: Segment, k: number, d: number) => cam.sx((seg.index * CELLS + k) * CELL) - d * cam.ui * SLANT;
-const py = (cam: Camera, seg: Segment, k: number, d: number) => cam.sy(seg.heights[k]) + d * cam.ui;
-/** Tiefe, in der Stützstelle k den unteren Bildrand erreicht */
-const floorAt = (cam: Camera, seg: Segment, k: number) => (cam.height + 20 - cam.sy(seg.heights[k])) / cam.ui;
-
-function trace(ctx: Ctx, cam: Camera, seg: Segment, a: number, b: number, d: number, move: boolean) {
-  const step = a < b ? 1 : -1;
-  for (let k = a; ; k += step) {
-    if (move && k === a) ctx.moveTo(px(cam, seg, k, d), py(cam, seg, k, d));
-    else ctx.lineTo(px(cam, seg, k, d), py(cam, seg, k, d));
-    if (k === b) break;
-  }
-}
-
-function band(ctx: Ctx, cam: Camera, seg: Segment, a: number, b: number, d0: number, d1: number, color: string) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  trace(ctx, cam, seg, a, b, d0, true);
-  // Einen Hauch überlappen, sonst blitzt es an den Nahtstellen.
-  if (Number.isFinite(d1)) {
-    ctx.lineTo(px(cam, seg, b, d1) + 0.7, py(cam, seg, b, d1));
-    trace(ctx, cam, seg, b, a, d1, false);
-  } else {
-    ctx.lineTo(px(cam, seg, b, d0) + 0.7, py(cam, seg, b, d0));
-    for (const [k, extra] of [[b, 0.7], [a, 0]]) {
-      const d = floorAt(cam, seg, k);
-      ctx.lineTo(px(cam, seg, k, d) + extra, py(cam, seg, k, d));
-    }
-  }
-  ctx.fill();
-}
-
 /** Linien entlang der Feldgrenze. Werden sie zu eng, blendet jede zweite weich aus. */
-function furrows(ctx: Ctx, cam: Camera, seg: Segment, f: Field, metres: number, width: number, color: string, alpha: number) {
+function furrows(ctx: Ctx, cam: Camera, s: Strip, f: Field, metres: number, width: number, color: string, alpha: number) {
   const gap = metres * cam.scale;
-  const x0 = (seg.index * CELLS + f.a) * CELL;
+  const sx0 = px(s, f.a, 0) + gap / 2;
   const count = Math.floor(((f.b - f.a) * CELL) / metres);
+  const d0 = f.d0 * cam.ui;
+  const deepest = Math.min(f.d1 * cam.ui, s.bottom - cam.sy(s.seg.highest));
+  // Nur Linien, die irgendwo ins Bild reichen
+  const first = Math.max(0, Math.floor((d0 * SLANT - 5 - sx0) / gap));
+  const last = Math.min(count, Math.ceil((cam.width + 5 + deepest * SLANT - sx0) / gap) + 1);
   ctx.strokeStyle = color;
   ctx.lineWidth = Math.max(0.6, gap * width);
   for (let odd = 0; odd < 2; odd++) {
@@ -62,14 +33,12 @@ function furrows(ctx: Ctx, cam: Camera, seg: Segment, f: Field, metres: number, 
     if (fade <= 0) continue;
     ctx.globalAlpha = alpha * fade;
     ctx.beginPath();
-    for (let n = odd; n < count; n += 2) {
-      const x = x0 + (n + 0.5) * metres;
-      const sx = cam.sx(x);
+    for (let n = first + ((first + odd) % 2); n < last; n += 2) {
+      const sx = sx0 + n * gap;
       const k = f.a + ((n + 0.5) * metres) / CELL;
       const i = Math.floor(k);
-      const y = cam.sy(seg.heights[i] + (seg.heights[Math.min(CELLS, i + 1)] - seg.heights[i]) * (k - i));
-      const d0 = f.d0 * cam.ui;
-      const d1 = Math.min(f.d1 * cam.ui, cam.height + 20 - y);
+      const y = s.y[i] + (s.y[Math.min(CELLS, i + 1)] - s.y[i]) * (k - i);
+      const d1 = Math.min(f.d1 * cam.ui, s.bottom - y);
       if (sx - d0 * SLANT < -5 || sx - d1 * SLANT > cam.width + 5 || d1 <= d0) continue;
       ctx.moveTo(sx - d0 * SLANT, y + d0);
       ctx.lineTo(sx - d1 * SLANT, y + d1);
@@ -80,8 +49,12 @@ function furrows(ctx: Ctx, cam: Camera, seg: Segment, f: Field, metres: number, 
 }
 
 /** Reihen parallel zur Geländelinie, nach vorn mit wachsendem Abstand. */
-function rows(ctx: Ctx, cam: Camera, seg: Segment, f: Field, first: number, gap: number, width: number, color: string, alpha: number, dash?: readonly [number, number]) {
-  const end = Math.min(f.d1 - 1.5, (cam.height - cam.sy(seg.lowest)) / cam.ui + 6);
+function rows(ctx: Ctx, cam: Camera, s: Strip, f: Field, first: number, gap: number, width: number, color: string, alpha: number, dash?: readonly [number, number]) {
+  // Gestrichelte Reihen fangen immer am Feldrand an, sonst wandern die Striche.
+  const a = dash ? f.a : Math.max(f.a, s.lo);
+  const b = Math.min(f.b, s.hi);
+  if (a >= b || b <= s.lo) return;
+  const end = Math.min(f.d1 - 1.5, (cam.height - cam.sy(s.seg.lowest)) / cam.ui + 6);
   ctx.strokeStyle = color;
   ctx.globalAlpha = alpha;
   ctx.lineWidth = width * cam.ui;
@@ -94,7 +67,7 @@ function rows(ctx: Ctx, cam: Camera, seg: Segment, f: Field, first: number, gap:
       ctx.lineDashOffset = (n % 2) * (dash[0] + dash[1]) * 0.5 * cam.scale;
       ctx.beginPath();
     }
-    trace(ctx, cam, seg, f.a, f.b, d, true);
+    trace(ctx, s, a, b, d, true);
     if (dash) ctx.stroke();
   }
   if (!dash) ctx.stroke();
@@ -102,32 +75,32 @@ function rows(ctx: Ctx, cam: Camera, seg: Segment, f: Field, first: number, gap:
   ctx.globalAlpha = 1;
 }
 
-function field(ctx: Ctx, cam: Camera, seg: Segment, f: Field, p: Palette) {
-  if (cam.sy(seg.highest) + f.d0 * cam.ui > cam.height + 20) return;
-  band(ctx, cam, seg, f.a, f.b, f.d0, f.d1, lit(f.color, p));
+function field(ctx: Ctx, cam: Camera, s: Strip, f: Field, p: Palette) {
+  if (cam.sy(s.seg.highest) + f.d0 * cam.ui > s.bottom || f.a >= s.hi || f.b <= s.lo) return;
+  band(ctx, s, f.a, f.b, f.d0, f.d1, lit(f.color, p));
   switch (f.crop) {
     case 'plough':
-      furrows(ctx, cam, seg, f, 13, 0.42, lit('#6f5638', p), 0.5);
+      furrows(ctx, cam, s, f, 13, 0.42, lit('#6f5638', p), 0.5);
       break;
     case 'mown':
-      furrows(ctx, cam, seg, f, 54, 0.5, lit('#d3ec94', p), 0.36);
+      furrows(ctx, cam, s, f, 54, 0.5, lit('#d3ec94', p), 0.36);
       break;
     case 'grain':
-      furrows(ctx, cam, seg, f, 11, 0.4, lit('#b08f3c', p), 0.26);
+      furrows(ctx, cam, s, f, 11, 0.4, lit('#b08f3c', p), 0.26);
       // Fahrgassen
-      furrows(ctx, cam, seg, f, 86, 0.05, lit('#8f7434', p), 0.6);
+      furrows(ctx, cam, s, f, 86, 0.05, lit('#8f7434', p), 0.6);
       break;
     case 'rows':
-      rows(ctx, cam, seg, f, 3, 5, 1.7, lit('#4f7d38', p), 0.55);
+      rows(ctx, cam, s, f, 3, 5, 1.7, lit('#4f7d38', p), 0.55);
       break;
     case 'stubble':
-      rows(ctx, cam, seg, f, 3, 5, 1.1, lit('#a68a48', p), 0.7, [4, 12]);
+      rows(ctx, cam, s, f, 3, 5, 1.1, lit('#a68a48', p), 0.7, [4, 12]);
       break;
     case 'bloom':
-      rows(ctx, cam, seg, f, 2.5, 4, 1.6, lit('#fff3a0', p), 0.6, [7, 15]);
+      rows(ctx, cam, s, f, 2.5, 4, 1.6, lit('#fff3a0', p), 0.6, [7, 15]);
       break;
     case 'pasture':
-      rows(ctx, cam, seg, f, 5, 9, 1.4, lit('#6c9a45', p), 0.5, [9, 52]);
+      rows(ctx, cam, s, f, 5, 9, 1.4, lit('#6c9a45', p), 0.5, [9, 52]);
       break;
   }
   // Schmaler Rain am hinteren Feldrand
@@ -135,41 +108,54 @@ function field(ctx: Ctx, cam: Camera, seg: Segment, f: Field, p: Palette) {
     ctx.strokeStyle = lit('#6d9048', p, 0.8);
     ctx.lineWidth = 1.6 * cam.ui;
     ctx.beginPath();
-    trace(ctx, cam, seg, f.a, f.b, f.d0, true);
+    trace(ctx, s, Math.max(f.a, s.lo), Math.min(f.b, s.hi), f.d0, true);
     ctx.stroke();
   }
 }
 
-function track(ctx: Ctx, cam: Camera, seg: Segment, k: number, p: Palette) {
-  const end = Math.min(seg.road ? ROAD : 118, floorAt(cam, seg, k));
+function track(ctx: Ctx, cam: Camera, s: Strip, k: number, p: Palette) {
+  const end = Math.min(s.seg.road ? ROAD : 118, floorAt(s, k));
   ctx.lineCap = 'butt';
   for (const [w, color] of [[5.5, '#7f9f52'], [3.6, '#cdb98c'], [1, '#a5a868']] as const) {
     ctx.strokeStyle = lit(color, p);
     ctx.lineWidth = w * cam.ui;
     ctx.beginPath();
-    ctx.moveTo(px(cam, seg, k, 0), py(cam, seg, k, 0));
-    ctx.lineTo(px(cam, seg, k, end), py(cam, seg, k, end));
+    ctx.moveTo(px(s, k, 0), py(s, k, 0));
+    ctx.lineTo(px(s, k, end), py(s, k, end));
     ctx.stroke();
   }
 }
 
-/** Unregelmäßige hellere und dunklere Zonen gliedern Hang und Dorfwiese. */
-function zones(ctx: Ctx, cam: Camera, seg: Segment, seed: number, p: Palette, list: ReadonlyArray<readonly [string | CanvasGradient, number, number]>) {
-  list.forEach(([color, depth, wave], n) => {
-    ctx.fillStyle = typeof color === 'string' ? lit(color, p) : color;
-    ctx.beginPath();
-    for (let k = 0; k <= CELLS; k++) {
+type Zone = readonly [color: string, depth: number, wave: number];
+
+/** Unregelmäßige hellere und dunklere Zonen gliedern Hang, Heide und Dorfwiese. */
+const ZONES = {
+  greenHeath: [['#a3b566', 5, 26], ['#8aa05a', 34, 60], ['#768f50', 100, 110]],
+  purpleHeath: [['#a87fae', 5, 26], ['#93709c', 34, 60], ['#7f6a80', 100, 110]],
+  woods: [['#36593b', 6, 34], ['#2d4f36', 60, 80]],
+  meadows: [['#6c8a4d', 6, 34], ['#5d7b48', 40, 70], ['#506e43', 105, 110]],
+  village: [['#8dae5d', 8, 22], ['#80a354', 44, 60]],
+  mountain: [['', 0, 0], ['', 6, 18], ['', 22, 30], ['', 46, 40], ['', 78, 60], ['', 130, 80]],
+} as const satisfies Record<string, readonly Zone[]>;
+type ZoneKind = keyof typeof ZONES;
+
+const edges = new WeakMap<Segment, Float32Array[]>();
+/** Tiefe je Stützstelle, in der die Zonen beginnen. Sie steht für jeden Abschnitt fest. */
+function edgesOf(seg: Segment, seed: number, kind: ZoneKind): Float32Array[] {
+  let list = edges.get(seg);
+  if (!list) {
+    list = ZONES[kind].map(([, depth, wave], n) => Float32Array.from({ length: CELLS + 1 }, (_, k) => {
       const x = seg.index * CELLS + k;
-      const d = Math.min(floorAt(cam, seg, k), depth + wave * (noise(seed, x / 17, 570 + n) * 0.75 + noise(seed, x / 5, 580 + n) * 0.25));
-      const sx = px(cam, seg, k, d) + (k === CELLS ? 0.7 : 0);
-      k ? ctx.lineTo(sx, py(cam, seg, k, d)) : ctx.moveTo(sx, py(cam, seg, k, d));
-    }
-    for (const k of [CELLS, 0]) {
-      const d = floorAt(cam, seg, k);
-      ctx.lineTo(px(cam, seg, k, d) + (k ? 0.7 : 0), py(cam, seg, k, d));
-    }
-    ctx.fill();
-  });
+      return depth + wave * (noise(seed, x / 17, 570 + n) * 0.75 + noise(seed, x / 5, 580 + n) * 0.25);
+    }));
+    edges.set(seg, list);
+  }
+  return list;
+}
+
+function zones(ctx: Ctx, s: Strip, seed: number, p: Palette, ground: string, kind: ZoneKind) {
+  const from = edgesOf(s.seg, seed, kind);
+  layers(ctx, s, [{ fill: lit(ground, p), from: null }, ...ZONES[kind].map(([color], n): Layer => ({ fill: lit(color, p), from: from[n] }))]);
 }
 
 /** Bodenfarbe im Hochgebirge nach Höhe über dem Tal: Wald, Alm, Geröll, Fels, Schnee. */
@@ -185,59 +171,101 @@ function alpineColor(level: number, shade: number, p: Palette): string {
   return css(mix(ground, p.tint, p.tintAmount));
 }
 
-function mountain(ctx: Ctx, cam: Camera, seg: Segment, seed: number, p: Palette) {
-  const shadeAt = (k: number) => 0.4 * smoothstep(-0.3, 0.3, seg.slopes[k]);
-  // Jede Schicht weiter vorn liegt tiefer am Berg.
-  const layer = (d: number) => {
-    const g = ctx.createLinearGradient(px(cam, seg, 0, d), 0, px(cam, seg, CELLS, d), 0);
-    for (let k = 0; k <= CELLS; k += 5) {
-      const rough = (noise(seed, (seg.index * CELLS + k) / 11, 620) - 0.5) * 110;
-      g.addColorStop(k / CELLS, alpineColor(levelAt(seg.heights[k], d) + rough, shadeAt(k), p));
+/** Bildtiefe, für die der Farbverlauf der jeweiligen Schicht gilt. Weiter vorn liegt man tiefer am Berg. */
+const MOUNTAIN_DEPTHS = [0, 14, 34, 62, 100, 160] as const;
+const STOPS = 5;
+
+/** Kante oder Rinne im Fels */
+interface Crag {
+  k: number;
+  d: number;
+  tall: number;
+  wide: number;
+}
+
+interface Rock {
+  /** Gruppen, in denen sich nichts überlappt. Jede wird in einem Zug gemalt. */
+  crags: Crag[][];
+  /** Schichten des Hangs, gültig für `light` */
+  layers: Layer[];
+  light: Palette | null;
+}
+
+const rocks = new WeakMap<Segment, Rock>();
+
+function rockOf(ctx: Ctx, seg: Segment, seed: number, p: Palette): Rock {
+  let rock = rocks.get(seg);
+  if (!rock) {
+    const crags: Crag[][] = [];
+    const apart = (a: Crag, b: Crag) => {
+      const x = (a.k - b.k) * CELL - (a.d - b.d) * SLANT * 2;
+      return x > a.wide + b.wide * 0.75 || -x > b.wide + a.wide * 0.75 || a.d > b.d + b.tall || b.d > a.d + a.tall;
+    };
+    for (let n = 0; n < 150; n++) {
+      const r = (channel: number) => hash(seed, seg.index * 64 + n, channel);
+      const k = Math.round(r(621) * (CELLS - 6) + 3);
+      const d = 1 + r(622) ** 1.3 * 130;
+      if (levelAt(seg.heights[k], d) < 360) continue;
+      const crag = { k, d, tall: 12 + 40 * r(623), wide: 22 + 45 * r(624) };
+      const group = crags.find((list) => list.every((c) => apart(c, crag)));
+      group ? group.push(crag) : crags.push([crag]);
     }
-    return g;
-  };
-  zones(ctx, cam, seg, seed, p, [[layer(0), 0, 0], [layer(14), 6, 18], [layer(34), 22, 30], [layer(62), 46, 40], [layer(100), 78, 60], [layer(160), 130, 80]]);
+    rocks.set(seg, (rock = { crags, layers: [], light: null }));
+  }
+  if (rock.light !== p) {
+    rock.light = p;
+    const from = edgesOf(seg, seed, 'mountain');
+    rock.layers = MOUNTAIN_DEPTHS.map((depth, n) => {
+      const fill = ctx.createLinearGradient(0, 0, 1, 0);
+      for (let k = 0; k <= CELLS; k += STOPS) {
+        const rough = (noise(seed, (seg.index * CELLS + k) / 11, 620) - 0.5) * 110;
+        fill.addColorStop(k / CELLS, alpineColor(levelAt(seg.heights[k], depth) + rough, 0.4 * smoothstep(-0.3, 0.3, seg.slopes[k]), p));
+      }
+      return { fill, from: n ? from[n] : null, depth };
+    });
+  }
+  return rock;
+}
+
+function mountain(ctx: Ctx, cam: Camera, s: Strip, seed: number, p: Palette) {
+  const { crags, layers: slope } = rockOf(ctx, s.seg, seed, p);
+  layers(ctx, s, slope);
   // Kanten und Rinnen im Fels: links im Schatten, rechts im Licht
-  for (let n = 0; n < 150; n++) {
-    const at = hash(seed, seg.index * 64 + n, 621) * (CELLS - 6) + 3;
-    const k = Math.round(at);
-    const d = 1 + hash(seed, seg.index * 64 + n, 622) ** 1.3 * 130;
-    const level = levelAt(seg.heights[k], d);
-    if (level < 360) continue;
-    const tall = (12 + 40 * hash(seed, seg.index * 64 + n, 623)) * cam.ui;
-    const wide = (22 + 45 * hash(seed, seg.index * 64 + n, 624)) * cam.scale;
-    const x = px(cam, seg, k, d);
-    const y = py(cam, seg, k, d);
-    if (x < -60 || x > cam.width + 60) continue;
-    ctx.fillStyle = lit('#5f6770', p, 0.34);
+  const dark = lit('#5f6770', p, 0.34);
+  const light = lit('#ffffff', p, 0.26);
+  const { ui, scale } = cam;
+  for (const group of crags) for (const side of [0, 1]) {
+    ctx.fillStyle = side ? light : dark;
     ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x - wide, y + tall);
-    ctx.lineTo(x - wide * 0.15, y + tall * 0.8);
-    ctx.fill();
-    ctx.fillStyle = lit('#ffffff', p, 0.26);
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x - wide * 0.15, y + tall * 0.8);
-    ctx.lineTo(x + wide * 0.75, y + tall * 0.9);
+    for (const c of group) {
+      const x = px(s, c.k, c.d);
+      const y = py(s, c.k, c.d);
+      if (x < -60 || x > cam.width + 60 || y > cam.height) continue;
+      const tall = c.tall * ui;
+      const wide = c.wide * scale;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - wide * 0.15, y + tall * 0.8);
+      if (side) ctx.lineTo(x + wide * 0.75, y + tall * 0.9);
+      else ctx.lineTo(x - wide, y + tall);
+    }
     ctx.fill();
   }
 }
 
 /** Offenes Wasser bis zu den Nachbarn, mit unruhigem Ufer */
-function openWater(ctx: Ctx, cam: Camera, seg: Segment, world: World, p: Palette, seed: number, clock: number) {
+function openWater(ctx: Ctx, cam: Camera, s: Strip, world: World, p: Palette, seed: number, clock: number) {
   const water = (i: number) => world.segmentSurface(i) === 'water';
-  const top = cam.sy(seg.lowest);
+  const top = cam.sy(s.seg.lowest);
   const surface = ctx.createLinearGradient(0, top, 0, cam.height);
   surface.addColorStop(0, css(mix(p.skyLow, [92, 150, 178], 0.45)));
   surface.addColorStop(1, css(mix(p.skyTop, [38, 92, 120], 0.5)));
-  const left = water(seg.index - 1) ? 0 : 1.1;
-  const right = water(seg.index + 1) ? 0 : 1.1;
+  const left = water(s.seg.index - 1) ? 0 : 1.1;
+  const right = water(s.seg.index + 1) ? 0 : 1.1;
   const deep = (cam.height + 20 - top) / cam.ui;
-  const shore = (d: number, side: number) => side * (1 + 1.6 * noise(seed, d / 13 + seg.index * 40, side === left ? 645 : 646));
+  const shore = (d: number, side: number) => side * (1 + 1.6 * noise(seed, d / 13 + s.seg.index * 40, side === left ? 645 : 646));
   const outline = (grow: number) => {
     ctx.beginPath();
-    const at = (k: number, d: number) => [px(cam, seg, k, d) + (k >= CELLS ? 0.7 : 0), py(cam, seg, Math.round(k), d)] as const;
+    const at = (k: number, d: number) => [px(s, k, d) + (k >= CELLS ? 0.7 : 0), py(s, Math.round(k), d)] as const;
     const steps = 14;
     for (let n = 0; n <= steps; n++) {
       const d = 1.5 + (deep * n) / steps;
@@ -260,13 +288,13 @@ function openWater(ctx: Ctx, cam: Camera, seg: Segment, world: World, p: Palette
   ctx.lineWidth = 1.2 * cam.ui;
   ctx.beginPath();
   for (let n = 0; n < 60; n++) {
-    const id = seg.index * 64 + n;
+    const id = s.seg.index * 64 + n;
     const d = 5 + hash(seed, id, 647) ** 1.6 * deep * 0.95;
     const k = 4 + hash(seed, id, 648) * (CELLS - 8);
     const len = (4 + 9 * hash(seed, id, 649)) * cam.ui * (1 + d / 120) * (0.6 + 0.4 * Math.sin(clock * 1.5 + n));
-    const x = px(cam, seg, k, d);
+    const x = px(s, k, d);
     if (x < -40 || x > cam.width + 40) continue;
-    const y = py(cam, seg, Math.round(k), d);
+    const y = py(s, Math.round(k), d);
     ctx.moveTo(x - len, y);
     ctx.lineTo(x + len, y);
   }
@@ -324,31 +352,33 @@ function lakeSurface(ctx: Ctx, cam: Camera, world: World, l: Lake, p: Palette, s
 const CAR_CELL = 3300;
 const CARS = ['#d8432f', '#f3f1ea', '#2f6fb0', '#3b4148', '#e0a92e'];
 
-function roads(ctx: Ctx, cam: Camera, world: World, p: Palette, seed: number, from: number, to: number, clock: number) {
+function roads(ctx: Ctx, cam: Camera, world: World, p: Palette, seed: number, strips: readonly Strip[], clock: number) {
   const seg = (i: number) => segmentOf(world, seed, i);
+  const from = strips[0].seg.index;
+  const to = from + strips.length - 1;
   // Endet die Straße mitten im Feldland, biegt sie nach vorn ab. Im Wald verschwindet sie einfach.
   const bends = (i: number) => !seg(i).road && seg(i).kind === 'field';
   ctx.beginPath();
   let any = false;
   for (let i = from; i <= to; i++) {
-    const s = seg(i);
-    if (!s.road) continue;
+    const s = strips[i - from];
+    if (!s.seg.road) continue;
     any = true;
     const joined = i > from && seg(i - 1).road;
     const start = !joined && bends(i - 1) ? 5 : 0;
     const end = bends(i + 1) ? CELLS - 5 : CELLS;
     if (start) {
-      const d = Math.max(ROAD + 16, floorAt(cam, s, 2));
-      ctx.moveTo(px(cam, s, 2, d), py(cam, s, 2, d));
-      ctx.lineTo(px(cam, s, 2, ROAD + 14), py(cam, s, 2, ROAD + 14));
-      ctx.quadraticCurveTo(px(cam, s, 2, ROAD), py(cam, s, 2, ROAD), px(cam, s, start, ROAD), py(cam, s, start, ROAD));
+      const d = Math.max(ROAD + 16, floorAt(s, 2));
+      ctx.moveTo(px(s, 2, d), py(s, 2, d));
+      ctx.lineTo(px(s, 2, ROAD + 14), py(s, 2, ROAD + 14));
+      ctx.quadraticCurveTo(px(s, 2, ROAD), py(s, 2, ROAD), px(s, start, ROAD), py(s, start, ROAD));
     }
-    trace(ctx, cam, s, start, end, ROAD, !joined && !start);
+    trace(ctx, s, start, end, ROAD, !joined && !start);
     if (end < CELLS) {
       const k = CELLS - 2;
-      const d = Math.max(ROAD + 16, floorAt(cam, s, k));
-      ctx.quadraticCurveTo(px(cam, s, k, ROAD), py(cam, s, k, ROAD), px(cam, s, k, ROAD + 14), py(cam, s, k, ROAD + 14));
-      ctx.lineTo(px(cam, s, k, d), py(cam, s, k, d));
+      const d = Math.max(ROAD + 16, floorAt(s, k));
+      ctx.quadraticCurveTo(px(s, k, ROAD), py(s, k, ROAD), px(s, k, ROAD + 14), py(s, k, ROAD + 14));
+      ctx.lineTo(px(s, k, d), py(s, k, d));
     }
   }
   if (!any) return;
@@ -465,19 +495,23 @@ function house(ctx: Ctx, h: House, x: number, y: number, u: number, p: Palette) 
   });
 }
 
-function items(ctx: Ctx, cam: Camera, seg: Segment, p: Palette, unit: number) {
-  const limit = (cam.height + unit * 2 - cam.sy(seg.highest)) / cam.ui;
-  const from = seg.index * SEG;
+function items(ctx: Ctx, cam: Camera, s: Strip, p: Palette, unit: number) {
+  if (s.lo >= s.hi) return;
+  const { heights, highest, index, items: list } = s.seg;
+  const limit = (cam.height + unit * 2 - cam.sy(highest)) / cam.ui;
+  const from = index * SEG;
   const u = 30 * cam.scale + 4.5 * cam.ui;
-  for (const it of seg.items) {
+  const ground = cam.sy(0);
+  const { scale, ui, width, height } = cam;
+  for (const it of list) {
     if (it.d > limit) break;
-    const x = cam.sx(it.x) - it.d * cam.ui * SLANT;
+    const x = s.x0 + (it.x - from) * scale - it.d * ui * SLANT;
     const h = it.size * unit;
-    if (x < -h * 2 || x > cam.width + h * 2) continue;
+    if (x < -h * 2 || x > width + h * 2) continue;
     const k = clamp((it.x - from) / CELL, 0, CELLS - 0.001);
     const i = Math.floor(k);
-    const y = cam.sy(seg.heights[i] + (seg.heights[i + 1] - seg.heights[i]) * (k - i)) + it.d * cam.ui;
-    if (y - h > cam.height) continue;
+    const y = ground - (heights[i] + (heights[i + 1] - heights[i]) * (k - i)) * scale + it.d * ui;
+    if (y - h > height) continue;
     if (it.sprite) drawDecor(ctx, it.sprite, x, y, h);
     else house(ctx, it.house!, x, y, u * it.size, p);
   }
@@ -597,8 +631,6 @@ export function drawRidgeWind(ctx: Ctx, cam: Camera, world: World, p: Palette, s
   }
 }
 
-const GROUND = { forest: '#2f5539', ridge: '#7d9a55', village: '#9cba69', heath: '#9a86a0', water: '#6f9fb8' } as const;
-
 export function drawTerrain(ctx: Ctx, cam: Camera, world: World, p: Palette, seed: number, clock: number): void {
   const deep = cam.height - cam.groundLine;
   const slant = (deep + 60) / cam.scale;
@@ -606,55 +638,67 @@ export function drawTerrain(ctx: Ctx, cam: Camera, world: World, p: Palette, see
   const to = world.segmentIndex(cam.right + slant);
   const unit = 62 * cam.scale + 7 * cam.ui;
   prepareDecor(p, unit * (ctx.canvas.width / cam.width));
-  const visible: Segment[] = [];
-  for (let i = from; i <= to; i++) visible.push(segmentOf(world, seed, i));
+  const strips: Strip[] = [];
+  for (let i = from; i <= to; i++) strips.push(stripOf(cam, segmentOf(world, seed, i), i - from));
 
   const look = SCENERY[world.region.id];
-  const green = look.heath === 'green';
-  const meadows = !look.alpine && !look.wooded;
   ctx.lineCap = 'butt';
   ctx.lineJoin = 'round';
-  for (const s of visible) {
-    if (s.kind === 'field') {
-      for (const f of s.fields) field(ctx, cam, s, f, p);
-      for (const k of s.tracks) track(ctx, cam, s, k, p);
+  for (const s of strips) {
+    if (s.lo >= s.hi) continue;
+    const { kind, fields } = s.seg;
+    if (kind === 'field') {
+      for (const f of fields) field(ctx, cam, s, f, p);
+      for (const k of s.seg.tracks) track(ctx, cam, s, k, p);
       continue;
     }
-    band(ctx, cam, s, 0, CELLS, 0, Infinity, lit(s.kind === 'heath' && green ? '#93a95f' : s.kind === 'water' ? '#8fae62' : s.kind === 'ridge' && look.wooded ? '#3f6440' : GROUND[s.kind], p));
-    if (s.kind === 'ridge' && look.alpine) mountain(ctx, cam, s, seed, p);
-    if (s.kind === 'heath') zones(ctx, cam, s, seed, p, green ? [['#a3b566', 5, 26], ['#8aa05a', 34, 60], ['#768f50', 100, 110]] : [['#a87fae', 5, 26], ['#93709c', 34, 60], ['#7f6a80', 100, 110]]);
-    if (s.kind === 'water') openWater(ctx, cam, s, world, p, seed, clock);
-    if (s.kind === 'ridge' && look.wooded) zones(ctx, cam, s, seed, p, [['#36593b', 6, 34], ['#2d4f36', 60, 80]]);
-    if (s.kind === 'ridge' && meadows) zones(ctx, cam, s, seed, p, [['#6c8a4d', 6, 34], ['#5d7b48', 40, 70], ['#506e43', 105, 110]]);
-    if (s.kind === 'ridge' && meadows) {
+    if (kind === 'forest') band(ctx, s, 0, CELLS, 0, Infinity, lit('#2f5539', p));
+    else if (kind === 'heath') {
+      if (look.heath === 'green') zones(ctx, s, seed, p, '#93a95f', 'greenHeath');
+      else zones(ctx, s, seed, p, '#9a86a0', 'purpleHeath');
+    }
+    else if (kind === 'village') zones(ctx, s, seed, p, '#9cba69', 'village');
+    else if (kind === 'water') {
+      band(ctx, s, 0, CELLS, 0, Infinity, lit('#8fae62', p));
+      openWater(ctx, cam, s, world, p, seed, clock);
+    } else if (look.alpine) mountain(ctx, cam, s, seed, p);
+    else if (look.wooded) zones(ctx, s, seed, p, '#3f6440', 'woods');
+    else {
+      zones(ctx, s, seed, p, '#7d9a55', 'meadows');
       const meadow: Field = { a: 0, b: CELLS, d0: 0, d1: Infinity, crop: 'pasture', color: '' };
       rows(ctx, cam, s, meadow, 5, 11, 1.3, lit('#a9c272', p), 0.32, [11, 47]);
       rows(ctx, cam, s, meadow, 10, 13, 1.5, lit('#3f5c38', p), 0.3, [8, 83]);
     }
-    if (s.kind === 'village') zones(ctx, cam, s, seed, p, [['#8dae5d', 8, 22], ['#80a354', 44, 60]]);
-    for (const f of s.fields) field(ctx, cam, s, f, p);
+    for (const f of fields) field(ctx, cam, s, f, p);
   }
   if (look.cliffs) drawCliffs(ctx, cam, world, seed, p, look.cliffs, from, to, unit);
-  for (const s of visible) if (s.lake) lakeSurface(ctx, cam, world, s.lake, p, seed, clock);
-  roads(ctx, cam, world, p, seed, from, to, clock);
+  for (const s of strips) if (s.seg.lake) lakeSurface(ctx, cam, world, s.seg.lake, p, seed, clock);
+  roads(ctx, cam, world, p, seed, strips, clock);
 
   // Dunst an der Geländelinie, satter Vordergrund
+  const skyline = () => {
+    ctx.beginPath();
+    let open = false;
+    for (const s of strips) {
+      if (s.lo >= s.hi) continue;
+      trace(ctx, s, s.lo, s.hi, 0, !open);
+      open = true;
+    }
+  };
   const depth = ctx.createLinearGradient(0, cam.groundLine - 40 * cam.ui, 0, cam.height);
   depth.addColorStop(0, css(p.skyLow, 0.16));
   depth.addColorStop(0.45, css(p.skyLow, 0));
   depth.addColorStop(0.55, 'rgba(18,40,44,0)');
   depth.addColorStop(1, 'rgba(18,40,44,0.2)');
   ctx.fillStyle = depth;
-  ctx.beginPath();
-  visible.forEach((s, i) => trace(ctx, cam, s, 0, CELLS, 0, i === 0));
+  skyline();
   ctx.lineTo(cam.width + 20, cam.height + 20);
   ctx.lineTo(-20, cam.height + 20);
   ctx.fill();
   // Helle Kante, damit die Höhe des Bodens immer klar zu erkennen ist
   ctx.strokeStyle = css(p.cloudLight, 0.35);
   ctx.lineWidth = 1.2 * cam.ui;
-  ctx.beginPath();
-  visible.forEach((s, i) => trace(ctx, cam, s, 0, CELLS, 0, i === 0));
+  skyline();
   ctx.stroke();
 
   const spacing = TUNING.world.airfieldSpacing;
@@ -663,5 +707,5 @@ export function drawTerrain(ctx: Ctx, cam: Camera, world: World, p: Palette, see
     if (f.x + f.halfLength > cam.left - 200 && f.x - f.halfLength < cam.right + 200) airfield(ctx, cam, world, p, f.x, f.halfLength, clock);
   }
   drawSights(ctx, cam, world, p, unit);
-  for (const s of visible) items(ctx, cam, s, p, unit);
+  for (const s of strips) items(ctx, cam, s, p, unit);
 }

@@ -26,6 +26,57 @@ function halo(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, sq
   ctx.restore();
 }
 
+/** Himmel und Sonnenschein sind reine Verläufe. Klein gemalt und groß gezeigt sehen sie gleich aus. */
+const SHRINK = 4;
+let glow: HTMLCanvasElement | null = null;
+let glowKey = '';
+
+function drawGlow(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, hour: number, cover: number) {
+  const { width: w, height: h } = cam;
+  // So oft neu, dass weder Farbe noch Sonnenstand sichtbar springen
+  const key = `${w}:${h}:${Math.round(hour * 200)}:${Math.round(cover * 200)}`;
+  if (key !== glowKey || !glow) {
+    glowKey = key;
+    glow ??= document.createElement('canvas');
+    const width = Math.ceil(w / SHRINK);
+    const height = Math.ceil(h / SHRINK);
+    if (glow.width !== width || glow.height !== height) Object.assign(glow, { width, height });
+    const c = glow.getContext('2d', { alpha: false })!;
+    c.setTransform(width / w, 0, 0, height / h, 0, 0);
+    // Eine hohe Wolkenschicht nimmt dem Himmel das Blau und der Sonne die Kraft.
+    const grey = (from: RGB): RGB => mix(from, mix(p.cloudShade, p.skyLow, 0.35), 0.72 * cover);
+    const sky = c.createLinearGradient(0, 0, 0, cam.groundLine);
+    sky.addColorStop(0, css(grey(p.skyTop)));
+    sky.addColorStop(0.55, css(grey(p.skyMid)));
+    sky.addColorStop(1, css(grey(p.skyLow)));
+    c.fillStyle = sky;
+    c.fillRect(0, 0, w, h);
+    // Abends leuchtet der ganze Horizont um die Sonne.
+    const { x, y } = sunPosition(cam, hour);
+    halo(c, x, y, Math.max(w, h) * 0.75, 1 - 0.6 * smoothstep(17, 19.5, hour), p.sun, (0.34 + 0.2 * sunPath(hour)) * shine(cover));
+  }
+  // Unter der Bodenlinie ist nie Himmel zu sehen.
+  const share = Math.min(1, (cam.groundLine + 8) / h);
+  ctx.drawImage(glow, 0, 0, glow.width, glow.height * share, 0, 0, w, h * share);
+}
+
+let corona: HTMLCanvasElement | null = null;
+let coronaKey = '';
+/** Heller Schein dicht um die Sonne, ebenfalls klein gemalt */
+function drawCorona(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, p: Palette, hour: number, cover: number) {
+  const key = `${Math.round(hour * 100)}:${Math.round(cover * 100)}`;
+  if (key !== coronaKey || !corona) {
+    coronaKey = key;
+    corona ??= document.createElement('canvas');
+    // Neu setzen der Größe leert das Bild.
+    corona.width = corona.height = 128;
+    halo(corona.getContext('2d')!, 64, 64, 64, 1, p.sun, 0.85 * shine(cover));
+  }
+  ctx.drawImage(corona, x - r, y - r, r * 2, r * 2);
+}
+
+const shine = (cover: number) => 1 - 0.75 * cover;
+
 function stars(ctx: CanvasRenderingContext2D, cam: Camera, hour: number) {
   const dark = smoothstep(19.6, 20.4, hour);
   if (dark <= 0) return;
@@ -86,25 +137,12 @@ function drawCirrus(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, seed
 }
 
 export function drawSky(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, hour: number, cirrus: boolean, cover: number): void {
-  const { width: w, height: h } = cam;
-  // Eine hohe Wolkenschicht nimmt dem Himmel das Blau und der Sonne die Kraft.
-  const grey = (c: RGB): RGB => mix(c, mix(p.cloudShade, p.skyLow, 0.35), 0.72 * cover);
-  const shine = 1 - 0.75 * cover;
-  const sky = ctx.createLinearGradient(0, 0, 0, cam.groundLine);
-  sky.addColorStop(0, css(grey(p.skyTop)));
-  sky.addColorStop(0.55, css(grey(p.skyMid)));
-  sky.addColorStop(1, css(grey(p.skyLow)));
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, w, h);
+  drawGlow(ctx, cam, p, hour, cover);
   stars(ctx, cam, hour);
-
-  const t = sunPath(hour);
-  const { x, y } = sunPosition(cam, hour);
-  const r = Math.min(w, h) * (0.035 + 0.03 * t);
-  // Abends leuchtet der ganze Horizont um die Sonne.
-  halo(ctx, x, y, Math.max(w, h) * 0.75, 1 - 0.6 * smoothstep(17, 19.5, hour), p.sun, (0.34 + 0.2 * t) * shine);
   if (cirrus) drawCirrus(ctx, cam, p, 5, hour);
-  halo(ctx, x, y, r * 7, 1, p.sun, 0.85 * shine);
+  const { x, y } = sunPosition(cam, hour);
+  const r = Math.min(cam.width, cam.height) * (0.035 + 0.03 * sunPath(hour));
+  drawCorona(ctx, x, y, r * 7, p, hour, cover);
   const disc = ctx.createRadialGradient(x, y, r * 0.5, x, y, r);
   disc.addColorStop(0, css(mix(p.sun, [255, 255, 255], 0.35)));
   disc.addColorStop(0.9, css(p.sun));
