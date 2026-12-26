@@ -50,6 +50,7 @@ body[data-phase='ready'] #hud, body[data-phase='finished'] #hud { opacity: 0; }
 #toast { position: absolute; left: 50%; top: 21%; translate: -50% 0; font-size: 27px; font-weight: 700; text-align: center; opacity: 0; scale: 0.94; transition: opacity 0.18s, scale 0.18s; text-shadow: 0 2px 12px rgb(10 30 60 / 65%); }
 #toast.show { opacity: 1; scale: 1; }
 #toast.bad { color: #ffd0c4; }
+.fog #toast { padding: 7px 18px; border-radius: 10px; background: var(--glass); }
 #hint { position: absolute; left: 50%; bottom: max(26px, env(safe-area-inset-bottom)); translate: -50% 0; max-width: calc(100vw - 640px); padding: 9px 18px; border-radius: 10px; background: var(--glass); font-size: 16px; text-align: center; white-space: pre-wrap; }
 #hint:empty { display: none; }
 

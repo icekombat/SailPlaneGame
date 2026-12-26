@@ -1,3 +1,4 @@
+import { cloudAt } from '../air/clouds';
 import { cloudBase, windPower } from '../air/day';
 import { showerOnLeg, WEATHER } from '../air/weather';
 import { TUNING } from '../config/tuning';
@@ -22,6 +23,8 @@ export interface Surroundings {
   winch: number;
   /** Nähe zum Boden 0..1 */
   ground: number;
+  /** Wie dicht die Wolke um das Flugzeug ist 0..1 */
+  fog: number;
 }
 
 /** Obergrenze des Fahrtwinds, erreicht bei Höchstfahrt. */
@@ -57,6 +60,7 @@ export function surroundings(game: Game): Surroundings {
     roll: phase === 'rollout' && result?.kind !== 'crash' ? clamp(speed * 1.5, 0, 1) : 0,
     winch: phase === 'launch' ? 1 : 0,
     ground: 1 - smoothstep(60, 320, height),
+    fog: airborne ? cloudAt(game.air, game.state.seed, g.x, g.alt, game.state.time).fog : 0,
   };
 }
 
@@ -166,10 +170,11 @@ export class Ambience {
     const gust = 1 - (0.2 + 0.3 * s.ridge) * noise(7, now * (0.5 + 0.6 * s.ridge), 1);
     const shake = 0.65 + 0.35 * noise(7, now * 15, 2);
 
-    const tone = 190 + 170 * Math.min(2.2, s.speed);
+    // In der Wolke klingt der Fahrtwind wie in Watte.
+    const tone = (190 + 170 * Math.min(2.2, s.speed)) * (1 - 0.35 * s.fog);
     this.windTone.to(tone, now, 0.08);
     this.wind.to((db(LEVEL.wind) * s.wind * gust) / noiseRms('bandpass', tone, this.rate, WIND_Q), now, 0.08);
-    this.hiss.to((db(LEVEL.hiss) * s.hiss * gust) / noiseRms('bandpass', HISS.freq, this.rate, HISS.q), now, 0.08);
+    this.hiss.to((db(LEVEL.hiss) * s.hiss * gust * (1 - 0.7 * s.fog)) / noiseRms('bandpass', HISS.freq, this.rate, HISS.q), now, 0.08);
     this.brakes.to((db(LEVEL.brakes) * s.brakes * shake) / noiseRms('bandpass', BRAKE.freq, this.rate, BRAKE.q), now, 0.04);
     this.roll.to((db(LEVEL.roll) * s.roll * shake) / noiseRms('lowpass', ROLL_FREQ, this.rate), now, 0.03);
     this.rain.to((db(LEVEL.rain) * s.rain) / RAIN_RMS, now, 0.2);

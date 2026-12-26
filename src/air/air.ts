@@ -1,9 +1,10 @@
 import { CALM, type Rules } from '../config/rules';
 import { TUNING } from '../config/tuning';
-import { clamp, curve, smoothstep } from '../core/math';
+import { clamp, curve, lerp, smoothstep } from '../core/math';
 import { hash, noise } from '../core/random';
 import { ridgeLift } from '../world/ridges';
 import type { World } from '../world/world';
+import { cloudSize } from './clouds';
 import { streetAt, streetLift } from './streets';
 import { waveLift } from './waves';
 import { showerLift, WEATHER, type WeatherKind } from './weather';
@@ -144,13 +145,21 @@ export class Air {
     return best;
   }
 
+  /** Wie viel vom Bart in dieser Höhe übrig ist. Ohne Wolke endet er an der Basis, sonst erst oben in der Wolke. */
+  private topOut(thermal: Thermal, stage: ThermalStage, aboveBase: number): number {
+    if (aboveBase <= -90) return 1;
+    const cloud = this.weather === 'blue' ? 0 : stage.alpha;
+    const { h } = cloudSize(thermal.strength, stage);
+    return 1 - smoothstep(lerp(-90, TUNING.cloud.fadeFrom * h, cloud), TUNING.cloud.fadeTo * h * cloud, aboveBase);
+  }
+
   /** Vertikale Luftbewegung. Ohne z gilt der Flug mitten durch den Bart. */
   liftAt(x: number, alt: number, time: number, z?: number): number {
     const hour = hourAt(time);
     const weather = WEATHER[this.weather];
     const power = thermalPower(hour) * weather.thermals * this.world.region.thermals * this.sunlight(time);
     const base = cloudBase(hour, this.world.region);
-    const column = (0.35 + 0.65 * smoothstep(60, 300, alt)) * (1 - smoothstep(base - 90, base, alt));
+    const foot = 0.35 + 0.65 * smoothstep(60, 300, alt);
     const { torn } = this.rules;
     const rough = torn ? TUNING.torn : { radius: 1, strength: 1, ringSink: 1 };
     let lift = -T.ambientSink * Math.min(1, power * 2);
@@ -161,7 +170,7 @@ export class Air {
       const d = Math.hypot(x - core.x, dz);
       const s = t.radius * rough.radius;
       const gust = torn ? 1 + TUNING.torn.gust * (2 * noise(this.seed + t.id, time * TUNING.torn.gustRate, 272) - 1) : 1;
-      lift += t.strength * rough.strength * gust * power * stage.lift * column * Math.exp(-(d * d) / (2 * s * s));
+      lift += t.strength * rough.strength * gust * power * stage.lift * foot * this.topOut(t, stage, alt - base) * Math.exp(-(d * d) / (2 * s * s));
       if (stage.lift > 0) lift -= T.ringSink * rough.ringSink * power * stage.lift * Math.exp(-(((d - 2.7 * s) / s) ** 2));
     }
     if (this.weather !== 'blue') lift += streetLift(this.world, x, alt, base, power);

@@ -1,7 +1,6 @@
-import type { Air, ThermalStage } from '../air/air';
-import { cloudBase, thermalPower } from '../air/day';
-import { streetClouds, streetOnLeg } from '../air/streets';
-import { TUNING } from '../config/tuning';
+import type { Air } from '../air/air';
+import { cloudsBetween, skyline, towersOf, type CloudLook } from '../air/clouds';
+import { cloudBase } from '../air/day';
 import { clamp, lerp, smoothstep } from '../core/math';
 import { hash } from '../core/random';
 import type { Camera } from './camera';
@@ -17,16 +16,6 @@ interface Puff {
   r: number;
 }
 
-export interface CloudLook {
-  id: number;
-  x: number;
-  /** Halbe Breite und Höhe in Metern */
-  w: number;
-  h: number;
-  fray: number;
-  alpha: number;
-}
-
 const shapes = new Map<string, Puff[]>();
 
 /** Zwei bis drei Türme auf einer breiten, flachen Unterseite. */
@@ -37,13 +26,8 @@ function shape(seed: number, id: number): Puff[] {
     if (shapes.size > 200) shapes.clear();
     puffs = [];
     const r = (i: number, c: number) => hash(seed, id * 64 + i, 400 + c);
-    const main = (r(0, 5) - 0.5) * 0.5;
-    const towers = [
-      { u: main, w: 0.62, h: 1 },
-      { u: main + (r(1, 5) < 0.5 ? -1 : 1) * (0.42 + 0.2 * r(2, 5)), w: 0.46, h: 0.45 + 0.35 * r(3, 5) },
-      { u: (r(4, 5) - 0.5) * 1.3, w: 0.4, h: 0.3 + 0.3 * r(5, 5) },
-    ];
-    const dome = (u: number) => Math.max(0.05 * (1 - u * u), ...towers.map((t) => t.h * Math.max(0, 1 - ((u - t.u) / t.w) ** 2) * (1 - Math.abs(u) ** 3)));
+    const towers = towersOf(seed, id);
+    const dome = (u: number) => skyline(towers, u);
     for (let i = 0; i < 24; i++) {
       const u = (((i * 7) % 24) / 23) * 1.8 - 0.9 + (r(i, 0) - 0.5) * 0.1;
       const top = dome(u);
@@ -186,34 +170,6 @@ export function drawCloud(ctx: Ctx, cam: Camera, p: Palette, seed: number, base:
   ctx.globalAlpha = look.alpha * (1 - 0.3 * look.fray);
   ctx.drawImage(c.canvas, x - c.ox * kx, y - c.oy * ky, c.canvas.width * kx, c.canvas.height * ky);
   ctx.globalAlpha = 1;
-}
-
-const lookOf = (id: number, x: number, strength: number, stage: ThermalStage): CloudLook => {
-  const power = strength / TUNING.air.strength;
-  return {
-    id, x, fray: stage.fray, alpha: stage.alpha,
-    w: (270 + 230 * power) * (0.35 + 0.65 * stage.growth) * (1 + 0.18 * stage.fray),
-    h: (200 + 170 * power) * (0.25 + 0.75 * stage.growth) * (1 - 0.42 * stage.fray),
-  };
-};
-
-/** Alle Wolken zwischen zwei Orten, die der Bärte und die der Wolkenstraßen. */
-export function cloudsBetween(air: Air, seed: number, time: number, hour: number, from: number, to: number): CloudLook[] {
-  // Bei Blauthermik bleibt der Himmel leer.
-  if (air.weather === 'blue') return [];
-  const out = air.thermalsBetween(from, to).map((t) => lookOf(t.id, t.x, t.strength, air.stage(t, time)));
-  const spacing = TUNING.world.airfieldSpacing;
-  const alpha = smoothstep(0.05, 0.45, thermalPower(hour));
-  for (let leg = Math.floor(from / spacing); leg <= Math.floor(to / spacing); leg++) {
-    const street = streetOnLeg(air.world, leg);
-    if (!street) continue;
-    streetClouds(street).forEach((x, i) => {
-      if (x < from || x > to) return;
-      const id = 100000 + leg * 64 + i;
-      out.push(lookOf(id, x, TUNING.air.strength * (0.55 + 0.33 * hash(seed, id, 420)), { lift: 1, growth: 0.8, fray: 0, alpha }));
-    });
-  }
-  return out;
 }
 
 /** Frische Wolken sind prall mit glatter Basis, zerfallende lösen sich in Fetzen auf. */
