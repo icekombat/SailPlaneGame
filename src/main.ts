@@ -18,6 +18,8 @@ import { judgeLesson, LESSONS, lessonGame, startLesson, type Lesson, type Outcom
 import { Renderer } from './render/renderer';
 import { Hud } from './ui/hud';
 import { showLesson, showLessonEnd, showSchool } from './ui/school';
+import { keepAwake } from './webapp/awake';
+import { registerOffline } from './webapp/offline';
 import { fillTitle, focusTitle, onMenu, showBadges, showFree, showLevelInfo, showPause, showResult, showScreen, type MenuChoice } from './ui/screens';
 
 const input = new Input(document.body);
@@ -356,6 +358,7 @@ function frame(now: number): void {
   renderer.draw(paused ? 0 : dt, rest / TUNING.step);
   sound.update(game, dt, !paused);
   hud.update(game, dt, sound.muted);
+  keepAwake(!paused && !page && game.state.phase !== 'ready' && game.state.phase !== 'finished');
 }
 
 // Safari gibt den Ton nur direkt in der Eingabe selbst frei.
@@ -374,6 +377,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 document.getElementById('boot')?.remove();
+registerOffline();
 onMenu(choose);
 openTitle();
 requestAnimationFrame(frame);
