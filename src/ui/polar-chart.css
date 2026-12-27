@@ -41,6 +41,7 @@
 
 .polar.pc-mini { gap: 1px; padding: 3px 3px 4px; border-radius: 9px; }
 .pc-mini text { font-size: 10px; }
+@media (pointer: coarse), (max-width: 760px), (max-height: 480px) { .pc-mini text { font-size: 13px; } }
 .pc-mini .pc-curve { stroke-width: 2.5; }
 .pc-mini .pc-legend { gap: 0 8px; font-size: 10.5px; }
 .pc-mini .pc-legend span::before { width: 9px; margin-right: 3px; }
