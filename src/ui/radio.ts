@@ -153,12 +153,12 @@ export function initRadio(sound: Sound): void {
     else if (play) {
       sound.stopPreview();
       if (settings.choice !== 'own') sound.set({ choice: 'own' });
-      sound.unlock();
-      own.want(true);
       own.choose(Number(play));
       showStations();
       showTracks();
       showSign();
+      // Wie bei den Sendern: hörbar auch aus der Pause heraus
+      preview();
     } else if (remove) {
       void own.library.remove(Number(remove)).then(() => {
         own.broken.delete(Number(remove));
