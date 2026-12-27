@@ -4,7 +4,7 @@ import type { Game } from '../core/game';
 import { clamp } from '../core/math';
 import { NO_CONTROLS, type Controls } from '../core/state';
 import { arrivalHeight } from '../flight/flight';
-import { above, circling, told, type FlightLesson } from './lesson';
+import { above, aloneSince, told, type FlightLesson } from './lesson';
 
 /** Mit dieser Reserve fliegt man los, und so viel davon muss am Platz noch übrig sein. */
 export const RESERVE = 200;
@@ -27,18 +27,48 @@ export function homeward(game: Game): { distance: number; arrival: number } {
 }
 
 const overField = ({ state: { glider: g }, world }: Game) => g.alt - world.heightAt(g.x);
-export const tens = (metres: number) => Math.round(metres / 10) * 10;
 
 /** Wer im Bart gekreist hat und trotzdem zu tief ist, soll sehen, wie weit es reicht. */
 const climbedHere = new WeakSet<Game>();
+/** Wer hoch genug über die Platzgrenze kam, hat es geschafft. */
+const arrived = new WeakSet<Game>();
+
+const nearBart = (game: Game, x: number) => Math.abs(x - bart(game)) < 500;
 
 export const final: FlightLesson = {
   ...told('final'),
   keys: ['up', 'down', 'action', 'exit'],
+  pace: 0.85,
+  steps: [
+    { say: 'Weit hinten liegt dein Platz. Die Karte oben sagt, ob deine Höhe reicht.', spot: 'field', wait: 'ok' },
+    { say: 'Noch steht da „Zu tief“. Die fehlende Höhe holst du unter der Wolke.', spot: 'field', wait: 'ok' },
+    {
+      say: 'Hier steigt es! Drück {action} und bleib unter der Wolke.',
+      key: 'action',
+      wait: 'key',
+      wrong: 'Fast! Zum Kreisen brauchst du {action}.',
+      when: (game) => {
+        const { glider: g, phase, circle } = game.state;
+        if (phase === 'circling') return nearBart(game, circle!.cx);
+        return g.x > bart(game) - 60 && nearBart(game, g.x) && g.lift > 30;
+      },
+      until: (game) => game.state.phase === 'circling',
+    },
+    {
+      say: 'Jetzt reicht es, sogar mit Polster! Flieg mit {exit} nach Hause.',
+      key: 'exit',
+      spot: 'field',
+      wait: 'key',
+      wrong: 'Fast! Zum Weiterfliegen brauchst du {exit}.',
+      when: (game) => homeward(game).arrival >= RESERVE,
+    },
+  ],
   success: (game) => {
-    const height = tens(overField(game));
-    if (height > PLENTY - 50) return `Sicher daheim, aber mit ${height} m viel höher als nötig. Rund 70 m je Kilometer und ${RESERVE} m Reserve genügen, alles darüber kostet nur Zeit.`;
-    return `${height < 150 ? `Mit ${height} m über dem Platz, aber das war knapp.` : `Mit ${height} m über dem Platz, genau richtig!`} Merke dir für dieses Flugzeug: rund 70 m Höhe je Kilometer, dazu ${RESERVE} m Reserve.`;
+    const height = overField(game);
+    // Gelandet ist nur, wer ohne das Zeichen des Lehrers losflog.
+    if (game.state.phase === 'rollout') return 'Du bist heil daheim. Deine Höhe hat bis zum Platz gereicht.';
+    if (height > PLENTY) return 'Sicher daheim! Du hattest viel Höhe übrig, so lange musst du nicht kreisen.';
+    return height < 150 ? 'Daheim, aber das war knapp! Mit etwas mehr Polster fliegt es sich ruhiger.' : 'Daheim mit Höhe übrig, genau richtig!';
   },
   weather: 'cumulus',
   // Hier steht genau ein Bart, gut acht Kilometer vor dem Platz. Ein See hält den Rest des Wegs ruhig.
@@ -57,39 +87,42 @@ export const final: FlightLesson = {
   end: threshold,
   judge: (game) => {
     const { phase, glider: g, time } = game.state;
-    if (phase === 'rollout' || phase === 'finished') return 'ground';
-    if (g.x >= threshold(game)) return overField(game) >= SAFE ? 'done' : 'low';
+    if (phase === 'rollout' || phase === 'finished') return arrived.has(game) ? 'done' : 'ground';
+    if (g.x >= threshold(game)) {
+      if (overField(game) >= SAFE) arrived.add(game);
+      return arrived.has(game) ? 'done' : 'low';
+    }
     if (phase === 'circling' && g.lift > 35) climbedHere.add(game);
     if (g.x > bart(game) + 1300 && !climbedHere.has(game) && homeward(game).arrival < 0) return 'past';
-    return time - final.time > final.longest! ? 'late' : null;
+    const since = aloneSince(game);
+    return since !== null && time - since > final.longest! ? 'late' : null;
   },
   failures: {
-    past: 'Du bist am Aufwind vorbei und zu tief für den Heimweg. Kreise ein, sobald das Steigen am stärksten ist.',
-    low: `Du bist da, aber zu tief für eine sichere Landung. Flieg mit rund ${RESERVE} m Reserve los und unterwegs nicht zu schnell.`,
-    ground: `Die Höhe hat nicht bis nach Hause gereicht. Steig unter der Wolke, bis die Karte etwa +${RESERVE} m zeigt. Drück danach nicht, denn Tempo kostet Höhe.`,
-    late: `Die Sonne ist untergegangen, bevor du daheim warst. Flieg los, sobald die Karte etwa +${RESERVE} m zeigt.`,
+    past: 'Du bist am Aufwind vorbeigeflogen. Drück diesmal {action}, sobald es steigt.',
+    low: 'Du warst am Platz zu tief. Kreise, bis die Karte grün ist.',
+    ground: 'Die Höhe hat nicht bis heim gereicht. Steig erst und lass dann die Nase in Ruhe.',
+    late: 'Die Sonne ist untergegangen. Flieg heim, sobald die Karte grün ist.',
   },
   coach: (game, action) => {
     const { glider: g, phase, circle } = game.state;
     const { arrival } = homeward(game);
-    const missing = Math.max(10, tens(-arrival));
     const x = bart(game);
     const climbed = climbedHere.has(game);
+    if (arrived.has(game)) return 'Du bist am Platz! Lass sie ruhig hinuntergleiten';
     if (phase === 'circling') {
-      if (Math.abs(circle!.cx - x) > 500) return `Hier steigt nichts. Flieg weiter (→) ${circle!.cx < x ? 'bis unter die Wolke' : 'zum Platz'}`;
-      if (arrival > PLENTY) return 'Längst hoch genug! Jeder weitere Kreis kostet nur Zeit. Flieg weiter (→)';
-      if (arrival >= RESERVE) return `${RESERVE} m Reserve sind da: Flieg weiter (→), ab nach Hause`;
-      if (climbed && Math.max(...circle!.samples.map(Number)) <= 0) return arrival >= 0 ? 'Der Aufwind ist vorbei. Flieg weiter (→), bevor du wieder sinkst' : `Der Aufwind ist vorbei, und es fehlen noch ${missing} m`;
-      return arrival >= 0 ? `Es reicht, aber knapp. Beim höchsten Ton ${action}, bis +${RESERVE} m da sind` : circling(game, action)!;
+      if (!nearBart(game, circle!.cx)) return 'Hier steigt nichts. Flieg mit {exit} weiter';
+      if (arrival >= RESERVE) return 'Die Karte ist grün: Flieg mit {exit} nach Hause';
+      if (climbed && Math.max(...circle!.samples.map(Number)) <= 0) return 'Der Aufwind ist vorbei. Flieg mit {exit} weiter';
+      return circle!.time < TUNING.circle.period ? 'Du kreist. Schau, wie die Karte sich ändert' : `Beim höchsten Ton ${action}: So steigst du schneller`;
     }
     if (g.x < x + 250 && arrival < SAFE && g.lift > 35) return `Es steigt! ${action}: einkreisen`;
-    if (g.x < x && arrival < SAFE) return `Bis nach Hause fehlen ${missing} m. Hol sie dir unter der Wolke voraus`;
+    if (g.x < x && arrival < SAFE) return 'Die Karte sagt noch „Zu tief“. Flieg zur Wolke';
     if (!climbed && arrival < 0) return 'Du bist schon durch den Aufwind hindurch';
     const { bestSpeed } = TUNING.flight;
     if (g.speed > bestSpeed * 1.2) return 'Zu schnell, das kostet Höhe. Lass die Nase in Ruhe';
-    if (g.speed < bestSpeed * 0.82) return 'Zu langsam gleitest du auch nicht weiter. Lass die Nase in Ruhe';
-    if (arrival < 0) return `Zu früh los: Es fehlen ${missing} m, und bis zum Platz steigt nichts mehr`;
-    return arrival < SAFE ? 'Das wird knapp! Ganz ruhig geradeaus, jeder Meter zählt' : 'Es reicht! Lass die Nase in Ruhe, so gleitest du am weitesten';
+    if (g.speed < bestSpeed * 0.82) return 'Zu langsam kommst du nicht weiter. Lass die Nase in Ruhe';
+    if (arrival < 0) return g.x < x + 500 ? `Noch zu früh! ${action}: Hol dir mehr Höhe` : 'Zu früh losgeflogen: Das reicht nicht bis heim';
+    return arrival < SAFE ? 'Das wird knapp! Ganz ruhig geradeaus' : 'Es reicht! Lass die Nase in Ruhe, so kommst du weit';
   },
   pilot: (game) => {
     const s = game.state;
@@ -98,7 +131,7 @@ export const final: FlightLesson = {
       const g = s.glider;
       const c = { ...NO_CONTROLS };
       if (s.phase === 'flying') {
-        c.action = g.lift > 60 && g.lift < last && homeward(game).arrival < RESERVE;
+        c.action = g.lift > 60 && g.lift < last && homeward(game).arrival < SAFE;
         last = g.lift;
       } else if (s.phase === 'circling') {
         const known = s.circle!.samples.filter((v) => v !== null);

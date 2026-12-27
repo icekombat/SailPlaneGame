@@ -1,149 +1,182 @@
 import { PLANES } from '../config/planes';
 import { REGIONS } from '../config/regions';
+import { TUNING } from '../config/tuning';
 import type { Game } from '../core/game';
+import { clamp } from '../core/math';
 import { NO_CONTROLS } from '../core/state';
 import { polarSink } from '../flight/flight';
-import { CLIMB, performanceOf, polarOf, SPEED } from '../flight/polar';
-import { above, calm, told, type FlightLesson } from './lesson';
+import { CLIMB, GLIDE, performanceOf, SPEED } from '../flight/polar';
+import type { Mark } from './marks';
+import { above, aloneSince, calm, told, type FlightLesson } from './lesson';
 
-/** Schöne Polare, und alle drei Fahrten zeigen am Vario verschiedene Zahlen. */
+/** Schöne Polare: Bei ihr unterscheiden sich die drei Tempos deutlich. */
 const PLANE = PLANES.ls4;
-const START_HEIGHT = 1100;
-const LONGEST = 50;
-/** Tiefer lohnt kein Versuch mehr, und der Schnellflug soll nicht am Boden enden. */
-const LOWEST = 60;
+const START_HEIGHT = 1800;
+/** So lange hat man allein für den Ring */
+const LONGEST = 60;
+const LOWEST = 40;
+/** Darunter reicht es während der Ansagen nicht mehr für den Ring. Dann lieber gleich noch einmal. */
+const SPARE = 650;
+/** So weit hinter dem Start allein hängt der Ring. Langsam kommt man dort über 100 m tiefer an, schnell 370 m. */
+export const RING_AHEAD = 12000;
+export const RING_RADIUS = 70;
+/** So tief unter der Ringmitte zählt es noch */
+export const CATCH = 40;
 
-/** Fahrtbereiche in km/h. Losgelassen, voll gezogen und voll gedrückt landet man von selbst darin. */
+export const SLOW = 0;
+export const FAST = 1;
+export const MIDDLE = 2;
+/** Fahrtbereiche in km/h. Voll gezogen, voll gedrückt und losgelassen landet man von selbst darin. */
 export const RANGES = [
-  { name: 'langsam', from: 64, to: 84 },
-  { name: 'mittel', from: 95, to: 110 },
-  { name: 'schnell', from: 155, to: 200 },
+  { name: 'langsam', from: 60, to: 76, hold: 1.5 },
+  { name: 'schnell', from: 155, to: 200, hold: 1.5 },
+  { name: 'dazwischen', from: 93, to: 112, hold: 2 },
 ] as const;
-const MIDDLE = 1;
-/** Erst alle drei der Reihe nach halten, dann die beste davon wiederfinden */
-const STEPS = [{ range: 0, hold: 3 }, { range: MIDDLE, hold: 3 }, { range: 2, hold: 3 }, { range: MIDDLE, hold: 1.5 }] as const;
-const WHOLE = STEPS.reduce((sum, s) => sum + s.hold, 0);
 
-/** Eine Fahrt in km/h und das Sinken dazu in m/s, so wie Fahrtmesser und Vario sie zeigen */
+/** Eine Fahrt in km/h und das Sinken dazu in m/s */
 export interface Point {
   speed: number;
   sink: number;
 }
-/** So lange und so weit reichen 1.000 m Höhe in ruhiger Luft, in echten Minuten und Kilometern. */
-export const minutes = (p: Point) => 1000 / p.sink / 60;
+/** So viele Kilometer reichen 1.000 m Höhe in ruhiger Luft. */
 export const kilometres = (p: Point) => p.speed / 3.6 / p.sink;
 
 export const sinkAt = (game: Game, speed: number) => polarSink(speed * SPEED, 0, performanceOf(game.state.glider)) / CLIMB;
+export const speedOf = (game: Game) => game.state.glider.speed / SPEED;
 
 interface Run {
-  step: number;
-  /** Sekunden, die der laufende Schritt schon gehalten ist */
+  /** Die gesteckten Fähnchen, in der Reihenfolge von RANGES */
+  points: Point[];
+  /** Sekunden, die das nächste Tempo schon gehalten ist */
   held: number;
-  /** Beginn des laufenden Schritts */
-  since: number;
   /** Bis hierhin ist gezählt */
   time: number;
-  /** Was bei jeder gehaltenen Fahrt herauskam */
-  points: Point[];
+  /** Der Ring für den Flug allein und wo er begann */
+  ring: { x: number; alt: number; from: { x: number; alt: number } } | null;
 }
 const runs = new WeakMap<Game, Run>();
 
-const speedOf = (game: Game) => game.state.glider.speed / SPEED;
-/** Nur im sauberen Geradeausflug liegt das Flugzeug auf seiner Polare. */
-export const clean = ({ state: { phase, glider: g } }: Game) => phase === 'flying' && g.brakes < 0.05;
+const plant = (game: Game, run: Run, speed: number) => {
+  run.points.push({ speed, sink: sinkAt(game, speed) });
+  run.held = 0;
+};
 
 /** Bringt die Übung auf den Stand des Spiels. Mehrmals im selben Augenblick gefragt, zählt sie nur einmal. */
 export function runOf(game: Game): Run {
-  const { time } = game.state;
+  const { time, phase, glider: g } = game.state;
   let run = runs.get(game);
-  if (!run) runs.set(game, (run = { step: 0, held: 0, since: time, time, points: [] }));
+  if (!run) runs.set(game, (run = { points: [], held: 0, time, ring: null }));
   const passed = time - run.time;
   run.time = time;
-  if (run.step >= STEPS.length || !clean(game)) return run;
-  const { range, hold } = STEPS[run.step];
-  const speed = speedOf(game);
-  // Wer kurz herausrutscht, macht danach einfach weiter.
-  if (speed >= RANGES[range].from && speed <= RANGES[range].to) run.held += passed;
-  if (run.held >= hold) {
-    if (run.step < RANGES.length) run.points.push({ speed, sink: sinkAt(game, speed) });
-    Object.assign(run, { step: run.step + 1, held: 0, since: time });
+  const range = RANGES[run.points.length];
+  if (range) {
+    const speed = speedOf(game);
+    // Wer kurz herausrutscht, macht danach einfach weiter.
+    if (phase === 'flying' && speed >= range.from && speed <= range.to) run.held += passed;
+    if (run.held >= range.hold) plant(game, run, speed);
+  } else if (!run.ring && aloneSince(game) !== null) {
+    const drop = RING_AHEAD / (PLANE.polar.glide * GLIDE);
+    run.ring = { x: g.x + RING_AHEAD, alt: g.alt - drop, from: { x: g.x, alt: g.alt } };
   }
   return run;
 }
 
-/** Welcher Bereich gerade dran ist und wie viel davon geschafft ist. Bei der letzten Aufgabe verrät es niemand. */
-export function target(game: Game): { range: number; part: number } | null {
-  const { step, held } = runOf(game);
-  return step < RANGES.length ? { range: STEPS[step].range, part: held / STEPS[step].hold } : null;
+/** Fehlt nach dem Loslassen noch das dritte Fähnchen, steckt der Lehrer es selbst. */
+function finishFlags(game: Game): void {
+  const run = runOf(game);
+  while (run.points.length < RANGES.length) plant(game, run, PLANE.polar.glideSpeed);
 }
 
-const de = (v: number, digits: number) => v.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-
-function success(): string {
-  const { sinkSpeed, sink, glideSpeed } = PLANE.polar;
-  const flown = polarOf(PLANE);
-  const sinking = (kmh: number) => polarSink(kmh * SPEED, 0, flown) / CLIMB;
-  const fast = Math.round(glideSpeed * flown.pushRatio / 5) * 5;
-  return `In ruhiger Luft sinkt die ${PLANE.name} mit ${sinkSpeed} km/h am wenigsten: ${de(sink, 2)} m/s. `
-    + `Mit ${glideSpeed} km/h kommt sie am weitesten, bei ${de(sinking(glideSpeed), 2)} m/s. `
-    + `Mit ${fast} km/h sind es schon ${de(sinking(fast), 1)} m/s. Deine Kurve heißt Polare, jedes Muster hat seine eigene.`;
+/** So hoch kommt man beim Ring an, wenn man so weiterfliegt. Überschüssige Fahrt zählt als Höhe mit. */
+export function atRing(game: Game, speed = speedOf(game)): number {
+  const { glider: g } = game.state;
+  const { ring } = runOf(game);
+  if (!ring) return 0;
+  const spare = Math.max(0, g.speed ** 2 - performanceOf(g).bestSpeed ** 2) / (2 * TUNING.flight.gravity);
+  return g.alt + spare * 0.8 - (Math.max(0, ring.x - g.x) * sinkAt(game, speed)) / (speed / 3.6) / GLIDE;
 }
+
+const flags = (n: number) => (game: Game) => runOf(game).points.length >= n;
 
 function coach(game: Game): string {
-  const { phase, glider: g, time } = game.state;
-  if (phase === 'circling') return 'Kreisen hilft hier nicht, die Luft ist ruhig. Flieg weiter geradeaus';
-  if (g.brakes >= 0.05) return 'Bremsklappen wieder einfahren, sonst sinkst du viel stärker';
-  const { step, since } = runOf(game);
+  const { points, ring } = runOf(game);
   const speed = speedOf(game);
-  const inside = (i: number) => speed >= RANGES[i].from && speed <= RANGES[i].to;
-  switch (step) {
-    case 0:
-      if (inside(0)) return 'Gut so, halten: Langsam sinkst du nur ganz wenig';
-      return speed < RANGES[0].from ? 'Etwas zu langsam, lass kurz los' : 'Nase hoch und halten, bis du langsam wirst';
-    case 1:
-      if (inside(1)) return 'Nichts drücken: Du bist viel schneller und sinkst kaum mehr als vorher';
-      return 'Jetzt loslassen: Dann stellt sich von selbst eine mittlere Fahrt ein';
-    case 2:
-      if (inside(2)) return 'Halten und aufs Vario schauen: Das Tempo kostet viel Höhe';
-      return speed > RANGES[2].to ? 'Das ist schnell genug, lass kurz los' : 'Nase runter und halten: Was macht der Punkt auf der Kurve?';
-    default:
-      if (inside(MIDDLE)) return 'Genau, das ist sie. Halte sie noch einen Moment';
-      // Erst selbst überlegen lassen, dann helfen.
-      if (time - since > 6) return `Lass los: Mit ${PLANE.polar.glideSpeed} km/h kommst du am weitesten`;
-      return speed < RANGES[MIDDLE].from ? 'So bleibst du lange oben. Weiter kommst du etwas schneller' : 'Mit welcher Fahrt kommst du am weitesten? Schau in die Liste und flieg sie';
+  if (!ring) {
+    if (points.length === SLOW) return 'Langsam fliegen: {up} halten, bis das Fähnchen steckt';
+    if (points.length === FAST) return 'Jetzt schnell: {down} halten, bis das Fähnchen steckt';
+    return 'Jetzt loslassen und auf die gelbe Linie schauen';
   }
+  if (atRing(game, PLANE.polar.glideSpeed) < ring.alt - CATCH) return 'Zum Ring reicht es nicht mehr. Gleich versuchst du es noch mal';
+  if (speed < RANGES[MIDDLE].from) return 'Zu langsam: So kommst du nicht weit. Lass los';
+  if (speed > RANGES[MIDDLE].to + 8) return 'Zu schnell: Das frisst deine Höhe. Lass los';
+  return 'Genau so! Nichts drücken, bis du durch den Ring bist';
 }
 
 /** Die richtige Fahrt */
 export const speed: FlightLesson = {
   ...told('speed'),
   keys: ['up', 'down'],
-  success,
+  steps: [
+    { say: 'Die gelbe Linie zeigt, wo du unten ankommst. Wir probieren drei Tempos.', spot: 'live', wait: 'ok' },
+    { say: 'Flieg langsam: Halte {up}. Wo endet die Linie jetzt?', key: 'up', spot: 'live', wait: 'key', wrong: 'Fast! Langsam wirst du mit {up}.', until: flags(1) },
+    // Ohne Anhalten: Man hält ja gerade noch die andere Taste.
+    { say: 'Das Fähnchen steckt! Jetzt schnell: Halte {down}.', key: 'down', spot: 'live', until: flags(2) },
+    {
+      say: 'Und jetzt lass einfach los. Schau auf die Linie.',
+      spot: 'live',
+      // Wer weiter drückt, verliert viel Höhe. Deshalb wartet der Lehrer nicht ewig.
+      until: (game, s) => {
+        if (s > 6) finishFlags(game);
+        return flags(3)(game);
+      },
+    },
+    {
+      say: 'Womit kommst du am weitesten?',
+      spot: 'live',
+      wait: 'answer',
+      options: ['Langsam', 'Schnell', 'Dazwischen'],
+      right: MIDDLE,
+      wrong: 'Schau auf die Fähnchen: Welches steckt am weitesten weg?',
+    },
+    { say: 'Richtig, dazwischen! Flieg jetzt so durch den Ring.', until: (_, s) => s > 3 },
+  ],
+  success: 'Du bist durch den Ring geglitten. Zu langsam oder zu schnell hätte nicht gereicht.',
   weather: 'blue',
   seed: 6,
   region: calm(REGIONS.seen),
   plane: { id: PLANE.id },
   style: 'own',
-  pilot: (game) => () => ({ ...NO_CONTROLS, stick: [1, 0, -1, 0][Math.min(3, runOf(game).step)] }),
+  pilot: (game) => () => ({ ...NO_CONTROLS, stick: [1, -1, 0, 0][runOf(game).points.length] }),
+  marks: (game): readonly Mark[] => {
+    const { ring } = runOf(game);
+    if (!ring) return [];
+    return [
+      { kind: 'ring', x: ring.x, alt: ring.alt, radius: RING_RADIUS, state: 'next' },
+      { kind: 'arrow', x: ring.x, alt: ring.alt + RING_RADIUS, text: 'Ziel' },
+    ];
+  },
   time: 0,
   start: (game) => above(game, 1500, START_HEIGHT),
+  // Die erste Hälfte sind die Fähnchen, die zweite ist der Weg zum Ring.
   progress: (game) => {
-    const { step, held } = runOf(game);
-    return (STEPS.slice(0, step).reduce((sum, s) => sum + s.hold, 0) + held) / WHOLE;
+    const { points, ring } = runOf(game);
+    const way = ring ? clamp((game.state.glider.x - ring.from.x) / RING_AHEAD, 0, 1) : 0;
+    return (points.length / RANGES.length + way) / 2;
   },
   end: () => Infinity,
   judge: (game) => {
     const { phase, glider: g, time } = game.state;
-    if (runOf(game).step >= STEPS.length) return 'done';
-    if (phase === 'rollout' || phase === 'finished') return 'ground';
-    if (g.alt - game.world.heightAt(g.x) < LOWEST) return 'low';
-    return time > LONGEST ? 'late' : null;
+    const { ring } = runOf(game);
+    const height = g.alt - game.world.heightAt(g.x);
+    if (phase === 'rollout' || phase === 'finished' || height < (aloneSince(game) === null ? SPARE : LOWEST)) return 'ground';
+    if (ring && g.x >= ring.x) return g.alt >= ring.alt - CATCH ? 'done' : 'low';
+    const since = aloneSince(game);
+    return since !== null && time - since > LONGEST ? 'late' : null;
   },
   failures: {
-    low: 'Deine Höhe ist aufgebraucht, denn schnell fliegen kostet viel davon. Drück nur, solange es der Tipp sagt, und lass dann los.',
-    ground: 'Deine Höhe ist aufgebraucht, denn schnell fliegen kostet viel davon. Drück nur, solange es der Tipp sagt, und lass dann los.',
-    late: 'Die Zeit ist um. Halte jede Fahrt, bis ihre Zeile in der Liste ausgefüllt ist, und nimm dann gleich die nächste.',
+    low: 'Du warst unter dem Ring. Lass diesmal alles los, dann passt dein Tempo.',
+    ground: 'Deine Höhe ist aufgebraucht. Drück nur, solange der Lehrer es sagt.',
+    late: 'Das hat zu lange gedauert. Lass los und gleite durch den Ring.',
   },
-  longest: LONGEST,
   coach,
 };
