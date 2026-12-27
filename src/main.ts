@@ -9,7 +9,7 @@ import { CLUB, isPlaneId, PLANES } from './config/planes';
 import { isRegion, REGION_IDS, regionForDay, REGIONS, type RegionId } from './config/regions';
 import { TUNING } from './config/tuning';
 import { Game } from './core/game';
-import { NO_CONTROLS, type RunResult } from './core/state';
+import { NO_CONTROLS, type Controls, type RunResult } from './core/state';
 import { Input } from './input/input';
 import { allSeen, allSeenIn, SightWatcher, sightsSeenIn } from './meta/sights';
 import { BADGES, BadgeWatcher, tourDone, type BadgeId } from './meta/badges';
@@ -553,6 +553,10 @@ function handleMenuKeys(): void {
 }
 
 let last = performance.now();
+/** Nur beim Entwickeln, siehe ganz unten: Der Musterschüler fliegt, auf Wunsch im Zeitraffer. */
+let autopilot: ((run: LessonRun) => Controls) | null = null;
+let hurry = 1;
+
 function frame(now: number): void {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
   last = now;
@@ -563,9 +567,9 @@ function frame(now: number): void {
   // Neulinge fliegen in den ersten Lektionen etwas langsamer. Wartet der Lehrer auf eine Taste, steht die Zeit ganz still.
   const pace = run && !page ? run.lesson.pace ?? 1 : 1;
   if (!paused) {
-    rest += dt * pace;
+    rest += dt * pace * hurry;
     if (rest >= TUNING.step) {
-      let controls = input.controls();
+      let controls = autopilot && run ? autopilot(run) : input.controls();
       while (rest >= TUNING.step) {
         renderer.remember();
         if (run && !page) {
@@ -588,7 +592,8 @@ function frame(now: number): void {
         flightRecorder?.record();
         badges?.step();
         sights?.step();
-        controls = { ...controls, action: NO_CONTROLS.action, exit: NO_CONTROLS.exit, dump: false };
+        if (autopilot && run && !run.outcome) controls = autopilot(run);
+        else controls = { ...controls, action: NO_CONTROLS.action, exit: NO_CONTROLS.exit, dump: false };
         rest -= TUNING.step;
       }
     }
@@ -630,6 +635,15 @@ registerOffline();
 onMenu(choose);
 openTitle();
 if (import.meta.env.DEV) {
+  // ?auto=3 lässt den Musterschüler jede Lektion in dreifachem Tempo durch die echte Oberfläche fliegen.
+  if (params.has('auto')) {
+    hurry = Number(params.get('auto')) || 1;
+    const students = new WeakMap<LessonRun, () => Controls>();
+    autopilot = (flight) => {
+      if (!students.has(flight)) students.set(flight, createStudent(flight));
+      return students.get(flight)!();
+    };
+  }
   // Zum Ausprobieren: ?lesson=steer öffnet eine Lektion, &at=8 lässt den Musterschüler 8 Sekunden vorfliegen, &hold hält dort an.
   const wanted = [...LESSONS, ...EXTRAS.map((e) => e.lesson)].find((l) => l.id === params.get('lesson'));
   if (wanted) openLesson(wanted);

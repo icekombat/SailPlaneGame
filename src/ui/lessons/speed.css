@@ -9,7 +9,7 @@
 #lesson-art .speedlines { stroke: #fff; stroke-width: 4; stroke-linecap: round; }
 #lesson-art .sweat { fill: #dff1ff; stroke: #1f5fae; stroke-width: 1.5; }
 
-#lesson-live:has(.speed-live) { width: 400px; background: rgb(16 34 54 / 84%); }
+#lesson-live:has(.speed-live) { width: 290px; background: rgb(16 34 54 / 84%); }
 .speed-live svg { display: block; width: 100%; overflow: visible; }
 .speed-live path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .speed-live .ground { stroke: #8fb873; stroke-width: 3; }
