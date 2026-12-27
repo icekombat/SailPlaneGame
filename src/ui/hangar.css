@@ -1,0 +1,103 @@
+/* Die Halle: das Bild füllt alles, davor Überschrift, Pfeile und das Schild zum Flugzeug. */
+#planes.screen { display: block; padding: 0; overflow: hidden; background: #2a2f36; text-align: left; touch-action: none; }
+#hall-view { z-index: 0; }
+#hall-stage { position: fixed; z-index: 1; cursor: grab; touch-action: none; }
+#hall-stage:active { cursor: grabbing; }
+
+#hall-head { position: fixed; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; gap: 16px; padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 8px max(18px, env(safe-area-inset-left)); pointer-events: none; text-shadow: 0 2px 10px rgb(0 0 0 / 70%); }
+#hall-head h2 { font-size: 34px; }
+#planes #hall-head p { min-height: 0; margin: 0; font-size: 14px !important; }
+#planes #hall-back { margin-left: auto; padding: 9px 22px; font-size: 16px; pointer-events: auto; text-shadow: none; }
+
+#planes .hall-step { position: fixed; z-index: 2; top: 42%; display: grid; place-content: center; width: 56px; height: 56px; padding: 0; border-radius: 50%; background: rgb(16 34 54 / 70%); color: #fff; box-shadow: inset 0 0 0 2px rgb(255 255 255 / 70%), 0 4px 14px rgb(0 0 0 / 35%); font-size: 30px; line-height: 1; }
+#planes .hall-step:hover { background: rgb(42 68 98 / 90%); }
+#planes .hall-step:disabled { opacity: 0.25; cursor: default; }
+#hall-prev { left: max(14px, env(safe-area-inset-left)); }
+#hall-next { right: max(14px, env(safe-area-inset-right)); }
+
+/* Das Schild: cremefarbene Tafel mit Holzleiste */
+#hangar { position: fixed; z-index: 2; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); translate: -50% 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 232px; grid-template-areas: 'row row row' 'head power act' 'exact exact act'; gap: 6px 22px; width: min(1060px, calc(100% - 28px)); max-height: calc(100% - 90px); padding: 10px 20px 14px; overflow-y: auto; touch-action: pan-y; border-top: 7px solid #8a6239; border-radius: 12px; background: linear-gradient(#fffdf4, #efe8d4); color: var(--ink); box-shadow: 0 14px 34px rgb(0 0 0 / 45%); }
+#hangar.fresh > :not(#hall-row) { animation: hall-fresh 0.35s ease-out; }
+@keyframes hall-fresh { from { opacity: 0.15; } }
+
+#hall-row { grid-area: row; display: flex; justify-content: center; align-items: center; margin: -3px 0 2px; }
+#planes #hall-row button { flex: 0 1 24px; height: 18px; min-width: 0; padding: 0; border-radius: 0; background: none; }
+#hall-row button::before { content: ''; display: block; width: 8px; height: 8px; margin: auto; border-radius: 4px; background: #c4b9a0; }
+#hall-row button.chosen::before { background: var(--sun); box-shadow: 0 0 0 2px var(--ink); }
+#hall-row button[aria-current]::before { width: 18px; max-width: 100%; background: var(--ink); }
+#hall-row button.chosen[aria-current]::before { background: var(--sun); }
+
+.hall-head-text { grid-area: head; min-width: 0; }
+#hall-name { display: inline; margin-right: 8px; font-size: 27px; line-height: 1.15; }
+#hall-chosen { display: inline-block; vertical-align: 4px; padding: 1px 9px; border-radius: 9px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 650; white-space: nowrap; }
+#planes #hall-about { font-size: 14px; font-weight: 650; color: #7a5231; }
+#planes #hall-text { margin-top: 3px; font-size: 15px; line-height: 1.32; }
+
+.hall-power { grid-area: power; display: grid; align-content: center; gap: 2px; }
+#planes .hall-power p { font-size: 15px; line-height: 1.25; }
+.hall-power b { font-size: 34px; font-weight: 780; letter-spacing: -0.02em; color: #b4470f; white-space: nowrap; }
+.hall-power p + p b { font-size: 19px; color: var(--ink); }
+
+#hall-exact { grid-area: exact; display: flex; flex-wrap: wrap; align-content: end; gap: 0 14px; margin: 0; padding: 5px 0 0; border-top: 1px solid #d5c9ab; list-style: none; font-size: 12.5px; color: #4a5a6c; font-variant-numeric: tabular-nums; }
+#hall-exact li { white-space: nowrap; }
+
+.hall-act { grid-area: act; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; }
+#hall-water { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; }
+#hall-water small { font-size: 11.5px; line-height: 1.25; color: #4a5a6c; opacity: 1; }
+#hall-water .tanks { align-self: stretch; background: #e1d8bf; }
+#planes #hall-water .tanks button { flex: 1; color: var(--ink); background: none; }
+#planes #hall-water .tanks button[aria-pressed='true'] { background: #2b62b5; color: #fff; }
+#planes #hall-pick { padding: 14px 10px; font-size: 20px; box-shadow: 0 4px 0 #c45c18; }
+#planes #hall-pick:focus-visible, #planes #hangar button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+@media (max-width: 760px) and (orientation: portrait) {
+  #hall-head { gap: 10px; }
+  #hall-head h2 { font-size: 26px; }
+  #planes #hall-head p { display: none; }
+  #planes .hall-step { width: 42px; height: 42px; font-size: 23px; top: max(70px, 11%); }
+  #hangar { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'row' 'head' 'power' 'act' 'exact'; gap: 7px; width: calc(100% - 16px); bottom: max(8px, env(safe-area-inset-bottom)); height: min(378px, 62%); max-height: none; grid-auto-rows: max-content; align-content: space-between; padding: 8px 13px 10px; }
+  #hall-name { font-size: 22px; }
+  #planes #hall-about { font-size: 12.5px; }
+  #planes #hall-text { font-size: 13.5px; }
+  .hall-power b { font-size: 27px; }
+  #planes .hall-power p { font-size: 13.5px; }
+  .hall-power p + p b { font-size: 16px; }
+  .hall-act { gap: 7px; }
+  #planes #hall-pick { padding-block: 11px; font-size: 18px; }
+  #hall-exact { gap: 0 10px; font-size: 11.5px; }
+}
+/* Kurze Handys: Das Bild braucht den Platz, die Erklärung zum Wasser entfällt. */
+@media (max-width: 760px) and (max-height: 700px) and (orientation: portrait) {
+  #hangar { height: min(326px, 56%); }
+  #hall-water small:not(:only-child) { display: none; }
+  #planes #hall-pick { padding-block: 9px; }
+  #hall-name { font-size: 20px; }
+}
+@media (max-width: 380px) and (orientation: portrait) {
+  #hangar { gap: 5px; }
+  #planes #hall-text { font-size: 12.5px; line-height: 1.28; }
+  #hall-water small { font-size: 10.5px; }
+  #hall-exact { font-size: 10.5px; }
+}
+/* Flaches Querformat am Handy: Das Schild steht rechts. */
+@media (max-height: 520px) and (orientation: landscape) {
+  #hall-head { right: auto; gap: 14px; padding-top: max(8px, env(safe-area-inset-top)); }
+  #hall-head h2 { font-size: 24px; }
+  #planes #hall-head p { display: none; }
+  #planes #hall-back { margin-left: 0; padding: 6px 16px; font-size: 14px; }
+  #hangar { left: auto; right: max(8px, env(safe-area-inset-right)); top: 8px; bottom: 8px; translate: none; width: min(320px, 42vw); max-height: none; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'row' 'head' 'power' 'act' 'exact'; grid-auto-rows: max-content; align-content: start; gap: 6px; padding: 7px 12px 10px; }
+  #planes #hall-row button { height: 14px; }
+  #hall-name { font-size: 19px; }
+  #planes #hall-about { font-size: 11.5px; }
+  #planes #hall-text { font-size: 12px; line-height: 1.28; }
+  .hall-power b { font-size: 23px; }
+  #planes .hall-power p { font-size: 12.5px; }
+  .hall-power p + p b { font-size: 14px; }
+  .hall-act { gap: 6px; }
+  #planes #hall-water .tanks button { padding-block: 4px; }
+  #planes #hall-pick { padding-block: 8px; font-size: 17px; }
+  #hall-exact { font-size: 11px; gap: 0 9px; }
+  #planes .hall-step { width: 42px; height: 42px; font-size: 23px; top: 50%; }
+  #hall-next { right: calc(min(320px, 42vw) + max(8px, env(safe-area-inset-right)) + 8px); }
+}
+@media (prefers-reduced-motion: reduce) { #hangar.fresh > :not(#hall-row) { animation: none; } }

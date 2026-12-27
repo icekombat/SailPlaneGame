@@ -1,17 +1,17 @@
 import './planes.css';
-import { CLUB, PLANE_IDS, PLANES, waterFor, type Plane, type PlaneChoice } from '../config/planes';
+import { waterFor, type Plane } from '../config/planes';
 import { TUNING } from '../config/tuning';
 import type { Game } from '../core/game';
 import { CLUB_PERFORMANCE, GLIDE, SPEED } from '../flight/polar';
 import { planeName, planeOf, type Aircraft } from '../meta/hangar';
 import { lookOf, outlinePath } from '../render/shape';
-import { showScreen, type MenuChoice } from './screens';
+import type { MenuChoice } from './screens';
 
 const el = (id: string) => document.getElementById(id)!;
 const NS = 'http://www.w3.org/2000/svg';
-const number = (v: number, digits = 0) => v.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+export const number = (v: number, digits = 0) => v.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
-function make<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
+export function make<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (text) node.textContent = text;
@@ -31,9 +31,7 @@ function outline(plane: Plane | null, span: number): SVGSVGElement {
   return svg;
 }
 
-const LARGEST = Math.max(...PLANE_IDS.map((id) => PLANES[id].span)) + 0.6;
-
-interface Facts {
+export interface Facts {
   glide: string;
   glideAt: string;
   sink: string;
@@ -45,7 +43,7 @@ interface Facts {
 }
 
 /** Das Vereinsflugzeug gibt es nicht wirklich, seine Werte sind an den Instrumenten im Spiel abgelesen. */
-function clubFacts(): Facts {
+export function clubFacts(): Facts {
   const { bestSpeed, bestGlide } = CLUB_PERFORMANCE;
   // Tiefster Punkt der Näherungsformel für die Polare
   const r = 3 ** -0.25;
@@ -57,7 +55,7 @@ function clubFacts(): Facts {
   };
 }
 
-function facts(p: Plane): Facts {
+export function facts(p: Plane): Facts {
   const [light, heavy] = [p.polar.mass / p.area, (p.polar.mass + waterFor(p)) / p.area].map((v) => number(v));
   return {
     glide: number(p.polar.glide, p.polar.glide % 1 ? 1 : 0), glideAt: `${p.polar.glideSpeed} km/h`,
@@ -65,42 +63,6 @@ function facts(p: Plane): Facts {
     span: `${number(p.span, 1)} m`, load: `${light === heavy ? light : `${light}–${heavy}`} kg/m²`,
     water: p.tank ? `${waterFor(p)} l` : 'keins', fastest: `${p.vne} km/h`,
   };
-}
-
-const LABELS: Array<[keyof Facts, string, (keyof Facts)?]> = [
-  ['glide', 'Gleitzahl', 'glideAt'], ['sink', 'Sinken m/s', 'sinkAt'], ['span', 'Spannweite'],
-  ['load', 'Flächenbelastung'], ['water', 'Wasser'], ['fastest', 'Höchstens'],
-];
-
-function planeItem(choice: PlaneChoice, chosen: boolean): HTMLButtonElement {
-  const plane = planeOf(choice);
-  const item = make('button', 'plane');
-  item.dataset.menu = `plane:${choice}` satisfies MenuChoice;
-  item.setAttribute('aria-pressed', String(chosen));
-  const head = make('span', 'plane-head');
-  const about = plane ? `${plane.klass} · ${plane.year} · ${plane.seats === 2 ? 'zwei Sitze' : 'ein Sitz'}` : 'Erfunden · für Tagesstrecke und Flugschule';
-  head.append(make('b', '', planeName(choice)), make('em', '', about), make('small', '', plane?.text ?? 'Darauf ist das Spiel abgestimmt. Fast jedes echte Muster gleitet besser.'));
-  const values = plane ? facts(plane) : clubFacts();
-  const list = make('span', 'plane-facts');
-  for (const [key, label, more] of LABELS) {
-    const cell = make('span');
-    cell.append(make('i', '', label), make('b', '', values[key]));
-    if (more) cell.append(make('i', '', `bei ${values[more]}`));
-    list.append(cell);
-  }
-  item.append(outline(plane, LARGEST), head, list);
-  return item;
-}
-
-/** Eigene Seite mit allen Mustern, nach Leistung geordnet. */
-export function showPlanes(chosen: PlaneChoice): void {
-  const choices: PlaneChoice[] = [CLUB, ...PLANE_IDS];
-  const list = el('hangar');
-  list.replaceChildren(...choices.map((id) => planeItem(id, id === chosen)));
-  showScreen('planes');
-  const current = list.querySelector<HTMLElement>("[aria-pressed='true']")!;
-  list.scrollTop = Math.max(0, current.offsetTop - list.offsetTop - (list.clientHeight - current.offsetHeight) / 2);
-  current.focus({ preventScroll: true });
 }
 
 /** Kompakte Zeile auf der Seite „Freier Flug“: gewähltes Muster und, wo es das gibt, der Wasserballast. */

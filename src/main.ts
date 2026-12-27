@@ -29,7 +29,8 @@ import { closeReport, showReport } from './ui/report';
 import { conditions, routeName, type ShareInfo } from './ui/share-text';
 import { hotPlace, placeSigns } from './ui/base';
 import { shareFlight } from './ui/share';
-import { fillPlaneRow, showPlanes } from './ui/planes';
+import { showPlanes, updateHallWater } from './ui/hangar';
+import { fillPlaneRow } from './ui/planes';
 import { ImportPage } from './ui/import';
 import { showLesson, showLessonEnd, showSchool, showWorkshop } from './ui/school';
 import { keepAwake } from './webapp/awake';
@@ -370,15 +371,21 @@ function leaveHangar(focus: 'hangar' | 'takeoff'): void {
   focusTitle(focus);
 }
 
+/** Hinter den offenen Toren der Halle liegt die Landschaft der gewählten Strecke. */
+function openHall(): void {
+  page = 'planes';
+  const { region, weather, seed } = route;
+  showPlanes(aircraft, { region, weather, seed, hour: baseHour(new Date()) });
+}
+
 function pickPlane(choice: MenuChoice): void {
   const [kind, name] = choice.split(':');
-  if (choice === 'plane:list') {
-    page = 'planes';
-    return showPlanes(aircraft.plane);
-  }
+  if (choice === 'plane:list') return openHall();
   if (kind === 'plane') aircraft = { ...aircraft, plane: isPlaneId(name) ? name : CLUB };
   else aircraft = { ...aircraft, wet: name === 'full' };
   saveAircraft(aircraft);
+  // In der Halle füllt man Wasser ein und schaut sich weiter um.
+  if (page === 'planes' && kind === 'ballast') return updateHallWater(aircraft);
   if (inHangar) {
     // Auf der Tagesstrecke fliegen alle dasselbe Flugzeug.
     next = 'free';
@@ -410,9 +417,8 @@ function choose(choice: MenuChoice): void {
   switch (choice) {
     case 'takeoff': return choose(next === 'daily' ? 'daily' : 'go');
     case 'hangar':
-      page = 'planes';
       inHangar = true;
-      return showPlanes(aircraft.plane);
+      return openHall();
     case 'daily':
       next = 'daily';
       surprised = false;
@@ -533,8 +539,11 @@ function frame(now: number): void {
       }
     }
   }
-  if (atBase()) renderer.drawBase(baseView(), dt);
-  else renderer.draw(paused ? 0 : dt, rest / TUNING.step);
+  // Die Halle deckt alles zu und zeichnet sich selbst.
+  if (page !== 'planes') {
+    if (atBase()) renderer.drawBase(baseView(), dt);
+    else renderer.draw(paused ? 0 : dt, rest / TUNING.step);
+  }
   sound.update(game, dt, !paused);
   hud.update(game, dt, sound.muted);
   keepAwake(!paused && !page && game.state.phase !== 'ready' && game.state.phase !== 'finished');
