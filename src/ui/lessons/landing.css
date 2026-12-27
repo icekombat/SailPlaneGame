@@ -20,3 +20,12 @@
 .landing:is([data-cue='late'], [data-cue='lost'], [data-cue='short']) b { color: #ffab9b; }
 .landing[data-cue='flare'] .flare { fill: rgb(255 211 107 / 55%); }
 .landing[data-cue='down'] :is(.steep, .glide, circle) { visibility: hidden; }
+
+#lesson-art .note { fill: rgb(255 255 255 / 75%); }
+#lesson-art .bike { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+#lesson-art .grip { fill: #f2661c; }
+#lesson-art .flaps { fill: #f2661c; stroke: var(--ink); stroke-width: 1; }
+/* Gehört zum Alleinflug, der keine eigene Datei dafür braucht. */
+#lesson-art .teacher { fill: #ffd36b; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+#lesson-art .teacher path { fill: none; }
+#lesson-art .teacher .wave { stroke-width: 2; }
