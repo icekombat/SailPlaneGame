@@ -93,34 +93,53 @@ export const FIELDS = {
 } as const;
 export type Fields = keyof typeof FIELDS;
 
-/** Feldstreifen, die dem Hang folgen, mit Rain dazwischen */
+/**
+ * Wie weit die Grenze Nummer `row` an der Stelle x aus der Reihe tanzt. Alle Grenzen
+ * schwingen anders, so überlappen sich die Fluren statt als Bänder übereinanderzuliegen.
+ */
+export const swing = (t: Pane, row: number, x: number, deep: number) =>
+  row ? (t.noise(x / 75 + row * 31.7, 30) - 0.5) * deep * 1.5 + (t.noise(x / 27 + row * 13.1, 31) - 0.5) * deep * 0.45 : 0;
+
+/** Felder, die dem Hang folgen, mit geschwungenen Rainen dazwischen */
 export function fields(t: Pane, crest: Crest, kind: Fields, wide: number, deep: number, from = 0, to = 200): void {
   const { ctx } = t;
   const list = FIELDS[kind];
   for (let row = 0, d = from; d < to; row++) {
-    const next = d + deep * (1 + row * 0.35);
+    const thick = deep * (1 + row * 0.35);
+    const next = d + thick;
     t.each(wide, wide * 2, (n) => {
       const id = n * 61 + row;
-      const cut = (m: number) => m * wide + (t.rand(m * 61 + row, 10) - 0.5) * wide * 0.7;
+      const cut = (m: number) => m * wide + (t.rand(m * 61 + row, 10) - 0.5) * wide * 0.75;
+      // Beide Nachbarn kennen die Schräge ihrer gemeinsamen Grenze.
+      const lean = (m: number) => (t.rand(m * 61 + row, 13) - 0.5) * wide * 0.3;
       const [a, b] = [cut(n), cut(n + 1)];
       if (Math.min(crest(a), crest(b)) < -t.down) return;
+      const steps = 7;
+      const edge = (i: number, at: number, border: number, shift: number) => {
+        const x = a + ((b - a) * i) / steps - at * 0.3 + shift;
+        ctx.lineTo(x, -crest(x) + at + swing(t, border, x, deep));
+      };
+      const slide = (i: number) => lean(n) + ((lean(n + 1) - lean(n)) * i) / steps;
       ctx.beginPath();
-      const steps = 6;
-      for (let i = 0; i <= steps; i++) ctx.lineTo(a + ((b - a) * i) / steps - d * 0.3, -crest(a + ((b - a) * i) / steps - d * 0.3) + d);
-      for (let i = steps; i >= 0; i--) ctx.lineTo(a + ((b - a) * i) / steps - next * 0.3, -crest(a + ((b - a) * i) / steps - next * 0.3) + next);
-      ctx.fillStyle = t.tone(list[Math.floor(t.rand(id, 11) * list.length)]);
+      for (let i = 0; i <= steps; i++) edge(i, d, row, 0);
+      for (let i = steps; i >= 0; i--) edge(i, next, row + 1, slide(i));
+      const color = list[Math.floor(t.rand(id, 11) * list.length)];
+      // Kein Feld gleicht dem anderen ganz.
+      ctx.fillStyle = t.tone(color, 1, (t.rand(id, 14) - 0.6) * 0.09);
       ctx.fill();
-      ctx.strokeStyle = t.tone('#5d8444', 0.5);
-      ctx.lineWidth = 0.7;
+      ctx.strokeStyle = t.tone('#63874a', 0.42);
+      ctx.lineWidth = 0.6;
       ctx.stroke();
       // Bearbeitungsspuren
-      if (t.rand(id, 12) > 0.45 || t.haze > 0.5) return;
+      if (t.rand(id, 12) > 0.4 || t.haze > 0.4) return;
       ctx.beginPath();
-      for (let k = a + 4; k < b; k += 4) {
-        ctx.moveTo(k - d * 0.3, -crest(k - d * 0.3) + d);
-        ctx.lineTo(k - next * 0.3, -crest(k - next * 0.3) + next);
+      for (let k = a + 3; k < b - 2; k += 3.5) {
+        const x = k - d * 0.3;
+        ctx.moveTo(x, -crest(x) + d + swing(t, row, x, deep));
+        const low = k - next * 0.3 + lean(n);
+        ctx.lineTo(low, -crest(low) + next + swing(t, row + 1, low, deep));
       }
-      ctx.strokeStyle = t.tone('#7d8a48', 0.28);
+      ctx.strokeStyle = t.tone('#7d8a48', 0.22);
       ctx.stroke();
     });
     d = next;

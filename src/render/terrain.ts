@@ -6,12 +6,14 @@ import type { World } from '../world/world';
 import { drawAirfields } from './airfields';
 import type { Camera } from './camera';
 import { drawCliffs } from './cliffs';
-import { drawDecor, drawGlow, prepareDecor } from './decor';
+import { drawDecor, drawGlow, drawShadow, prepareDecor, type Sprite } from './decor';
+import { paintField, sandPath } from './ground';
+import { grainFill, lowSun } from './paint';
 import { CELL, CELLS, levelAt, nearer, ROAD, segmentOf, type Field, type House, type Lake, type Segment } from './landscape';
 import { drawSights } from './sights';
 import { SCENERY } from './scenery';
 import { css, lit, mix, type Palette } from './palette';
-import { band, floorAt, layers, px, py, SLANT, stripOf, trace, type Layer, type Strip } from './strip';
+import { band, bandPath, floorAt, layers, px, py, side, SLANT, stripOf, trace, type Layer, type Strip } from './strip';
 
 const SEG = TUNING.world.segmentSize;
 
@@ -78,7 +80,10 @@ function rows(ctx: Ctx, cam: Camera, s: Strip, f: Field, first: number, gap: num
 
 function field(ctx: Ctx, cam: Camera, s: Strip, f: Field, p: Palette) {
   if (cam.sy(s.seg.highest) + f.d0 * cam.ui > s.bottom || f.a >= s.hi || f.b <= s.lo) return;
-  band(ctx, s, f.a, f.b, f.d0, f.d1, lit(f.color, p));
+  paintField(ctx, cam, s, f, p, (inner) => crop(ctx, cam, s, inner, p));
+}
+
+function crop(ctx: Ctx, cam: Camera, s: Strip, f: Field, p: Palette) {
   switch (f.crop) {
     case 'plough':
       furrows(ctx, cam, s, f, 13, 0.42, lit('#6f5638', p), 0.5);
@@ -104,25 +109,17 @@ function field(ctx: Ctx, cam: Camera, s: Strip, f: Field, p: Palette) {
       rows(ctx, cam, s, f, 5, 9, 1.4, lit('#6c9a45', p), 0.5, [9, 52]);
       break;
   }
-  // Schmaler Rain am hinteren Feldrand
-  if (f.d0 > 0) {
-    ctx.strokeStyle = lit('#6d9048', p, 0.8);
-    ctx.lineWidth = 1.6 * cam.ui;
-    ctx.beginPath();
-    trace(ctx, s, Math.max(f.a, s.lo), Math.min(f.b, s.hi), f.d0, true);
-    ctx.stroke();
-  }
 }
 
 function track(ctx: Ctx, cam: Camera, s: Strip, k: number, p: Palette) {
   const end = Math.min(s.seg.road ? ROAD : 118, floorAt(s, k));
-  ctx.lineCap = 'butt';
+  ctx.lineCap = 'round';
   for (const [w, color] of [[5.5, '#7f9f52'], [3.6, '#cdb98c'], [1, '#a5a868']] as const) {
     ctx.strokeStyle = lit(color, p);
     ctx.lineWidth = w * cam.ui;
     ctx.beginPath();
     ctx.moveTo(px(s, k, 0), py(s, k, 0));
-    ctx.lineTo(px(s, k, end), py(s, k, end));
+    side(ctx, s, k, 0, end, 0);
     ctx.stroke();
   }
 }
@@ -472,12 +469,62 @@ function roads(ctx: Ctx, cam: Camera, world: World, p: Palette, seed: number, st
   }
 }
 
-function house(ctx: Ctx, h: House, x: number, y: number, u: number, p: Palette) {
+/** Scheune, Giebelhaus und Hallenhaus. Sie haben eigene Umrisse, damit nicht ein Dorf wie das andere aussieht. */
+function farmhouse(ctx: Ctx, h: House, x: number, y: number, u: number, p: Palette) {
   const w = u * h.wide;
   const tall = u * h.tall;
   const x0 = x - w / 2;
-  ctx.fillStyle = 'rgba(16,30,30,0.18)';
-  ctx.fillRect(x0 - w * 0.22, y - 1.5, w * 1.2, 3);
+  const brick = h.style === 'brick';
+  const poly = (color: string, points: ReadonlyArray<readonly [number, number]>, alpha = 1) => {
+    ctx.fillStyle = lit(color, p, alpha);
+    ctx.beginPath();
+    for (const [a, b] of points) ctx.lineTo(x0 + a * w, y - b);
+    ctx.fill();
+  };
+  const barn = h.form === 'barn';
+  const wall = barn ? ['#8a5e42', '#77513a', '#9a6b48'][h.tone] : brick ? ['#b4604a', '#a5543f', '#c17f62'][h.tone] : ['#f3ead8', '#e6d5bb', '#dfe0da'][h.tone];
+  if (h.form === 'gable') {
+    const top = tall + u * 0.62;
+    poly(wall, [[0.08, 0], [0.08, tall], [0.5, top], [0.92, tall], [0.92, 0]]);
+    poly('#7a6f68', [[0.08, 0], [0.08, tall], [0.28, tall + u * 0.3], [0.28, 0]], 0.3);
+    const roof = h.roof ? '#8b4236' : '#5f5a58';
+    poly(roof, [[-0.04, tall * 0.92], [0.5, top + u * 0.14], [0.5, top], [0.08, tall]]);
+    poly(h.roof ? '#b05a46' : '#77716c', [[0.5, top + u * 0.14], [1.04, tall * 0.92], [0.92, tall], [0.5, top]]);
+  } else {
+    // Langes Haus: das Dach reicht tief und ist an den Enden abgewalmt.
+    const rise = u * (h.form === 'hall' ? 0.9 : 0.55);
+    poly(wall, [[0.04, 0], [0.04, tall], [0.96, tall], [0.96, 0]]);
+    poly('#4d4a50', [[0.04, 0], [0.04, tall], [0.26, tall], [0.26, 0]], 0.3);
+    const thatch = h.form === 'hall' && h.roof === 1;
+    const dark = thatch ? '#6f6346' : barn && !h.roof ? '#575b60' : '#86412f';
+    const light = thatch ? '#8f8058' : barn && !h.roof ? '#70757a' : '#a8543c';
+    poly(light, [[-0.06, tall * 0.7], [0.2, tall + rise], [0.8, tall + rise], [1.06, tall * 0.7]]);
+    poly(dark, [[-0.06, tall * 0.7], [0.2, tall + rise], [0.3, tall * 0.7]]);
+    if (thatch) poly('#5b5a3c', [[0.18, tall + rise], [0.2, tall + rise + u * 0.07], [0.8, tall + rise + u * 0.07], [0.82, tall + rise]]);
+  }
+  // Tor oder Tür
+  const door = barn || h.form === 'hall' ? 0.24 : 0.14;
+  poly('#4a3326', [[0.55, 0], [0.55, tall * 0.62], [0.55 + door, tall * 0.62], [0.55 + door, 0]]);
+  if (barn) return;
+  const size = u * 0.16;
+  h.lamps.forEach((dusk, n) => {
+    const wx = x0 + w * (n ? 0.82 : 0.36) - size / 2;
+    const wy = y - tall * 0.62;
+    const on = smoothstep(dusk, dusk + 0.02, p.tintAmount);
+    ctx.fillStyle = lit('#5b6b78', p);
+    ctx.fillRect(wx, wy, size, size * 1.2);
+    if (on <= 0) return;
+    ctx.fillStyle = `rgba(255,221,140,${on})`;
+    ctx.fillRect(wx, wy, size, size * 1.2);
+    drawGlow(ctx, wx + size / 2, wy + size / 2, u * 0.7, on * 0.7);
+  });
+}
+
+function house(ctx: Ctx, h: House, x: number, y: number, u: number, p: Palette) {
+  if (h.form) return farmhouse(ctx, h, x, y, u, p);
+  const w = u * h.wide;
+  const tall = u * h.tall;
+  const x0 = x - w / 2;
   const brick = h.style === 'brick';
   const chalet = h.style === 'chalet';
   // In Thüringen sind Dächer und oft auch Wände mit Schiefer gedeckt.
@@ -558,6 +605,27 @@ function house(ctx: Ctx, h: House, x: number, y: number, u: number, p: Palette) 
   });
 }
 
+/** Flecken und Halme über dem ganzen Boden. Sie werden zum Betrachter hin deutlicher. */
+function texture(ctx: Ctx, cam: Camera, p: Palette, strips: readonly Strip[]) {
+  const night = 1 - 0.6 * smoothstep(0.25, 0.6, p.tintAmount);
+  ctx.beginPath();
+  let started = false;
+  for (const s of strips) {
+    if (s.lo >= s.hi) continue;
+    for (let k = s.lo; k <= s.hi; k++) {
+      // Ganz hinten am Horizont ist keine Struktur mehr zu erkennen.
+      const d = Math.min(9, floorAt(s, k));
+      if (started) ctx.lineTo(px(s, k, d), py(s, k, d));
+      else ctx.moveTo(px(s, k, d), py(s, k, d));
+      started = true;
+    }
+  }
+  if (!started) return;
+  ctx.lineTo(cam.width + 20, cam.height + 20);
+  ctx.lineTo(-40 - cam.height * SLANT, cam.height + 20);
+  grainFill(ctx, 'ground', cam.sx(0), cam.sy(0), cam.scale, cam.ui, SLANT, 0.64 * night);
+}
+
 function items(ctx: Ctx, cam: Camera, s: Strip, p: Palette, unit: number) {
   if (s.lo >= s.hi) return;
   const { heights, highest, index, items: list } = s.seg;
@@ -566,6 +634,9 @@ function items(ctx: Ctx, cam: Camera, s: Strip, p: Palette, unit: number) {
   const u = 30 * cam.scale + 4.5 * cam.ui;
   const ground = cam.sy(0);
   const { scale, ui, width, height } = cam;
+  const low = lowSun(p);
+  // Im dichten Wald fielen Schatten nur auf andere Bäume.
+  const open = s.seg.kind !== 'forest' && !(s.seg.kind === 'ridge' && (s.seg.look.wooded || s.seg.look.alpine)) && p.tintAmount < 0.6;
   for (const it of list) {
     if (it.d > limit) break;
     const x = s.x0 + (it.x - from) * scale - it.d * ui * SLANT;
@@ -575,10 +646,15 @@ function items(ctx: Ctx, cam: Camera, s: Strip, p: Palette, unit: number) {
     const i = Math.floor(k);
     const y = ground - (heights[i] + (heights[i + 1] - heights[i]) * (k - i)) * scale + it.d * ui;
     if (y - h > height) continue;
+    // Kleinkram wirft keinen Schatten, den man sähe.
+    if (open && h > 11 * ui && !(it.sprite && FLATS.has(it.sprite))) drawShadow(ctx, x, y, it.sprite ? h : u * it.size * it.house!.tall * 1.5, low);
     if (it.sprite) drawDecor(ctx, it.sprite, x, y, h);
     else house(ctx, it.house!, x, y, u * it.size, p);
   }
 }
+
+/** Was so flach ist, dass es keinen Schatten wirft */
+const FLATS: ReadonlySet<Sprite> = new Set(['tuft0', 'tuft1', 'heather0', 'heather1', 'reed', 'sail0', 'sail1']);
 
 /** Windfahnen dicht über dem Rücken zeigen, wo und wie hoch der Hang trägt. */
 export function drawRidgeWind(ctx: Ctx, cam: Camera, world: World, p: Palette, seed: number, clock: number): void {
@@ -630,6 +706,9 @@ export function drawTerrain(ctx: Ctx, cam: Camera, world: World, p: Palette, see
     else if (kind === 'heath') {
       if (look.heath === 'green') zones(ctx, s, seed, p, '#93a95f', 'greenHeath');
       else zones(ctx, s, seed, p, '#9a86a0', 'purpleHeath');
+      const { bloom } = look.heathland;
+      if (bloom && bandPath(ctx, s, 0, CELLS, 2, Infinity)) grainFill(ctx, 'bloom', cam.sx(0), cam.sy(0), cam.scale, cam.ui, SLANT, bloom * (1 - 0.5 * p.tintAmount));
+      for (const way of s.seg.paths) sandPath(ctx, cam, s, p, ...way);
     }
     else if (kind === 'village') zones(ctx, s, seed, p, '#9cba69', 'village');
     else if (kind === 'water') {
@@ -645,6 +724,7 @@ export function drawTerrain(ctx: Ctx, cam: Camera, world: World, p: Palette, see
     }
     for (const f of fields) field(ctx, cam, s, f, p);
   }
+  texture(ctx, cam, p, strips);
   const { cliffs } = SCENERY[world.regionAt((cam.left + cam.right) / 2).id];
   if (cliffs) drawCliffs(ctx, cam, world, seed, p, cliffs, from, to, unit);
   for (const s of strips) if (s.seg.lake) lakeSurface(ctx, cam, world, s.seg.lake, p, seed, clock);

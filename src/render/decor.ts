@@ -1,4 +1,6 @@
+import { smoothstep } from '../core/math';
 import { hash } from '../core/random';
+import { lowSun } from './paint';
 import { lit, type Palette } from './palette';
 
 type Ctx = CanvasRenderingContext2D;
@@ -203,7 +205,156 @@ const reed: Painter = (ctx, c) => {
   }
 };
 
+/** Breite Krone aus vielen Laubballen, so wie freistehende Hofeichen wachsen */
+const crown = (ctx: Ctx, c: (hex: string) => string, id: number, x: number, y: number, rx: number, ry: number, tones: readonly [string, string, string]) => {
+  const balls = (share: number, size: number, dx: number, dy: number, fill: string, channel: number) => {
+    const list: Array<readonly [number, number, number]> = [];
+    const count = Math.round(15 * share);
+    for (let i = 0; i < count; i++) {
+      const a = i * 2.4 + id;
+      const out = Math.sqrt((i + 0.5) / count) * (0.82 + 0.3 * hash(83, id * 64 + i, channel));
+      list.push([x + dx + Math.cos(a) * rx * out * 0.82, y + dy + Math.sin(a) * ry * out * 0.82, size * (0.8 + 0.45 * hash(84, id * 64 + i, channel))]);
+    }
+    blob(ctx, c(fill), list);
+  };
+  blob(ctx, c(tones[0]), [[x, y, Math.min(rx, ry) * 0.8]]);
+  balls(1, rx * 0.34, 0, 0, tones[0], 1);
+  balls(0.8, rx * 0.27, rx * 0.1, ry * 0.12, tones[1], 2);
+  balls(0.5, rx * 0.15, rx * 0.24, ry * 0.3, tones[2], 3);
+};
+
+const oak = (id: number, tones: readonly [string, string, string]): Painter => (ctx, c) => {
+  footShadow(ctx, 0.4);
+  shape(ctx, c('#574535'), [[-0.07, 0], [0.07, 0], [0.04, 0.2], [0.17, 0.46], [0.11, 0.47], [0.01, 0.32], [-0.14, 0.45], [-0.18, 0.43], [-0.04, 0.22]]);
+  crown(ctx, c, id, 0, 0.62, 0.45, 0.36, tones);
+};
+
+const poplar: Painter = (ctx, c) => {
+  footShadow(ctx, 0.18);
+  shape(ctx, c('#57483a'), [[-0.025, 0], [0.025, 0], [0.02, 0.2], [-0.02, 0.2]]);
+  crown(ctx, c, 7, 0, 0.58, 0.17, 0.43, ['#335e3a', '#4a7944', '#6f9b52']);
+};
+
+/** Drei Bäume dicht beieinander */
+const grove = (tones: readonly [string, string, string]): Painter => (ctx, c) => {
+  footShadow(ctx, 0.55);
+  crown(ctx, c, 11, -0.34, 0.4, 0.3, 0.3, [tones[0], tones[0], tones[1]]);
+  crown(ctx, c, 12, 0.33, 0.38, 0.3, 0.3, tones);
+  crown(ctx, c, 13, 0.02, 0.6, 0.34, 0.38, tones);
+};
+
+/** Besenginster mit gelben Blüten */
+const broom: Painter = (ctx, c) => {
+  footShadow(ctx, 0.4);
+  crown(ctx, c, 21, 0, 0.34, 0.45, 0.34, ['#4c6a34', '#6f8c3e', '#d9bc3a']);
+};
+
+/** Alte, schiefe Heidekiefer */
+const crook: Painter = (ctx, c) => {
+  footShadow(ctx, 0.35);
+  shape(ctx, c('#7a513a'), [[-0.05, 0], [0.05, 0], [0.06, 0.3], [0.2, 0.62], [0.14, 0.62], [0.0, 0.36], [-0.2, 0.6], [-0.24, 0.57], [-0.03, 0.26]]);
+  crown(ctx, c, 31, 0.2, 0.72, 0.28, 0.17, ['#2f5039', '#456b47', '#668a55']);
+  crown(ctx, c, 32, -0.23, 0.67, 0.24, 0.14, ['#2f5039', '#456b47', '#668a55']);
+  crown(ctx, c, 33, -0.02, 0.86, 0.22, 0.14, ['#35583f', '#4f7550', '#739660']);
+};
+
+/** Zwei Birkenstämme aus einer Wurzel */
+const clump: Painter = (ctx, c) => {
+  footShadow(ctx, 0.32);
+  for (const [x, lean] of [[-0.06, -0.12], [0.05, 0.13]] as const) {
+    shape(ctx, c('#eceae2'), [[x - 0.022, 0], [x + 0.022, 0], [x + lean + 0.01, 0.7], [x + lean - 0.01, 0.7]]);
+    ctx.fillStyle = c('#4a4640');
+    for (const y of [0.11, 0.24, 0.38]) ctx.fillRect(x + lean * y * 1.3 - 0.022, -y, 0.026, 0.018);
+  }
+  crown(ctx, c, 41, -0.19, 0.67, 0.2, 0.24, ['#64904a', '#7fa954', '#b1cd72']);
+  crown(ctx, c, 42, 0.19, 0.74, 0.19, 0.25, ['#64904a', '#7fa954', '#b1cd72']);
+};
+
+/** Wacholder dicht beisammen, jeder anders hoch */
+const junipers: Painter = (ctx, c) => {
+  footShadow(ctx, 0.5);
+  for (const [x, h, w] of [[-0.3, 0.62, 0.15], [0.3, 0.74, 0.14], [0.02, 1, 0.17], [-0.11, 0.4, 0.14], [0.19, 0.34, 0.13]] as const) {
+    const body = (half: number, shift: number) => [[x + shift - half * 0.7, 0], [x + shift - half, 0.35 * h], [x + shift - half * 0.55, 0.76 * h], [x + shift, h], [x + shift + half * 0.65, 0.72 * h], [x + shift + half, 0.3 * h], [x + shift + half * 0.7, 0]] as const;
+    shape(ctx, c('#304f3c'), body(w, 0));
+    shape(ctx, c('#52764f'), body(w * 0.5, w * 0.35));
+  }
+};
+
+/** Findling: rund geschliffen, mit Flechten */
+const boulder: Painter = (ctx, c) => {
+  footShadow(ctx, 0.75);
+  const dome = (fill: string, x: number, w: number, h: number) => {
+    ctx.fillStyle = c(fill);
+    ctx.beginPath();
+    ctx.moveTo(x - w, 0);
+    ctx.bezierCurveTo(x - w * 1.02, -h * 0.95, x - w * 0.35, -h * 1.12, x + w * 0.15, -h);
+    ctx.bezierCurveTo(x + w * 0.85, -h * 0.82, x + w * 1.05, -h * 0.4, x + w, 0);
+    ctx.fill();
+  };
+  dome('#7c7d78', 0, 0.68, 0.78);
+  dome('#a3a298', 0.12, 0.5, 0.7);
+  dome('#c2bfb1', 0.2, 0.26, 0.6);
+  blob(ctx, c('#8e9672'), [[-0.3, 0.52, 0.07], [-0.2, 0.58, 0.05], [0.34, 0.34, 0.05]]);
+};
+
+/** Bienenzaun: Strohkörbe unter einem langen Dach, wie in der Heide üblich */
+const hives: Painter = (ctx, c) => {
+  footShadow(ctx, 0.85);
+  shape(ctx, c('#4a3a2e'), [[-0.9, 0], [0.9, 0], [0.9, 0.62], [-0.9, 0.62]]);
+  for (let i = 0; i < 5; i++) {
+    const x = -0.68 + i * 0.34;
+    ctx.fillStyle = c('#d4a945');
+    ctx.beginPath();
+    ctx.arc(x, -0.14, 0.14, Math.PI, 0);
+    ctx.lineTo(x + 0.14, 0);
+    ctx.lineTo(x - 0.14, 0);
+    ctx.fill();
+    ctx.fillStyle = c('#a37c2c');
+    ctx.fillRect(x - 0.14, -0.13, 0.28, 0.025);
+    ctx.fillRect(x - 0.12, -0.21, 0.24, 0.022);
+    ctx.fillStyle = c('#3c2f22');
+    ctx.fillRect(x - 0.025, -0.07, 0.05, 0.05);
+  }
+  shape(ctx, c('#8c7a56'), [[-1.02, 0.56], [1.02, 0.56], [0.8, 0.98], [-0.8, 0.98]]);
+  shape(ctx, c('#a89364'), [[0.1, 0.56], [1.02, 0.56], [0.8, 0.98], [0.1, 0.98]]);
+};
+
+/** Schnucke beim Grasen, den Kopf am Boden */
+const grazing: Painter = (ctx, c) => {
+  footShadow(ctx, 0.42);
+  ctx.fillStyle = c('#2f2b2a');
+  for (const x of [-0.28, -0.1, 0.12, 0.26]) ctx.fillRect(x, -0.3, 0.07, 0.3);
+  blob(ctx, c('#b0aa9d'), [[-0.22, 0.46, 0.22], [0.05, 0.5, 0.26], [0.24, 0.42, 0.19]]);
+  blob(ctx, c('#d5d0c3'), [[-0.12, 0.58, 0.12], [0.16, 0.55, 0.12]]);
+  blob(ctx, c('#2f2b2a'), [[0.47, 0.22, 0.12], [0.4, 0.34, 0.08]]);
+};
+
+/** Weicher Schatten, vom Fußpunkt aus nach links. Er liegt im selben Bogen wie die Bilder, das zeichnet sich schneller. */
+const shade: Painter = (ctx) => {
+  ctx.save();
+  ctx.scale(0.86, 0.2);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  g.addColorStop(0, 'rgba(14,28,52,0.4)');
+  g.addColorStop(0.55, 'rgba(14,28,52,0.26)');
+  g.addColorStop(1, 'rgba(14,28,52,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(-1, -1, 2, 2);
+  ctx.restore();
+};
+
 const PAINTERS = {
+  shade,
+  oak0: oak(1, ['#31593a', '#4a7a42', '#72a052']),
+  oak1: oak(2, ['#3d6236', '#5d8540', '#8bae55']),
+  poplar,
+  grove0: grove(['#35653c', '#4b8147', '#74a456']),
+  broom,
+  crook,
+  birch2: clump,
+  juniper2: junipers,
+  boulder,
+  hives,
+  sheep2: grazing,
   fir0: fir('#28503a', '#3c6d47', 0.24),
   fir1: fir('#2d5a3c', '#487a4c', 0.27),
   fir2: fir('#234836', '#35633f', 0.21),
@@ -252,13 +403,18 @@ const BOUNDS: Partial<Record<Sprite, readonly [number, number, number, number]>>
   birch0: [-0.37, -1, 0.27, 0.09], birch1: [-0.37, -1, 0.27, 0.09],
   juniper0: [-0.29, -1.02, 0.19, 0.07], juniper1: [-0.4, -1.02, 0.26, 0.09],
   heather0: [-0.76, -0.64, 0.75, 0.1], heather1: [-0.76, -0.64, 0.75, 0.1],
+  shade: [-0.88, -0.2, 0.88, 0.2],
+  oak0: [-0.62, -1.08, 0.55, 0.14], oak1: [-0.62, -1.08, 0.55, 0.14], poplar: [-0.3, -1.08, 0.24, 0.07],
+  grove0: [-0.89, -1.08, 0.72, 0.18], broom: [-0.65, -0.82, 0.6, 0.13], crook: [-0.56, -1.04, 0.54, 0.12],
+  birch2: [-0.47, -1.04, 0.45, 0.12], juniper2: [-0.82, -1.02, 0.5, 0.17], boulder: [-1.2, -0.9, 0.72, 0.25], hives: [-1.38, -1, 1.04, 0.28],
+  sheep2: [-0.7, -0.8, 0.62, 0.14],
   tuft0: [-0.74, -0.91, 0.86, 0.02], tuft1: [-0.74, -0.91, 0.86, 0.02],
   reed: [-0.49, -1.01, 0.49, 0.02], cross: [-0.26, -1.02, 0.26, 0.02],
   sail0: [-0.44, -1.02, 0.44, 0.04], sail1: [-0.44, -1.02, 0.44, 0.04],
 };
 
 const NAMES = Object.keys(PAINTERS) as Sprite[];
-const COLUMNS = 4;
+const COLUMNS = 6;
 /** Anteil der Zelle, den eine Einheit einnimmt, und wo der Boden liegt */
 const UNIT = 0.56;
 const FLOOR = 0.86;
@@ -326,8 +482,24 @@ function paintNext(sheet: Sheet, count: number, p: Palette): void {
     ctx.clip();
     ctx.setTransform(cell * UNIT, 0, 0, cell * UNIT, (column + 0.5) * cell, (row + FLOOR) * cell);
     PAINTERS[NAMES[sheet.done]](ctx, (hex) => lit(hex, p));
+    // Schatten fängt kein Streiflicht.
+    if (NAMES[sheet.done] !== 'shade') light(ctx, p);
     ctx.restore();
   }
+}
+
+/** Streiflicht von rechts und kühler Schatten links, abends deutlich wärmer */
+function light(ctx: Ctx, p: Palette): void {
+  const low = lowSun(p);
+  const night = smoothstep(0.42, 0.62, p.tintAmount);
+  ctx.globalCompositeOperation = 'source-atop';
+  const g = ctx.createLinearGradient(-0.4, 0, 0.45, -0.3);
+  g.addColorStop(0, `rgba(22,34,84,${0.16 + 0.14 * low})`);
+  g.addColorStop(0.55, 'rgba(22,34,84,0)');
+  g.addColorStop(0.62, 'rgba(255,190,90,0)');
+  g.addColorStop(1, `rgba(255,${Math.round(214 - 70 * low)},${Math.round(130 - 60 * low)},${(0.16 + 0.36 * low) * (1 - 0.75 * night)})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(-1.2, -1.2, 2.4, 1.4);
 }
 
 /** Malt alle Bilder neu, sobald sich Licht oder Vergrößerung merklich geändert haben. */
@@ -359,6 +531,13 @@ export function prepareDecor(p: Palette, pixels: number): void {
 export function drawDecor(ctx: Ctx, name: Sprite, x: number, y: number, h: number): void {
   const c = front!.cuts[name];
   ctx.drawImage(front!.canvas, c.sx, c.sy, c.sw, c.sh, x + c.x * h, y + c.y * h, c.w * h, c.h * h);
+}
+
+/** Schatten eines Dings der Höhe `h`, das auf (x, y) steht. Je tiefer die Sonne, desto länger. */
+export function drawShadow(ctx: Ctx, x: number, y: number, h: number, low: number): void {
+  const c = front!.cuts.shade;
+  const long = h * (0.75 + 2 * low);
+  ctx.drawImage(front!.canvas, c.sx, c.sy, c.sw, c.sh, x - long, y - h * 0.11, long + h * 0.3, h * 0.24);
 }
 
 let halo: HTMLCanvasElement | null = null;

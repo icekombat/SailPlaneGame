@@ -1,12 +1,10 @@
 import { smoothstep } from '../../core/math';
 import { css, mix } from '../palette';
-import { fields, hedges, lake, mist, wood, type Fields, type Tree } from './brush';
+import { fields, hedges, lake, mist, relief, swing, wood, type Fields, type Tree } from './brush';
 import type { Crest, Pane } from './pane';
 import type { Layer } from './panorama';
-import { village, type Style } from './places';
+import { house, STYLES, village, type Style } from './places';
 import { below } from './ranges';
-
-const FLAT: Crest = () => 0;
 
 export interface Row {
   id: number;
@@ -22,6 +20,17 @@ export interface Row {
   extra?(t: Pane): void;
 }
 
+/** Ein Gehöft: Scheune, Wohnhaus und ein paar alte Bäume */
+export function farmstead(t: Pane, style: Style, id: number, x: number, y: number, u: number): void {
+  const tree = { kind: 'leaf' as Tree, size: u * 0.95, deepest: u, at: () => true };
+  wood(t, (at) => (Math.abs(at - x + u * 1.6) < u * 1.3 || Math.abs(at - x - u * 2.6) < u ? u * 1.4 - y : -999), tree);
+  // Lange Scheune mit großem Dach
+  t.box(t.tone('#8a5e42'), x - u * 0.2, y - u * 0.55, u * 2.1, u * 0.55);
+  t.poly(t.tone(id % 2 ? '#6b5f4c' : '#80483a'), [[x - u * 0.45, y - u * 0.45], [x + u * 0.15, y - u * 1.35], [x + u * 1.55, y - u * 1.35], [x + u * 2.15, y - u * 0.45]]);
+  house(t, style, id, x - u * 0.9, y + u * 0.25, u * 0.9);
+  t.box(t.tone('#3f6b3c', 0.9), x - u * 2.4, y + u * 0.2, u * 4.6, u * 0.18);
+}
+
 /** Eine Reihe flaches Land: Felder, Wäldchen, Dörfer und Seen */
 export function row(r: Row): Layer {
   return {
@@ -29,32 +38,53 @@ export function row(r: Row): Layer {
     up: 46,
     down: below(r.base) + 16,
     paint(t) {
-      t.box(t.tone('#97ba68'), t.from, 0, t.to - t.from, t.down);
-      fields(t, FLAT, r.land, r.field[0], r.field[1], 0, t.down);
       const wet: Array<readonly [number, number]> = [];
+      const pools: Array<readonly [at: number, deep: number, half: number, n: number]> = [];
       const l = r.lakes;
       if (l) t.each(l.every, l.half * 1.4, (n, x) => {
         if (t.rand(n, 50) > l.chance) return;
         const half = l.half * (0.6 + 0.6 * t.rand(n, 51));
-        const deep = 4 + half * 0.045;
         const at = x + l.every * 0.4 * t.rand(n, 52);
-        lake(t, at, deep + 2.5, half, deep, n);
+        pools.push([at, 4 + half * 0.045, half, n]);
         wet.push([at - half, at + half]);
       });
+      // Sanfte Bodenwellen, am Wasser läuft das Land flach aus.
+      const tall = 3 + r.field[1] * 0.55;
+      const crest: Crest = (x) => {
+        let flat = 1;
+        for (const [a, b] of wet) flat = Math.min(flat, Math.max(smoothstep(0, 40, a - x), smoothstep(0, 40, x - b)));
+        return tall * smoothstep(0.2, 0.85, t.noise(x / 150, 32) * 0.75 + t.noise(x / 47, 33) * 0.25) * flat;
+      };
+      t.ctx.fillStyle = t.tone('#97ba68');
+      t.under(crest);
+      t.ctx.fill();
+      fields(t, crest, r.land, r.field[0], r.field[1], 0, t.down);
+      relief(t, crest, 0.3, 0.6);
+      for (const [at, deep, half, n] of pools) lake(t, at, deep + 2.5, half, deep, n);
       const g = r.groves;
       // Ein Wäldchen ist in der Mitte am höchsten und läuft zum Rand hin aus.
-      const lump: Crest = (x) => g.tall * smoothstep(0.02, 0.2, t.noise(x / (60 + g.size * 10), 53) - (1 - g.share)) - 1;
-      wood(t, lump, { ...g, at: (x, d) => lump(x) > 0 && d <= lump(x) + 1, deepest: g.tall });
-      hedges(t, FLAT, -1, g.size * 0.75, 0.42, g.kind);
-      hedges(t, FLAT, r.field[1] * 0.95, g.size * 0.85, 0.36, g.kind);
+      const lump: Crest = (x) => g.tall * smoothstep(0.02, 0.2, t.noise(x / (60 + g.size * 10), 53) - (1 - g.share)) * (0.55 + 0.7 * t.noise(x / (g.size * 2.4), 34)) - 1;
+      wood(t, (x) => lump(x) + crest(x), { ...g, at: (x, d) => lump(x) > 0 && d <= lump(x) + 1, deepest: g.tall * 1.3 });
+      hedges(t, crest, -1, g.size * 0.75, 0.3, g.kind);
+      // Knicks, die den geschwungenen Rainen folgen
+      for (const border of [1, 2]) {
+        const at = r.field[1] * (border === 1 ? 1 : 2.35);
+        hedges(t, (x) => crest(x) - swing(t, border, x, r.field[1]), at, g.size * (0.55 + 0.18 * border), border === 1 ? 0.38 : 0.3, g.kind);
+      }
+      const style = r.villages?.style ?? STYLES.middle;
+      t.each(190, 60, (n, x) => {
+        const at = x + 110 * t.rand(n, 36);
+        if (t.rand(n, 35) > 0.34 || wet.some(([a, b]) => at > a - 30 && at < b + 30)) return;
+        farmstead(t, style, n * 8 + 3, at, 1.5 - crest(at) + r.field[1] * (0.3 + 1.1 * t.rand(n, 37)), g.size * 0.72);
+      });
       const v = r.villages;
       if (v) t.each(v.every, 90, (n, x) => {
         const at = x + v.every * 0.4 * t.rand(n, 55);
-        if (t.rand(n, 54) < v.chance && !wet.some(([a, b]) => at > a - 12 && at < b + 12)) village(t, v.style, n, at, () => 1.5, v.size, 11);
+        if (t.rand(n, 54) < v.chance && !wet.some(([a, b]) => at > a - 12 && at < b + 12)) village(t, v.style, n, at, (hx) => 1.5 - crest(hx), v.size, 11);
       });
       r.extra?.(t);
       // Über dem flachen Land flimmert die Luft am hellsten ganz hinten.
-      mist(t, 6, 0.1);
+      mist(t, 7 + tall, 0.12 + 0.2 * r.haze);
     },
   };
 }
