@@ -41,6 +41,14 @@ export const TUNING = {
     speedBonus: 230,
   },
 
+  flaps: {
+    /** Mehr oder weniger Sinken je Stufe daneben: höchstens 8 % zwischen passend und ganz falsch */
+    step: 0.04,
+    /** Darunter passt „Kreisen“, darüber „Schnell“, als Vielfaches der Fahrt des besten Gleitens */
+    slow: 0.92,
+    fast: 1.35,
+  },
+
   circle: {
     radius: 110,
     period: 2.1,

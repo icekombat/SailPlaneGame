@@ -2,11 +2,11 @@ import type { Game } from '../core/game';
 import { NO_CONTROLS, type Controls } from '../core/state';
 
 /** Alles, was man im Flug drücken kann. In Texten steht dafür `{down}`, die Oberfläche setzt Taste oder Knopf ein. */
-export type Key = 'up' | 'down' | 'action' | 'exit' | 'brakes' | 'dump' | 'side';
-export const KEYS: readonly Key[] = ['up', 'down', 'action', 'exit', 'brakes', 'dump', 'side'];
+export type Key = 'up' | 'down' | 'action' | 'exit' | 'brakes' | 'dump' | 'side' | 'flap';
+export const KEYS: readonly Key[] = ['up', 'down', 'action', 'exit', 'brakes', 'dump', 'side', 'flap'];
 
 /** Worauf der Fluglehrer zeigt */
-export type Spot = 'alt' | 'speed' | 'vario' | 'goal' | 'field' | 'water' | 'live' | 'lanes';
+export type Spot = 'alt' | 'speed' | 'vario' | 'goal' | 'field' | 'water' | 'live' | 'lanes' | 'flaps';
 
 /**
  * Ein Schritt der geführten Übung. Der Fluglehrer sagt etwas, und je nach `wait` hält das Spiel dabei an:
@@ -46,6 +46,7 @@ export const allow = (c: Controls, keys: readonly Key[]): Controls => ({
   ...(c.nudge && keys.includes(c.nudge < 0 ? 'up' : 'down') ? { nudge: c.nudge } : {}),
   dump: !!c.dump && keys.includes('dump'),
   ...(c.side && keys.includes('side') ? { side: true } : {}),
+  ...(c.flap && keys.includes('flap') ? { flap: true } : {}),
 });
 
 /** Führt durch die Schritte einer Übung. Kennt weder Anzeige noch Tastatur. */

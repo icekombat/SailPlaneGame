@@ -81,7 +81,7 @@ export function stepCircle(s: GameState, air: Air, controls: Controls, dt: numbe
   g.alt += (before ** 2 - g.speed ** 2) / (2 * TUNING.flight.gravity);
 
   g.lift = air.liftAt(g.x, g.alt, s.time, planeZ(c), g.lane);
-  g.vario = g.lift - circleSink * c.sinkFactor - C.brakeSink * g.brakes - C.reverseSink * (1 - Math.abs(turned));
+  g.vario = g.lift - circleSink * c.sinkFactor * (g.flapDrag ?? 1) - C.brakeSink * g.brakes - C.reverseSink * (1 - Math.abs(turned));
   g.alt += g.vario * dt;
   readVario(g, air.rules.lag, dt);
 

@@ -17,6 +17,8 @@ export interface Controls {
   side?: boolean;
   /** Kreis enger (-1) oder weiter (1) stellen */
   nudge?: -1 | 1;
+  /** Wölbklappe eine Stellung weiter */
+  flap?: boolean;
 }
 
 export const NO_CONTROLS: Controls = { stick: 0, brakes: false, action: false, exit: false };
@@ -51,6 +53,9 @@ export interface Glider {
   /** In welcher Wolkenreihe: 0 vorn, 1 hinten, dazwischen beim Wechsel */
   lane?: number;
   laneTarget?: number;
+  /** Stellung der Wölbklappe und was sie gerade am Sinken ändert, siehe flight/flaps.ts */
+  flap?: -1 | 0 | 1;
+  flapDrag?: number;
 }
 
 export interface Circle {

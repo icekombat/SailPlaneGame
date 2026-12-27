@@ -158,6 +158,13 @@ export const SCRIPT: Record<LessonId, Script> = {
     rule: 'Fällt der Ton gleich nach dem Eindrehen? Dann dreh andersherum.',
     words: [{ word: 'Andersherum', means: 'Aus der Linkskurve in die Rechtskurve rollen, oder zurück.' }],
   },
+  klappen: {
+    name: 'Wölbklappen',
+    idea: 'Beim Fahrrad wählst du den Gang passend zum Tempo. So ähnlich ist es hier.',
+    goal: 'Stell die Wölbklappe passend und steig auf 1000 m',
+    rule: 'Langsam und beim Kreisen: Kreisen. Schnell: Schnell. Dazwischen: Gleiten.',
+    words: [{ word: 'Wölbklappe', means: 'Ein Teil hinten am Flügel. Er ändert die Flügelform etwas.' }],
+  },
   weg: {
     name: 'Weg wählen',
     idea: 'An der Kasse stellst du dich in die schnellere Schlange. Am Himmel gibt es zwei Reihen Wolken.',

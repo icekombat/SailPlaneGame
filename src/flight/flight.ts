@@ -26,7 +26,7 @@ export function stepFlight(g: Glider, controls: Controls, lift: number, dt: numb
   const ratio = g.speed / plane.bestSpeed;
   const wanted = stick > 0 ? 1 + (F.pullRatio - 1) * stick : 1 - (plane.pushRatio - 1) * stick;
   const gain = stick === 0 ? F.trimGain : F.stickGain;
-  const drag = dragRatio(g.speed, g.brakes, plane);
+  const drag = dragRatio(g.speed, g.brakes, plane) * (g.flapDrag ?? 1);
   const trim = -Math.asin(Math.min(0.9, drag));
   const target = clamp(trim + gain * (ratio - wanted), -F.maxPitch, F.maxPitch);
   g.pitch += (target - g.pitch) * approach(F.pitchResponse, dt);

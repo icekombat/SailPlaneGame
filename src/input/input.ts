@@ -1,14 +1,14 @@
 import type { Controls } from '../core/state';
 
 type Hold = 'up' | 'down' | 'brakes';
-type Press = 'action' | 'exit' | 'pause' | 'mute' | 'restart' | 'dump' | 'side' | 'tighter' | 'wider';
+type Press = 'action' | 'exit' | 'pause' | 'mute' | 'restart' | 'dump' | 'side' | 'tighter' | 'wider' | 'flap';
 
 const HOLD_KEYS: Record<string, Hold> = {
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'brakes', KeyA: 'brakes', KeyB: 'brakes',
 };
 const PRESS_KEYS: Record<string, Press> = {
   Space: 'action', Enter: 'action', ArrowRight: 'exit', KeyD: 'exit', Escape: 'pause', KeyP: 'pause', KeyM: 'mute', KeyR: 'restart', KeyL: 'dump',
-  KeyQ: 'side', KeyE: 'side', ShiftLeft: 'side', ShiftRight: 'side',
+  KeyQ: 'side', KeyE: 'side', ShiftLeft: 'side', ShiftRight: 'side', KeyF: 'flap',
 };
 
 /** Sammelt Tastatur und Bildschirmtasten zu einer gemeinsamen Eingabe. */
@@ -86,6 +86,7 @@ export class Input {
       exit: this.take('exit'),
       dump: this.take('dump'),
       side: this.take('side'),
+      flap: this.take('flap'),
     };
   }
 

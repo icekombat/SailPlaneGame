@@ -14,6 +14,7 @@ import { maySwitch, startSwitch, stepSwitch, switching } from '../flight/lane';
 import { release, stepLaunch } from '../flight/launch';
 import { performanceOf } from '../flight/polar';
 import { stepWithStall } from '../flight/stall';
+import { flapDrag, nextFlap } from '../flight/flaps';
 import { judgeLanding } from '../scoring/scoring';
 import { World } from '../world/world';
 import type { Route } from '../world/route';
@@ -106,9 +107,11 @@ export class Game {
         }
         break;
       case 'flying':
+        this.stepFlaps(controls, false);
         this.stepFlying(controls, dt);
         break;
       case 'circling':
+        this.stepFlaps(controls, true);
         this.stepCircling(controls, dt);
         break;
       case 'rollout':
@@ -127,6 +130,13 @@ export class Game {
     if (inside === this.inCloud) return;
     this.inCloud = inside;
     this.events.emit('cloud', { inside });
+  }
+
+  private stepFlaps(controls: Controls, circling: boolean): void {
+    const g = this.state.glider;
+    if (!this.rules.flaps || !g.plane?.flaps) return;
+    if (controls.flap) this.events.emit('flap', { flap: nextFlap(g) });
+    g.flapDrag = flapDrag(g, circling);
   }
 
   private watchSky(): void {

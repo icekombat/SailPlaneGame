@@ -5,6 +5,7 @@ import { CALM, type Rules } from '../src/config/rules';
 import { TUNING } from '../src/config/tuning';
 import { Game } from '../src/core/game';
 import type { Circle, Controls } from '../src/core/state';
+import { wantedFlap } from '../src/flight/flaps';
 import { arrivalHeight } from '../src/flight/flight';
 import { missingHeight } from '../src/flight/approach';
 import { performanceOf } from '../src/flight/polar';
@@ -36,6 +37,8 @@ export interface BotOptions {
   widens?: boolean;
   /** Dreht um, wenn es nach dem Eindrehen nachlässt */
   turns?: boolean;
+  /** Stellt die Wölbklappe passend zum Tempo */
+  flaps?: boolean;
 }
 
 export const SKILLED: BotOptions = { centres: true, minLift: 50, lands: true, leads: true };
@@ -154,6 +157,7 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
         }
       }
     }
+    if (opts.flaps && game.rules.flaps && g.plane?.flaps && (g.flap ?? 0) !== wantedFlap(g, s.phase === 'circling')) c.flap = true;
     return c;
   };
 }

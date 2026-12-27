@@ -17,6 +17,7 @@ const SKILLS = {
   lanes: ['Weg wählen', 'In die andere Wolkenreihe wechseln, mit Q oder „Andere Reihe“'],
   widths: ['Kreis verstellen', 'Eng steigt kräftig, weit sinkt weniger: ↑ ↓ oder ▲ ▼ beim Kreisen'],
   turns: ['Drehrichtung', 'Links oder rechts herum: mit Q oder „Andersherum“ beim Kreisen'],
+  flaps: ['Wölbklappen', 'Manche Flugzeuge: passend zum Tempo gestellt sinkt man etwas weniger (F)'],
 } as const satisfies Partial<Record<keyof Rules, Row>>;
 
 const RULES: Record<Exclude<keyof Rules, keyof typeof SKILLS>, Row> = {
