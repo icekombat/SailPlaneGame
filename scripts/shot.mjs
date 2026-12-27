@@ -86,8 +86,13 @@ try {
   await shoot(out);
   await send('Browser.close');
 } finally {
+  // Erst wenn der Browser wirklich zu ist, gibt er sein Profil frei. Sonst bleiben je Bild gut 20 MB liegen.
+  const closed = new Promise((r) => (child.exitCode !== null ? r() : child.once('exit', r)));
+  await Promise.race([closed, sleep(3000)]);
   child.kill();
-  await sleep(300);
-  try { rmSync(profile, { recursive: true, force: true }); } catch { /* der Browser hält die Dateien manchmal noch kurz fest */ }
+  for (let i = 0; i < 20 && existsSync(profile); i++) {
+    try { rmSync(profile, { recursive: true, force: true }); } catch { await sleep(250); }
+  }
+  if (existsSync(profile)) console.error(`Nicht gelöscht: ${profile}`);
 }
 process.exit(failed ? 1 : 0);
