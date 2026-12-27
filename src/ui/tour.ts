@@ -3,6 +3,7 @@ import { WEATHER } from '../air/weather';
 import { LEVELS, type Level } from '../config/levels';
 import { REGIONS } from '../config/regions';
 import type { Game } from '../core/game';
+import { nameFields } from '../render/airfields';
 import type { Badge } from '../meta/badges';
 import { STRENGTHS, weatherOn, type Strength } from '../tour/forecast';
 import { STAGES, START } from '../tour/stages';
@@ -242,6 +243,8 @@ export class StageHud {
     this.name = STAGES[trip.stage].name;
     this.target = legsLeft(trip);
     document.body.classList.add('tour');
+    // Die Schilder am Boden sagen dasselbe wie die Anzeige.
+    nameFields(game.world, (i) => (i === this.target ? this.name : i ? this.fieldName(i) : 'Start'));
     el('distance').dataset.goal = `bis ${this.name}`;
   }
 

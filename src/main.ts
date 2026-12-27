@@ -25,6 +25,7 @@ import { createStudent, LessonRun } from './school/run';
 import { STAGES } from './tour/stages';
 import type { BaseView } from './render/base/airfield';
 import { NOTHING, TROPHY_POINTS, TUB_BADGES, type Memories } from './render/base/memories';
+import { nameFields } from './render/airfields';
 import { Takeoff } from './render/base/takeoff';
 import { Renderer } from './render/renderer';
 import { updateGuide } from './ui/guide';
@@ -145,6 +146,8 @@ function attach(next: Game, assistance: Level): void {
   sights = null;
   const { aids } = LEVELS[assistance];
   renderer.attach(game, aids);
+  // Neulinge lesen „Platz 1“ sonst wie eine Rangliste.
+  if (lesson) nameFields(game.world, () => 'Flugplatz');
   renderer.setGhost(null);
   sound.attach(game);
   hud.attach(game, aids, lesson, run?.demo);

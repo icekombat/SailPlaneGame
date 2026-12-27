@@ -6,6 +6,7 @@ import { TUNING } from '../config/tuning';
 import type { Game } from '../core/game';
 import { approach, clamp, lerp } from '../core/math';
 import { buffet } from '../flight/stall';
+import { cheer } from './airfields';
 import { airOver, veilOf } from './atmosphere';
 import { drawBackdrop } from './backdrop';
 import { Airfield, type BaseView } from './base/airfield';
@@ -92,6 +93,7 @@ export class Renderer {
       const crash = result.kind === 'crash';
       const p = paletteAt(game.state.hour);
       this.shake = crash ? 1 : result.soft ? 0.08 : 0.3;
+      if (result.soft && result.surface === 'airfield') cheer(game.world, g.x);
       this.dust.burst(this.camera.sx(g.x), this.camera.sy(g.alt), crash ? 40 : 14, lit(crash ? '#8d7a62' : '#d8cfae', p), crash ? 210 : 90);
     });
   }
