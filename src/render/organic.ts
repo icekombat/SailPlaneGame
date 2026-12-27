@@ -28,3 +28,10 @@ export function dip(id: number, depth: number): number {
   if (depth <= 0 || !Number.isFinite(depth)) return 0;
   return Math.min(depth, 130) * (0.055 * Math.sin(id * 0.19 + depth) + 0.036 * Math.sin(id * 0.071 + depth * 2.3));
 }
+
+/** Tiefe eines Wegs über der Stützstelle `id`. Er hängt nur vom Ort ab und läuft über Grenzen weiter. */
+export const wayDepth = (id: number, base: number, swing: number, phase: number) =>
+  base + swing * (Math.sin(id * 0.085 + phase) + 0.45 * Math.sin(id * 0.23 + phase * 2.7));
+
+/** Stützstelle eines Bachs in der Tiefe `d`, der oben bei `k` entspringt */
+export const streamCell = (k: number, d: number) => k + 2.6 * Math.sin(d / 34 + k) + 1.4 * Math.sin(d / 13) + d * 0.012;

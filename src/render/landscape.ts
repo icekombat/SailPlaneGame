@@ -3,8 +3,9 @@ import { hash, noise } from '../core/random';
 import { sightsBetween, summitOn } from '../world/sights';
 import type { Surface, World } from '../world/world';
 import type { Sprite } from './decor';
-import { dip, noise2, sway } from './organic';
-import { SCENERY, type Scenery } from './scenery';
+import { dip, noise2, streamCell, sway, wayDepth } from './organic';
+import { SCENERY, type Fence, type Near, type Scenery } from './scenery';
+import { NO_RAPE, season, seasonLook } from './season';
 
 const SEG = TUNING.world.segmentSize;
 /** Stützstellen der Geländelinie je Abschnitt */
@@ -18,7 +19,7 @@ const DEEPEST = 480;
 const FRONT = 118;
 const NEAREST = 235;
 
-export type Crop = 'plough' | 'rows' | 'mown' | 'stubble' | 'grain' | 'bloom' | 'pasture';
+export type Crop = 'plough' | 'rows' | 'mown' | 'stubble' | 'grain' | 'bloom' | 'pasture' | 'vines';
 
 export interface Field {
   /** Von Stützstelle a bis b, von Tiefe d0 bis d1 */
@@ -32,13 +33,13 @@ export interface Field {
 
 export interface House {
   /** Ohne Angabe ein Wohnhaus. Giebelhaus, Scheune und reetgedecktes Hallenhaus sehen anders aus. */
-  form?: 'gable' | 'barn' | 'hall';
+  form?: 'gable' | 'barn' | 'hall' | 'forest';
   tone: number;
   roof: number;
   wide: number;
   tall: number;
   church: boolean;
-  style: 'plaster' | 'brick' | 'chalet' | 'timber' | 'slate';
+  style: Scenery['houses'];
   /** Ab welcher Dämmerung Licht brennt, je Fenster */
   lamps: readonly [number, number];
 }
@@ -61,6 +62,23 @@ export interface Lake {
 /** Wie hoch am Berg ein Punkt liegt, der im Bild um `d` weiter vorn ist. Ganz vorn ist man im Tal. */
 export const levelAt = (height: number, d: number) => height * Math.max(0.12, 1 - d / 250);
 
+/** Lichtung oder Matte am Hang: Mitte, halbe Breite in Metern, halbe Tiefe */
+export interface Clearing {
+  x: number;
+  d: number;
+  wide: number;
+  deep: number;
+  color: string;
+}
+
+/** Zaun oder Mauer längs zum Flug, zwischen zwei Stützstellen */
+export interface Rail {
+  a: number;
+  b: number;
+  d: number;
+  kind: Fence;
+}
+
 export interface Segment {
   index: number;
   /** Aussehen der Gegend, in der das Stück liegt */
@@ -78,6 +96,12 @@ export interface Segment {
   paths: ReadonlyArray<readonly [base: number, swing: number, width: number, phase: number]>;
   road: boolean;
   lake: Lake | null;
+  clearings: Clearing[];
+  fences: Rail[];
+  /** Tiefe eines Deichs, sonst 0 */
+  dike: number;
+  /** Stützstelle, an der oben ein Bach entspringt, sonst -1 */
+  stream: number;
   items: Item[];
 }
 
@@ -89,6 +113,7 @@ const COLORS: Record<Crop, readonly string[]> = {
   grain: ['#e0c768', '#d4b45c'],
   bloom: ['#e6d75c', '#c9cf62'],
   pasture: ['#8fb85a', '#9dc267'],
+  vines: ['#b9a57a', '#ab9770'],
 };
 /** Neben der Landebahn nichts, was ihr ähnlich sieht */
 const BESIDE: readonly Crop[] = ['grain', 'plough', 'stubble', 'rows'];
@@ -118,6 +143,64 @@ function build(world: World, seed: number, index: number): Segment {
   const first = index * CELLS;
   const tree = (n: number) => look.fieldTrees[Math.floor(r(n, 544) * look.fieldTrees.length)];
 
+  const clearings: Clearing[] = [];
+  const fences: Rail[] = [];
+  let dike = 0;
+  let stream = -1;
+  /** Räumt weg, was dort stehen würde, wo etwas anderes hinkommt. */
+  const clear = (x: number, d: number, wide: number, deep: number) => {
+    for (let n = items.length - 1; n >= 0; n--) if (Math.abs(items[n].x - x) < wide && Math.abs(items[n].d - d) < deep) items.splice(n, 1);
+  };
+  /** Stellt eine Gruppe um (cx, cd) auf. */
+  const group = (g: Near, cx: number, cd: number, salt: number) => {
+    if (g.rows) {
+      const cols = Math.ceil(g.count / 3);
+      const gap = g.spread / cols;
+      clear(cx, cd + 10, g.spread / 2 + 20, 24);
+      for (let k = 0; k < g.count; k++) {
+        const row = Math.floor(k / cols);
+        add(cx + (k % cols - (cols - 1) / 2) * gap + (row % 2) * gap * 0.5 + (r(salt + k, 701) - 0.5) * 8, cd + row * 11 + (r(salt + k, 702) - 0.5) * 3, g.sprite, g.size * (0.85 + 0.3 * r(salt + k, 703)));
+      }
+      return;
+    }
+    for (let k = 0; k < g.count; k++) {
+      const x = cx + (r(salt + k, 704) - 0.5) * g.spread;
+      const d = cd + (r(salt + k, 705) - 0.5) * Math.min(26, g.spread * 0.2);
+      // Große Einzelstücke brauchen Platz.
+      if (g.size > 0.5 && g.count < 4) clear(x, d, 70 * g.size, 16);
+      add(x, Math.max(1, d), g.sprite, g.size * (0.8 + 0.4 * r(salt + k, 706)));
+    }
+  };
+  // Der Weg über den Hang hängt nur vom Ort ab.
+  /** Berg und Wald sind durch Lichtungen und Wege gegliedert. */
+  const wild = kind === 'ridge' || kind === 'forest';
+  const way = wild && look.hill?.path ? ([54, 26, 1.8, hash(seed, 1, 707) * 6] as const) : null;
+  const onWay = (x: number, d: number) => !!way && Math.abs(d - wayDepth(first + (x - from) / CELL, way[0], way[1], way[3])) < 8 * nearer(d);
+  const onStream = (x: number, d: number) => stream >= 0 && Math.abs((x - from) / CELL - streamCell(stream, d)) < 1.1 + d / 200;
+  /** Liegt dort eine Lichtung? */
+  const open = (x: number, d: number) => clearings.some((c) => ((x - c.x) / c.wide) ** 2 + ((d - c.d) / c.deep) ** 2 < 1);
+  if (wild && look.hill) {
+    const { hill } = look;
+    for (let n = 0; n < hill.clearings; n++) {
+      const d = 18 + r(n, 708) ** 1.2 * 190;
+      clearings.push({
+        x: from + SEG * ((n + 0.2 + 0.6 * r(n, 709)) / hill.clearings),
+        d,
+        wide: (90 + 130 * r(n, 710)) * (0.6 + 0.4 * nearer(d)),
+        deep: (9 + 9 * r(n, 711)) * nearer(d),
+        color: hill.meadow[Math.floor(r(n, 712) * hill.meadow.length)],
+      });
+    }
+    if (way) paths.push([...way]);
+    if (r(0, 713) < hill.stream) stream = Math.round(CELLS * (0.15 + 0.7 * r(1, 713)));
+    if (hill.fence) for (let n = 0; n < 2; n++) {
+      const c = clearings[Math.floor(r(n, 714) * clearings.length)];
+      const a = Math.max(0, Math.round((c.x - from - c.wide) / CELL));
+      const b = Math.min(CELLS, Math.round((c.x - from + c.wide) / CELL));
+      fences.push({ a, b, d: c.d + c.deep * 0.9, kind: hill.fence });
+    }
+  }
+
   // Benachbarte Felder tragen nie dieselbe Frucht.
   let last: Crop | null = null;
   const home = world.nearestAirfield(from + SEG / 2);
@@ -126,8 +209,12 @@ function build(world: World, seed: number, index: number): Segment {
     const edge = a === 0 ? look.crops.left : b === CELLS ? look.crops.right : look.crops.middle;
     const fresh = edge.filter((c) => c !== last && (!beside || BESIDE.includes(c)));
     const choice = fresh.length ? fresh : edge;
-    const crop: Crop = choice[Math.floor(r(n, 532) * choice.length)];
-    last = crop;
+    const sown: Crop = choice[Math.floor(r(n, 532) * choice.length)];
+    last = sown;
+    // Dieselbe Flur sieht je nach Jahreszeit anders aus.
+    const turned = seasonLook().crops[sown];
+    let crop = turned ? turned[Math.floor(r(n, 580) * turned.length)] : sown;
+    if (crop === 'bloom' && season() === 'spring' && NO_RAPE.has(region.id)) crop = 'pasture';
     fields.push({ a, b, d0, d1, crop, color: COLORS[crop][r(n, 533) < 0.5 ? 0 : 1] });
     const place = (count: number, sprite: (k: number) => Sprite, size: number) => {
       for (let k = 0; k < count; k++) {
@@ -135,7 +222,7 @@ function build(world: World, seed: number, index: number): Segment {
         add(from + (a + 3 + r(n * 16 + k, 535) * (b - a - 6)) * CELL, d, sprite(k), size);
       }
     };
-    if (crop === 'stubble') place(5, () => 'bale', 0.24);
+    if (crop === 'stubble') place(seasonLook().bales, () => 'bale', 0.24);
     if (crop === 'pasture' && r(n, 536) < 0.65) place(6, (k) => (r(n * 16 + k, 537) < 0.5 ? 'cow0' : 'cow1'), 0.22);
   };
 
@@ -196,12 +283,45 @@ function build(world: World, seed: number, index: number): Segment {
     for (let n = items.length - 1; n >= 0; n--) if (items[n].d > d - 30 && items[n].d < d + 22 && Math.abs(items[n].x - x) < 150) items.splice(n, 1);
     const lamps = (n: number) => [0.37 + 0.24 * r(n, 512), 0.37 + 0.24 * r(n, 513)] as const;
     const style = look.houses;
-    items.push({ x, d, size: 1.05 * nearer(d), house: { form: style === 'brick' ? 'hall' : style === 'chalet' ? undefined : 'gable', tone: 0, roof: 1, wide: 1.55, tall: 0.72, church: false, style, lamps: lamps(1) } });
+    items.push({ x, d, size: 1.05 * nearer(d), house: { form: style === 'brick' || style === 'reet' ? 'hall' : style === 'forest' ? 'forest' : style === 'chalet' ? undefined : 'gable', tone: 0, roof: 1, wide: 1.55, tall: 0.72, church: false, style, lamps: lamps(1) } });
     items.push({ x: x + 105, d: d + 8, size: 0.9 * nearer(d), house: { form: 'barn', tone: 1, roof: r(12, 531) < 0.5 ? 0 : 1, wide: 1.5, tall: 0.55, church: false, style, lamps: [1, 1] } });
     if (r(13, 531) < 0.6) items.push({ x: x - 100, d: d + 14, size: 0.7 * nearer(d), house: { form: 'barn', tone: 2, roof: 0, wide: 1.1, tall: 0.55, church: false, style, lamps: [1, 1] } });
     // Die großen Bäume stehen hinter und neben den Häusern.
     for (const [n, dx, dd] of [[0, -62, -14], [1, 52, -18], [2, 150, -4], [3, -140, 3], [4, 6, -22]] as const) add(x + dx + 24 * (r(n, 551) - 0.5), d + dd, n % 2 ? 'oak1' : tree(n), 0.66 + 0.26 * r(n, 552));
     for (let n = 0; n < 7; n++) add(x - 120 + n * 40, d + 25 + 4 * r(n, 553), 'bush1', 0.17);
+  }
+
+  if (kind === 'field' && look.fence) {
+    for (let n = 0; n < 2; n++) {
+      if (r(n, 715) > 0.6) continue;
+      const a = Math.round(CELLS * (0.05 + 0.5 * r(n, 716)));
+      fences.push({ a, b: Math.min(CELLS, a + Math.round(CELLS * (0.2 + 0.25 * r(n, 717)))), d: (road ? ROAD + 12 : 50) + 46 * r(n, 718), kind: look.fence });
+    }
+  }
+  if (kind === 'field' && r(0, 719) < look.dike) {
+    dike = road ? ROAD + 30 : 62;
+    clear(from + SEG / 2, dike, SEG / 2 + 40, 15);
+    // Schafe weiden auf der Krone.
+    for (let n = 0; n < 14; n++) if (r(n, 720) < 0.6) add(from + SEG * ((n + r(n, 721)) / 14), dike - 7 + 9 * r(n, 722), r(n, 723) < 0.5 ? 'sheep' : 'sheep2', 0.2);
+  }
+  if ((kind === 'field' || kind === 'village') && !lake) {
+    look.near.forEach((g, i) => {
+      if (r(i, 724) >= g.chance) return;
+      const d = g.d[0] + (g.d[1] - g.d[0]) * r(i, 725);
+      // Im Dorf bleibt vorn nur Platz hinter den Häusern.
+      group(g, from + SEG * (0.14 + 0.72 * r(i, 726)), dike && Math.abs(d - dike) < 24 ? dike + 30 : kind === 'village' ? d + 24 : d, 800 + i * 40);
+    });
+  }
+  // Alleen säumen die Landstraße.
+  if (road && hash(seed, Math.floor(index / 4), 727) < look.avenue) {
+    for (let n = 0; n < 24; n++) for (const [side, d, size] of [[0, ROAD - 8, 0.5], [1, ROAD + 7, 0.44]] as const) {
+      add(from + (n + 0.3 + side * 0.4 + 0.15 * r(n * 2 + side, 728)) * (SEG / 24), d, n % 5 ? 'oak1' : 'birch0', size * (0.85 + 0.3 * r(n * 2 + side, 729)));
+    }
+  }
+  // Stege an den Seen und Schilf am Ufer
+  if (lake && look.lakes > 0.6) {
+    add(lake.x - lake.half * 0.45, lake.d + lake.deep * 0.9, 'jetty', 0.26);
+    for (let n = 0; n < 14; n++) add(lake.x + Math.cos(n * 2.4) * lake.half * 1.02, lake.d + Math.sin(n * 2.4) * lake.deep * 1.1, 'reed', 0.15);
   }
 
   // Nur auf hohen Bildschirmen zu sehen
@@ -223,6 +343,7 @@ function build(world: World, seed: number, index: number): Segment {
         const t = r(id, 551);
         // Die Reihen verschwimmen, sonst stünde der Wald wie gepflanzt.
         const at = Math.max(1, d + 15 * (r(id, 554) - 0.4) * nearer(d));
+        if (open(x, at) || onWay(x, at) || onStream(x, at)) continue;
         // Laub- und Nadelwald wechseln in großen Flecken.
         const leaves = noise2(seed, x / 260, d / 55, 552) * 0.75 + r(id, 553) * 0.25 > look.leafy - 0.08;
         const sprite: Sprite = leaves ? look.leaves[t < 0.4 ? 0 : t < 0.6 ? 1 : 2] : look.conifers[t < 0.4 ? 0 : t < 0.7 ? 1 : 2];
@@ -296,6 +417,7 @@ function build(world: World, seed: number, index: number): Segment {
       const t = r(n, 612);
       // Je weiter vorn, desto tiefer im Tal: Wald unten, Almwiese, dann Geröll.
       const level = levelAt(heightAt(x), d) + (noise(seed, x / 260 + d / 60, 613) - 0.5) * 170;
+      if (onWay(x, d) || (level < 380 && (open(x, d) || onStream(x, d)))) continue;
       if (level < 230) add(x, d, t < 0.4 ? 'fir0' : t < 0.75 ? 'fir1' : 'fir2', 0.46 + 0.3 * r(n, 614));
       else if (level < 370) {
         if (t < 0.18) add(x, d, 'fir2', 0.3 + 0.16 * r(n, 614));
@@ -313,6 +435,7 @@ function build(world: World, seed: number, index: number): Segment {
         const at = Math.max(1, d + 16 * (r(id, 554) - 0.4) * nearer(d));
         // An der Felskante hält sich kein Baum, und ein paar Lichtungen lockern den Wald auf.
         if (look.cliffs && d < 42 && Math.abs(slopeAt(x)) > 0.16) continue;
+        if (open(x, at) || onWay(x, at) || onStream(x, at)) continue;
         if (noise(seed, x / 300 + d / 70, 556) > look.wooded * 0.8 + 0.12) {
           if (r(id, 557) < 0.5) add(x, d, r(id, 557) < 0.1 ? 'rock1' : r(id, 557) < 0.3 ? 'tuft0' : 'bush1', 0.18);
           continue;
@@ -338,10 +461,29 @@ function build(world: World, seed: number, index: number): Segment {
       const t = r(n, 565);
       // Felsen und Büsche stehen in Gruppen, dazwischen bleibt Wiese.
       const stony = noise(seed, x / 260 + d / 45, 566);
+      if (onWay(x, d) || onStream(x, d) || (open(x, d) && t < 0.8)) continue;
       if (stony > 0.6 && t < 0.6) add(x, d, t < 0.2 ? 'rock0' : t < 0.4 ? 'rock1' : 'rock2', 0.13 + 0.3 * r(n, 567) ** 2);
       else if (stony < 0.36 && t < 0.6) add(x, d, t < 0.22 ? 'fir1' : t < 0.32 ? 'fir0' : t < 0.45 ? 'bush0' : 'bush1', t < 0.32 ? 0.7 : 0.3);
       else add(x, d, t < 0.5 ? 'tuft0' : 'tuft1', 0.15);
     }
+  }
+
+  if (wild && look.hill) {
+    const { hill } = look;
+    hill.open.forEach((g, i) => {
+      clearings.forEach((c, n) => {
+        // Jede Gruppe sucht sich ihre Lichtung.
+        if ((n + i) % hill.open.length || r(i * 8 + n, 730) >= g.chance) return;
+        // Im Hochgebirge nur unterhalb der Felsen
+        if (look.alpine && levelAt(heights[Math.min(CELLS, Math.max(0, Math.round((c.x - from) / CELL)))], c.d) > 420) return;
+        const salt = 1200 + i * 200 + n * 24;
+        group({ ...g, spread: Math.min(g.spread, c.wide * 1.4) }, c.x + (r(salt, 731) - 0.5) * c.wide * 0.5, c.d + (r(salt, 732) - 0.5) * c.deep * 0.6, salt);
+      });
+    });
+    hill.loose.forEach((g, i) => {
+      if (r(i, 733) >= g.chance) return;
+      group(g, from + SEG * (0.1 + 0.8 * r(i, 734)), g.d[0] + (g.d[1] - g.d[0]) * r(i, 735) ** 1.3, 2200 + i * 40);
+    });
   }
 
   if (kind === 'village') {
@@ -352,10 +494,13 @@ function build(world: World, seed: number, index: number): Segment {
         const church = !row && n === 5;
         if (!church && r(id, 517) < (row ? 0.3 : 0.12)) continue;
         const u = r(id, 518);
-        const form: House['form'] = church || look.houses === 'chalet' ? undefined : u < 0.3 ? 'gable' : u < 0.42 ? 'barn' : u < 0.56 && look.houses === 'brick' ? 'hall' : undefined;
-        const wide = church ? 0.8 : form === 'gable' ? 0.75 + 0.3 * t : form ? 1.25 + 0.45 * t : 0.9 + 0.75 * t;
+        const form: House['form'] = church || look.houses === 'chalet' ? undefined
+          : look.houses === 'reet' ? (u < 0.55 ? 'hall' : u < 0.65 ? 'barn' : undefined)
+          : look.houses === 'forest' ? (u < 0.45 ? 'forest' : u < 0.55 ? 'barn' : undefined)
+          : u < 0.3 ? 'gable' : u < 0.42 ? 'barn' : u < 0.56 && look.houses === 'brick' ? 'hall' : undefined;
+        const wide = church ? 0.8 : form === 'gable' ? 0.9 + 0.35 * t : form ? 1.25 + 0.45 * t : 0.9 + 0.75 * t;
         const house: House = {
-          form, tone: Math.floor(3 * r(id, 519)), roof: r(id, 511) < 0.5 ? 0 : 1, wide, tall: church ? 2 : form === 'gable' ? 0.62 + 0.24 * t : 0.6 + 0.35 * t, church, style: look.houses,
+          form, tone: Math.floor(3 * r(id, 519)), roof: r(id, 511) < (look.houses === 'reet' && form === 'hall' ? 0.15 : 0.5) ? 0 : 1, wide, tall: church ? 2 : form === 'gable' ? 0.62 + 0.24 * t : 0.6 + 0.35 * t, church, style: look.houses,
           lamps: [0.37 + 0.24 * r(id, 512), 0.37 + 0.24 * r(id, 513)],
         };
         // Die Häuser stehen nicht in Reih und Glied.
@@ -396,16 +541,18 @@ function build(world: World, seed: number, index: number): Segment {
   // Die Landebahn bleibt frei.
   const strip = world.nearestAirfield(from + SEG / 2);
   const kept = items.filter((it) => it.d > 24 || Math.abs(it.x - strip.x) > strip.halfLength + 60).sort((a, b) => a.d - b.d);
-  return { index, look, kind, heights, slopes, highest: Math.max(...heights), lowest: Math.min(...heights), fields, tracks, paths, road, lake, items: kept };
+  return { index, look, kind, heights, slopes, highest: Math.max(...heights), lowest: Math.min(...heights), fields, tracks, paths, road, lake, clearings, fences, dike, stream, items: kept };
 }
 
 let owner: World | null = null;
+let painted = season();
 const segments = new Map<number, Segment>();
 
 /** Das Aussehen eines Abschnitts ist fest und wird nur einmal ausgewürfelt. */
 export function segmentOf(world: World, seed: number, index: number): Segment {
-  if (owner !== world) {
+  if (owner !== world || painted !== season()) {
     owner = world;
+    painted = season();
     segments.clear();
   }
   let segment = segments.get(index);
