@@ -1,0 +1,4 @@
+#lesson-art .road { fill: #55606b; }
+#lesson-art .stripe { fill: none; stroke: #fff; stroke-width: 3; stroke-dasharray: 16 12; }
+#lesson-art .shimmer { fill: none; stroke: #ffd36b; stroke-width: 3.5; stroke-linecap: round; }
+#lesson-art .loop { fill: none; stroke: #fff; stroke-width: 2; stroke-dasharray: 5 6; }

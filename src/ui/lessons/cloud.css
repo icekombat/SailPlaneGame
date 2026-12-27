@@ -1,0 +1,3 @@
+#lesson-art .ragged { fill: #fff; opacity: 0.65; }
+/* Die glatte Unterseite, auf die es ankommt */
+#lesson-art .base { fill: none; stroke: #6c86a8; stroke-width: 4; stroke-linecap: round; }
