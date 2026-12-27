@@ -1,70 +1,137 @@
 import type { Game } from '../core/game';
 import { CHAPTERS, EXTRAS, isFlight, LESSONS, type Lesson, type LessonId, type Outcome, verdict } from '../school/lessons';
-import { examOffered, missingBefore, nextLesson, stateOf, type Learned } from '../school/progress';
+import { EXAM, examOffered, needs, newKeys, nextLesson, stateOf, type Learned } from '../school/progress';
 import { SCRIPT } from '../school/script';
+import type { Key } from '../school/steps';
 import { KEY_ACTS, keyName, withKeys } from './keys';
 import { drawLesson, VIEWS } from './lessons';
+import { drawRoute, paintRoom, paintView, thistles } from './school-board';
 import { showScreen } from './screens';
 
 const el = (id: string) => document.getElementById(id)!;
 const set = (id: string, text: string) => (el(id).textContent = text);
 const focus = (selector: string) => document.querySelector<HTMLElement>(selector)!.focus({ preventScroll: true });
 
+/** Wohin die Kreide zeigt, wenn man eine gesperrte Station antippt */
+let learnedNow: Learned = { done: new Set(), tries: {} };
+let hush = 0;
+
 export function showSchool(learned: Learned): void {
-  const { done } = learned;
-  const count = LESSONS.filter((l) => done.has(l.id)).length;
-  set('school-count', count === LESSONS.length ? 'Alle Lektionen geschafft. Jetzt bist du bereit für den Tag!' : 'Schritt für Schritt vom ersten Steuern bis zum weiten Flug.');
+  learnedNow = learned;
+  const count = LESSONS.filter((l) => learned.done.has(l.id)).length;
+  set('school-count', count === LESSONS.length ? 'Alles geschafft. Jetzt bist du bereit für den Tag!' : `${count} von ${LESSONS.length} Lektionen geschafft`);
+  const next = nextLesson(learned);
   let n = 0;
-  el('lesson-list').replaceChildren(...CHAPTERS.map((chapter) => {
+  const map = el('lesson-list');
+  map.replaceChildren(el('school-chalk'), ...CHAPTERS.map((chapter) => {
     const part = document.createElement('section');
+    part.className = 'stage';
     const title = document.createElement('h3');
-    title.textContent = chapter.name;
-    part.append(title, ...chapter.lessons.map((lesson) => lessonItem(lesson, String(++n), learned)));
-    for (const { lesson, after } of EXTRAS) if (chapter.lessons.includes(after) && done.has(after.id)) part.append(lessonItem(lesson, '+', learned));
+    const name = document.createElement('span');
+    name.textContent = chapter.name;
+    title.append(name);
+    part.append(title, ...chapter.lessons.map((lesson) => station(lesson, String(++n), learned, next)));
+    for (const { lesson, after } of EXTRAS) if (chapter.lessons.includes(after)) part.append(station(lesson, '+', learned, next, true));
     return part;
   }));
-  el('exam').hidden = !examOffered(learned);
+  el('exam-note').hidden = !examOffered(learned);
   showScreen('school');
-  const button = document.querySelector<HTMLElement>(`#lesson-list [data-menu='lesson:${nextLesson(learned) ?? LESSONS[0].id}']`)!;
+  const screen = el('school');
+  screen.scrollTop = 0;
+  const button = map.querySelector<HTMLElement>(`[data-menu='lesson:${next ?? LESSONS[0].id}']`)!;
   button.focus({ preventScroll: true });
-  button.scrollIntoView({ block: 'nearest' });
+  // Am Handy muss man rollen: Die nächste Lektion soll gleich zu sehen sein.
+  if (button.getBoundingClientRect().bottom > screen.clientHeight * 0.85) button.scrollIntoView({ block: 'center' });
+  redraw();
 }
 
-function lessonItem(lesson: Lesson, n: string, learned: Learned): HTMLButtonElement {
+function redraw(): void {
+  if (el('school').hidden) return;
+  paintView(el('school-window') as HTMLCanvasElement);
+  drawRoute(el('lesson-list'), el('school-chalk') as HTMLCanvasElement);
+}
+
+paintRoom();
+el('bouquet').innerHTML = thistles();
+// Ändert sich die Größe oder kommt die Schrift erst jetzt, wird neu gemalt.
+new ResizeObserver(redraw).observe(el('lesson-list'));
+void document.fonts.ready.then(redraw);
+
+el('lesson-list').addEventListener('click', (e) => {
+  const item = (e.target as Element).closest<HTMLElement>("button[data-kind='locked']");
+  if (!item) return;
+  const id = item.dataset.menu!.slice('lesson:'.length) as LessonId;
+  const say = `Zuerst: ${SCRIPT[needs(id, learnedNow)!].name}`;
+  clearTimeout(hush);
+  for (const old of el('lesson-list').querySelectorAll('em')) old.remove();
+  const note = document.createElement('em');
+  note.textContent = say;
+  item.append(note);
+  set('school-say', say);
+  hush = window.setTimeout(() => note.remove(), 2600);
+});
+
+function station(lesson: Lesson, n: string, learned: Learned, next: LessonId | null, extra = false): HTMLButtonElement {
   const state = stateOf(lesson.id, learned);
+  const kind = state === 'open' && lesson.id === next ? 'next' : state;
   const item = document.createElement('button');
   item.dataset.menu = `lesson:${lesson.id}`;
-  item.className = state;
-  item.disabled = state === 'locked';
+  item.dataset.kind = kind;
+  item.classList.toggle('extra', extra);
+  // Gesperrte bleiben antippbar, damit sie sagen können, was zuerst dran ist.
+  if (kind === 'locked') item.setAttribute('aria-disabled', 'true');
   const number = document.createElement('i');
-  number.textContent = state === 'done' ? '✓' : n;
+  number.textContent = kind === 'done' ? '' : n;
+  const text = document.createElement('span');
   const name = document.createElement('b');
   name.textContent = lesson.name;
-  item.append(number, name);
-  if (state === 'done') item.setAttribute('aria-label', `${lesson.name}, geschafft`);
-  if (state === 'locked') item.title = `Zuerst: ${SCRIPT[missingBefore(lesson.id, learned)!].name}`;
+  text.append(name);
+  const note = extra ? 'Zugabe, freiwillig' : kind === 'next' ? 'Hier geht’s weiter' : kind === 'open' ? 'noch offen' : '';
+  if (note) {
+    const small = document.createElement('small');
+    small.textContent = note;
+    text.append(small);
+  }
+  item.append(number, text);
+  const missing = kind === 'locked' ? needs(lesson.id, learned) : null;
+  const said = missing ? `gesperrt. Zuerst: ${SCRIPT[missing].name}` : kind === 'done' ? 'geschafft' : note;
+  item.setAttribute('aria-label', `${extra ? '' : `Lektion ${n}: `}${lesson.name}${said && `, ${said}`}`);
+  if (missing) item.title = `Zuerst: ${SCRIPT[missing].name}`;
+  return item;
+}
+
+/** Ein Bild der Taste, am Handy sieht es aus wie der Knopf im Flug. */
+function keyCard(key: Key, fresh: boolean): HTMLElement {
+  const item = document.createElement('figure');
+  item.className = fresh ? 'fresh' : '';
+  const cap = document.createElement('kbd');
+  cap.dataset.key = key;
+  cap.textContent = keyName(key);
+  const acts = document.createElement('figcaption');
+  acts.textContent = KEY_ACTS[key];
+  item.append(cap, acts);
+  if (fresh) {
+    const flag = document.createElement('em');
+    flag.textContent = 'neu';
+    item.append(flag);
+  }
   return item;
 }
 
 export function showLesson(lesson: Lesson): void {
   const flight = isFlight(lesson);
   set('lesson-title', lesson.name);
+  const chapter = CHAPTERS.find((c) => c.lessons.includes(lesson));
+  set('lesson-stage', chapter ? `${chapter.name} · Lektion ${LESSONS.indexOf(lesson) + 1} von ${LESSONS.length}` : 'Zugabe');
   drawLesson(el('lesson-art'), lesson.id);
   set('lesson-idea', lesson.idea);
-  el('lesson-keys').replaceChildren(...(flight ? lesson.keys : []).map((key) => {
-    const item = document.createElement('span');
-    const cap = document.createElement('kbd');
-    cap.textContent = keyName(key);
-    item.append(cap, ` ${KEY_ACTS[key]}`);
-    return item;
-  }));
+  const fresh = newKeys(lesson.id);
+  el('lesson-keys').replaceChildren(...(flight ? lesson.keys : []).map((key) => keyCard(key, fresh.includes(key))));
   set('lesson-goal', lesson.goal);
-  const start = document.querySelector<HTMLElement>("#lesson [data-menu='fly']")!;
-  start.textContent = flight ? 'Selbst fliegen' : 'Ausprobieren';
   document.querySelector<HTMLElement>("#lesson [data-menu='demo']")!.hidden = !flight;
   showScreen('lesson');
   el('lesson').scrollTop = 0;
-  start.focus({ preventScroll: true });
+  focus("#lesson [data-menu='fly']");
 }
 
 /** Werkstatt statt Übungsflug. Fertig ist sie erst auf Knopfdruck, damit man weiterprobieren kann. */
@@ -96,10 +163,16 @@ export interface LessonEnd {
 
 export function showLessonEnd(lesson: Lesson, { outcome, next, demo, game, retry, badges }: LessonEnd): void {
   const done = outcome === 'done';
+  const screen = el('lesson-end');
+  screen.classList.toggle('failed', !done && !demo);
+  // Der erste Alleinflug wird gefeiert.
+  const party = done && !demo && lesson.id === EXAM;
+  screen.classList.toggle('party', party);
+  el('bouquet').toggleAttribute('hidden', !party);
   set('lesson-end-title', demo ? 'So geht das' : done ? 'Geschafft!' : 'Fast! Versuch es noch einmal');
-  set('lesson-end-rule', done ? lesson.rule : '');
+  set('lesson-end-rule', done && !demo ? lesson.rule : '');
   set('lesson-end-text', demo ? 'Jetzt bist du dran.' : withKeys(verdict(lesson, outcome, game)));
-  el('lesson-end-words').replaceChildren(...(done ? lesson.words : []).map(({ word, means }) => {
+  el('lesson-end-words').replaceChildren(...(done && !demo ? lesson.words : []).map(({ word, means }) => {
     const item = document.createElement('div');
     const name = document.createElement('dt');
     name.textContent = word;
@@ -121,6 +194,7 @@ export function showLessonEnd(lesson: Lesson, { outcome, next, demo, game, retry
   again.textContent = demo ? 'Selbst fliegen' : here.hidden ? 'Nochmal' : 'Ganz von vorn';
   again.classList.toggle('second', done ? !forward.hidden : !here.hidden);
   showScreen('lesson-end');
+  screen.scrollTop = 0;
   focus(!here.hidden ? "#lesson-end [data-menu='retry']" : done && !forward.hidden ? '#lesson-next' : "#lesson-end [data-menu='fly']");
 }
 

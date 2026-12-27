@@ -1,5 +1,6 @@
-import type { LessonId } from './lesson';
+import { isFlight, type LessonId } from './lesson';
 import { EXTRAS, LESSONS } from './lessons';
+import type { Key } from './steps';
 
 /** Was jemand in der Flugschule schon hinter sich hat */
 export interface Learned {
@@ -36,3 +37,17 @@ export const covers = (id: LessonId): readonly LessonId[] => (id === EXAM ? ORDE
 
 /** Den Prüfungsflug braucht nur, wer ihn und das meiste davor noch nicht hat. */
 export const examOffered = (learned: Learned): boolean => stateOf(EXAM, learned) === 'locked';
+
+/** Was zuerst geschafft sein muss, damit sie aufgeht. Bei einer Zugabe ist es ihre Lektion. */
+export const needs = (id: LessonId, learned: Learned): LessonId | null => EXTRAS.find((e) => e.lesson.id === id)?.after.id ?? missingBefore(id, learned);
+
+/** Tasten, die in keiner früheren Lektion des Lernwegs vorkamen */
+export function newKeys(id: LessonId): readonly Key[] {
+  const known = new Set<Key>();
+  for (const lesson of LESSONS) {
+    if (!isFlight(lesson)) continue;
+    if (lesson.id === id) return lesson.keys.filter((key) => !known.has(key));
+    for (const key of lesson.keys) known.add(key);
+  }
+  return [];
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LESSONS } from '../src/school/lessons';
-import { covers, ENOUGH, examOffered, missingBefore, nextLesson, stateOf, type Learned } from '../src/school/progress';
+import { covers, ENOUGH, examOffered, missingBefore, needs, newKeys, nextLesson, stateOf, type Learned } from '../src/school/progress';
 
 const learned = (done: string[] = [], tries: Record<string, number> = {}): Learned => ({ done: new Set(done), tries });
 const open = (l: Learned) => LESSONS.filter(({ id }) => stateOf(id, l) === 'open').map(({ id }) => id);
@@ -43,5 +43,18 @@ describe('Lernweg', () => {
   it('die Zugabe öffnet sich mit ihrer Lektion', () => {
     expect(stateOf('numbers', learned())).toBe('locked');
     expect(stateOf('numbers', learned(['loading']))).toBe('open');
+  });
+
+  it('nennt, was zuerst dran ist, auch bei der Zugabe', () => {
+    expect(needs('circle', learned())).toBe('steer');
+    expect(needs('numbers', learned())).toBe('loading');
+  });
+
+  it('kennt die Tasten, die neu dazukommen', () => {
+    expect(newKeys('steer')).toEqual(['up', 'down']);
+    expect(newKeys('sink')).toEqual([]);
+    expect(newKeys('circle')).toEqual(['action', 'exit']);
+    expect(newKeys('landing')).toEqual(['brakes']);
+    expect(newKeys('loading')).toEqual([]);
   });
 });
