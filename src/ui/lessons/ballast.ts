@@ -1,11 +1,19 @@
+import { PLANES } from '../../config/planes';
 import type { Game } from '../../core/game';
-import { height, rivalNow, NEAR, TOP } from '../../school/ballast';
+import { curveOf, pointAt, rangeFor } from '../../flight/curve';
+import { polarOf, SPEED } from '../../flight/polar';
+import { polarChart } from '../polar-chart';
+import { ballast as lesson, height, rivalNow, NEAR, TANK, TOP } from '../../school/ballast';
 import { cloud, label, LAND, path, plane, up } from './art';
 import './ballast.css';
 import type { LessonView } from './view';
 
 /** So hoch reichen die Balken, in Metern */
 const SCALE = 1000;
+
+/** Die zwei Kurven bleiben stehen, nur der Punkt „du“ wandert. */
+const polarWith = (water: number) => polarOf(PLANES.discus, water);
+const [EMPTY, FULL] = [0, TANK].map((water) => curveOf(polarWith(water)));
 
 /** Du und das leichte Flugzeug als zwei Höhenbalken */
 function live(root: HTMLElement): (game: Game) => void {
@@ -14,12 +22,16 @@ function live(root: HTMLElement): (game: Game) => void {
     <div class="bw-bar bw-you"><i></i></div><div class="bw-bar bw-other"><i></i></div>
   </div>
   <div class="bw-names"><span><b>Du</b><small></small></span><span><b>Der andere</b><small>leer</small></span></div>
-  <p class="bw-lead"></p>`;
+  <p class="bw-lead"></p><div class="bw-curve" hidden></div>`;
   const find = <T extends Element = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const [mine, theirs] = [find('.bw-you i'), find('.bw-other i')];
   const chart = find('.bw');
   const water = find('.bw-names small');
   const lead = find('.bw-lead');
+  const holder = find('.bw-curve');
+  const curve = polarChart(holder, { mini: true });
+  const range = rangeFor([EMPTY, FULL]);
+  let heavy: boolean | null = null;
   let before: { time: number; mine: number; theirs: number } | null = null;
   return (game) => {
     // Hinter der Erklärseite steht das Flugzeug noch am Platz.
@@ -43,6 +55,21 @@ function live(root: HTMLElement): (game: Game) => void {
     chart.classList.toggle('bw-now', x > NEAR && game.state.phase === 'circling' && full);
     // Unterwegs zählt, wer vorn ist, im Aufwind, wer höher ist.
     const higher = a - b;
+    // Erst wenn man das Tempo gemerkt hat, kommt das Bild dazu.
+    holder.hidden = game.state.time - lesson.time < 1;
+    const loaded = litres > TANK / 2;
+    if (loaded !== heavy) {
+      heavy = loaded;
+      curve.update({
+        range,
+        curves: [
+          { curve: EMPTY, tone: 'main', faint: loaded, name: 'leer' },
+          { curve: FULL, tone: 'wet', faint: !loaded, name: 'voll Wasser' },
+        ],
+      });
+    }
+    // Im Kreis liegt man schräg, dort gilt die Kurve für den Geradeausflug nicht.
+    curve.you(game.state.phase === 'flying' ? pointAt(polarWith(litres), game.state.glider.speed / SPEED) : null);
     lead.textContent = other.x < NEAR ? (x > other.x + 80 ? 'Du bist voraus' : 'Gleichauf') : Math.abs(higher) < 15 ? 'Gleich hoch' : higher > 0 ? 'Du bist höher' : 'Er ist höher';
     lead.classList.toggle('bw-behind', other.x >= NEAR && higher < -15);
   };

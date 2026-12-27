@@ -144,7 +144,8 @@ function body(box: Box, data: ChartData, mini: boolean, numbers: boolean): strin
   }
   if (data.long) {
     const [px, py] = [x(first.long.speed), y(first.long.sink)];
-    const left = Math.max(box.x0 + 5, px - 100);
+    // Neben den Sinkwerten links muss Platz bleiben.
+    const left = Math.max(box.x0 + (numbers ? 42 : 5), px - 100);
     const top = Math.min(box.y1 - 18, py + 46);
     out += `<circle class="pc-spot" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.5"/>`
       + `<path class="pc-leader" d="M${(px - 2).toFixed(1)} ${(py + 7).toFixed(1)} L${(left + 55).toFixed(1)} ${(top - 13).toFixed(1)}"/>`

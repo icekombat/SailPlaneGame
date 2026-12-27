@@ -1,4 +1,8 @@
 import './loading.css';
+import { waterFor } from '../../config/planes';
+import { curveOf, rangeFor } from '../../flight/curve';
+import { polarOf } from '../../flight/polar';
+import { glideTo, polarChart } from '../polar-chart';
 import { LOADS, PLANE, climbRace, DAYS, dayRace, duration, glideRace, HEIGHT, positionAt, COURSE, type Day, type Leg, type Load } from '../../school/loading';
 import { drawGlider } from '../../render/glider';
 import { paletteAt, type Palette } from '../../render/palette';
@@ -334,10 +338,44 @@ const ROUNDS: readonly Round[] = [
   },
 ];
 
+// --- Zum Schluss: dieselben zwei Flugzeuge als Kurve ---
+
+const curveAt = (share: number) => curveOf(polarOf(PLANE, waterFor(PLANE) * share));
+const EMPTY = curveAt(0);
+
+/** Zeigt die Kurve des leichten Flugzeugs. Liefert eine Funktion, die Gewicht ein- und wieder auslädt. */
+function weightCurve(box: HTMLElement): (heavy: boolean) => void {
+  box.replaceChildren();
+  const chart = polarChart(box, { toggle: true });
+  const range = rangeFor([EMPTY, curveAt(1)]);
+  let share = 0;
+  let stop = () => {};
+  const paint = () => chart.update({
+    range,
+    curves: [
+      { curve: curveAt(share), tone: share > 0.5 ? 'heavy' : 'light', name: share > 0.5 ? 'schwer' : 'leicht' },
+      // Die alte Kurve bleibt blass stehen, damit man sieht, wohin die neue gerutscht ist.
+      ...(share > 0 ? [{ curve: EMPTY, tone: 'light' as const, faint: true, name: 'vorher: leicht' }] : []),
+    ],
+    line: true,
+    far: true,
+    long: true,
+  });
+  paint();
+  return (heavy) => {
+    stop();
+    stop = glideTo(share, heavy ? 1 : 0, (value) => {
+      share = value;
+      paint();
+    });
+  };
+}
+
 const workshop: Workshop = (root, solved) => {
   root.innerHTML = `<div class="lw">
     <ol class="lw-steps"></ol>
     <div class="lw-stage"><canvas role="img"></canvas></div>
+    <div class="lw-curve"></div>
     <div class="lw-side">
       <p class="lw-ask"></p>
       <div class="lw-choices"></div>
@@ -357,17 +395,22 @@ const workshop: Workshop = (root, solved) => {
   let t = 0;
   let current = race(ROUNDS[0].film);
   let done = false;
+  /** Die Rennen sind vorbei, jetzt kommt die Kurve dazu. */
+  let curving = false;
 
   const round = () => ROUNDS[index];
   const ended = () => pick !== null && !playing;
 
   const steps = () => {
-    const packing = index >= 2;
+    const packing = index >= 2 && !curving;
     const list = find('.lw-steps');
     list.classList.toggle('lw-days', packing);
     list.innerHTML = packing
       ? DAYS.map((day, i) => `<li class="${index - 2 === i ? 'lw-now' : ''} ${done || index - 2 > i ? 'lw-done' : ''}">${icon(day)}<span>Tag ${i + 1}: ${DAY_NAME[day.id]}</span></li>`).join('')
-      : ['Gleiten', 'Steigen', 'Packen'].map((name, i) => `<li class="${i === index ? 'lw-now' : ''} ${i < index ? 'lw-done' : ''}">${name}</li>`).join('');
+      : ['Gleiten', 'Steigen', 'Packen', 'Die Kurve'].map((name, i) => {
+        const now = curving ? 3 : index;
+        return `<li class="${i === now ? 'lw-now' : ''} ${i < now ? 'lw-done' : ''}">${name}</li>`;
+      }).join('');
   };
 
   // --- Zeichnen ---
@@ -463,24 +506,51 @@ const workshop: Workshop = (root, solved) => {
     // Beim Raten geht es immer weiter, beim Packen erst mit dem passenden Gepäck.
     const retry = index >= 2 && pick !== best;
     const final = index === ROUNDS.length - 1 && !retry;
-    page.dataset.state = final ? 'final' : 'said';
+    page.dataset.state = 'said';
     if (final) find('.lw-ask').textContent = 'Schwer ist schneller, leicht steigt besser.';
     find('.lw-said').textContent = said(pick!);
     const forward = find<HTMLButtonElement>('.lw-forward');
-    forward.textContent = retry ? 'Anders packen' : index === 0 ? 'Weiter zu Rennen 2' : index === 1 ? 'Jetzt packst du' : 'Zum zweiten Tag';
-    forward.hidden = final;
+    forward.textContent = retry ? 'Anders packen' : final ? 'Und warum?' : index === 0 ? 'Weiter zu Rennen 2' : index === 1 ? 'Jetzt packst du' : 'Zum zweiten Tag';
     find('.lw-next').hidden = false;
-    if (final && !done) {
-      done = true;
-      steps();
-      solved();
-    }
-    (final ? document.getElementById('workshop-done')! : forward).focus({ preventScroll: true });
-    if (final) document.getElementById('workshop-done')!.scrollIntoView({ block: 'nearest' });
+    forward.focus({ preventScroll: true });
   }
+
+  /** Erst nach den Rennen: dieselbe Sache als Kurve. Fertig ist, wer einmal Gewicht eingeladen hat. */
+  const curve = () => {
+    curving = true;
+    page.dataset.state = 'curve';
+    steps();
+    find('.lw-ask').textContent = 'Das ist die Kurve vom leichten Flugzeug. Lade Gewicht ein!';
+    find('.lw-said').textContent = '';
+    find('.lw-next').hidden = true;
+    const load = weightCurve(find('.lw-curve'));
+    let heavy = false;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'lw-choice lw-heavy';
+    button.textContent = 'Gewicht einladen';
+    button.addEventListener('click', (e) => {
+      if (e.detail > 1) return;
+      heavy = !heavy;
+      load(heavy);
+      button.textContent = heavy ? 'Gewicht ausladen' : 'Gewicht einladen';
+      button.className = `lw-choice lw-${heavy ? 'light' : 'heavy'}`;
+      find('.lw-ask').textContent = 'Schwer ist schneller, nicht schlechter im Gleiten.';
+      find('.lw-said').textContent = heavy
+        ? 'Die Kurve rutscht nach rechts, also zu mehr Tempo. Der gelbe Strich streift beide.'
+        : 'Leicht sinkt weniger: Der höchste Punkt der Kurve liegt höher.';
+      if (done) return;
+      done = true;
+      solved();
+      document.getElementById('workshop-done')!.scrollIntoView({ block: 'nearest' });
+    });
+    find('.lw-choices').replaceChildren(button);
+    button.focus({ preventScroll: true });
+  };
 
   find('.lw-forward').addEventListener('click', (e) => {
     if ((e as MouseEvent).detail >= 2) return;
+    if (index === ROUNDS.length - 1 && pick === round().best) return curve();
     if (!(index >= 2 && pick !== round().best)) index++;
     pick = null;
     t = 0;
