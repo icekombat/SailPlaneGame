@@ -1,0 +1,7 @@
+- Kartenübergreifend fliegen, damit alles dynamischer wirkt. Die Deutschlandtour könnte
+- andere Musik, eventuell individuelles auswählen 
+- Flugschule: die schwierigeren Kapitel sind unverständlich. Plan machen, wie mans am besten macht. Flugpolare sollten mit dargestellt werden, damit auch sowas mit flächenlast, Geschwindigkeit und gleitzahl besser rüberkommt
+- landschaften irgendwie verbessern
+- Flugplätze sollten besser dargestellt werden
+- Komplexität - Schwierigkeit mechanisch erhöhehen, Steuerung zu simpel für schwierige stufen
+- Game sollte nicht so unberechenbar sein. Manchmal verkackt man einfahc und kann nichts dafür
