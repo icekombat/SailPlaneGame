@@ -1,147 +1,153 @@
 import { describe, expect, it } from 'vitest';
 import { PLANES } from '../src/config/planes';
-import type { Game } from '../src/core/game';
 import { NO_CONTROLS, type Controls } from '../src/core/state';
-import { CLIMB, SPEED } from '../src/flight/polar';
 import { createInstructor } from '../src/school/instructor';
-import { judgeLesson, lessonGame, startLesson, verdict, type Outcome } from '../src/school/lessons';
-import { kilometres, minutes, RANGES, runOf, sinkAt, speed as lesson, type Point } from '../src/school/speed';
+import { judgeLesson, lessonGame, startLesson } from '../src/school/lessons';
+import { createStudent, LessonRun } from '../src/school/run';
+import { CATCH, kilometres, RANGES, RING_AHEAD, runOf, sinkAt, speed as lesson } from '../src/school/speed';
+import { checkLesson } from './school-help';
 
-type Pilot = (game: Game) => () => Partial<Controls>;
+type Hands = (run: LessonRun, tick: number) => Controls;
+const press = (c: Partial<Controls>): Controls => ({ ...NO_CONTROLS, ...c });
 
-function fly(pilot: Pilot, each?: (game: Game) => void) {
-  const game = lessonGame(lesson);
-  startLesson(lesson, game);
-  const steer = pilot(game);
-  let outcome: Outcome | null = null;
-  const coach = new Set<string>();
-  while (!(outcome = judgeLesson(lesson, game))) {
-    game.step({ ...NO_CONTROLS, ...steer() });
-    coach.add(lesson.coach(game, 'Leertaste'));
-    each?.(game);
+function fly(hands: Hands, run = new LessonRun(lesson), choose = 2) {
+  for (let t = 0; !run.outcome && t < 120 * 300; t++) {
+    if (run.guide?.frozen && run.guide.step!.wait === 'answer') run.guide.answer(choose);
+    run.tick(hands(run, t));
   }
-  return { outcome, game, coach, seconds: game.state.time - lesson.time };
+  return run;
 }
-const instructor: Pilot = (game) => createInstructor(lesson, game);
-const height = ({ state: { glider: g }, world }: Game) => g.alt - world.heightAt(g.x);
-const kmh = (game: Game) => game.state.glider.speed / SPEED;
-/** Folgt dem Tipp mit Verzögerung und kennt nur ganz oder gar nicht. */
-const beginner = (delay: number): Pilot => (game) => {
-  const late: number[] = [];
-  return () => {
-    late.push([1, 0, -1, 0][Math.min(3, runOf(game).step)]);
-    return { stick: late.length > delay * 120 ? late[late.length - 1 - Math.round(delay * 120)] : 0 };
+/** Tut, was der Lehrer sagt, aber erst nach `seconds`. Knöpfe wirken je Druck nur einmal, wie im Spiel. */
+const slow = (seconds: number): Hands => {
+  let student: (() => Controls) | null = null;
+  const delay = Math.round(seconds * 120);
+  const seen: Controls[] = [];
+  let waited = 0;
+  let last = NO_CONTROLS;
+  return (run) => {
+    student ??= createStudent(run);
+    const now = student();
+    // Steht das Spiel, schaut man erst und drückt dann.
+    if (run.guide?.frozen) {
+      if (waited++ < delay) return NO_CONTROLS;
+      waited = 0;
+      return now;
+    }
+    seen.push(now);
+    const late = seen[seen.length - 1 - delay] ?? NO_CONTROLS;
+    const c = { ...late, action: late.action && !last.action, exit: late.exit && !last.exit };
+    last = late;
+    return c;
   };
 };
+const then = (alone: (run: LessonRun) => Controls): Hands => {
+  let student: (() => Controls) | null = null;
+  return (run) => {
+    student ??= createStudent(run);
+    return run.guide && !run.guide.finished ? student() : alone(run);
+  };
+};
+function recover(run: LessonRun): number {
+  for (let tries = 1; tries <= 3; tries++) {
+    run = run.canRewind ? run.rewind() : new LessonRun(lesson);
+    fly(slow(0.5), run);
+    if (run.outcome === 'done') return tries;
+  }
+  return Infinity;
+}
 
-describe('Lektion „Die richtige Fahrt“', () => {
-  it('der Fluglehrer fliegt alle drei Fahrten und endet hoch genug', () => {
-    const { outcome, game, seconds } = fly(instructor);
-    expect(outcome).toBe('done');
-    expect(seconds).toBeGreaterThan(12);
-    expect(seconds).toBeLessThan(25);
-    expect(height(game)).toBeGreaterThan(400);
-    expect(runOf(game).points.map((p) => Math.round(p.speed))).toEqual([68, 100, 195]);
-  });
+describe('Lektion Das richtige Tempo', () => {
+  it('ist verständlich, und wer mitmacht, schafft sie', () => checkLesson(lesson));
 
-  it('gelingt auch mit langsamer Reaktion', () => {
-    for (const delay of [0.3, 0.8, 1.5]) expect(fly(beginner(delay)).outcome, `${delay} s`).toBe('done');
-  });
-
-  it('gelingt auch, wer nur tippt statt zu halten', () => {
-    const tapping: Pilot = (game) => () => {
-      const { step } = runOf(game);
-      const speed = kmh(game);
-      const [low, high] = [[66, 80], [97, 108], [160, 185], [97, 108]][Math.min(3, step)];
-      // Entscheidet nur alle 0,3 Sekunden neu.
-      if (Math.floor(game.state.time / 0.3) % 2) return {};
-      return { stick: speed > high ? 1 : speed < low ? -1 : 0 };
-    };
-    expect(fly(tapping).outcome).toBe('done');
-  });
-
-  it('wer nichts tut, schafft es nicht', () => {
-    const { outcome, game } = fly(() => () => ({}));
-    expect(outcome).toBe('late');
-    expect(lesson.progress(game)).toBe(0);
-  });
-
-  it('wer nach dem Schnellflug nicht loslässt, hat nicht verstanden, worum es geht', () => {
-    const { outcome, coach } = fly((game) => () => ({ stick: [1, 0, -1, -1][Math.min(3, runOf(game).step)] }));
-    expect(outcome).toBe('low');
-    expect([...coach].join()).toContain('Lass los');
-  });
-
-  it('typische Fehler enden immer mit einem passenden Text', () => {
-    const cases: Array<[string, Pilot, Outcome]> = [
-      ['nur gedrückt', () => () => ({ stick: -1 }), 'low'],
-      ['nur gezogen', () => () => ({ stick: 1 }), 'late'],
-      ['Klappen draußen', () => () => ({ brakes: true }), 'low'],
-      ['kreist', (game) => () => ({ action: game.state.phase === 'flying' }), 'late'],
-    ];
-    for (const [name, pilot, expected] of cases) {
-      const { outcome, game, coach } = fly(pilot);
-      expect(outcome, name).toBe(expected);
-      expect(verdict(lesson, outcome, game), name).not.toMatch(/Aufwind|Straße/);
-      if (name === 'Klappen draußen') expect([...coach].join()).toContain('Bremsklappen');
-      if (name === 'kreist') expect([...coach].join()).toContain('Kreisen hilft hier nicht');
-    }
-    expect(fly((game) => () => ({ stick: [1, 0, -1, 0][Math.min(3, runOf(game).step)], brakes: true })).outcome).not.toBe('done');
-  });
-
-  it('der Punkt auf der Kurve passt in jedem Augenblick zu Fahrtmesser und Vario', () => {
-    let worst = 0;
-    fly(instructor, (game) => {
-      const { glider: g } = game.state;
-      expect(g.lift).toBe(0);
-      worst = Math.max(worst, Math.abs(sinkAt(game, kmh(game)) + g.reading / CLIMB));
-    });
-    // Das Vario rechnet mit dem Widerstand eines Schritts vorher.
-    expect(worst).toBeLessThan(0.05);
-  });
-
-  it('langsam bleibt man immer am längsten oben, bei mittlerer Fahrt kommt man immer am weitesten', () => {
+  it('die drei Fähnchen stehen deutlich auseinander, dazwischen reicht am weitesten', () => {
+    const run = fly(slow(0));
+    const [langsam, schnell, mitte] = runOf(run.game).points.map(kilometres);
+    expect(mitte).toBeCloseTo(PLANES.ls4.polar.glide, 0);
+    expect(mitte - langsam).toBeGreaterThan(7);
+    expect(langsam - schnell).toBeGreaterThan(7);
     const game = lessonGame(lesson);
-    const points = RANGES.map(({ from, to }) => Array.from({ length: 11 }, (_, i): Point => {
-      const speed = from + ((to - from) * i) / 10;
-      return { speed, sink: sinkAt(game, speed) };
+    for (const { from, to } of [RANGES[0], RANGES[1]]) {
+      for (const v of [from, to]) expect(kilometres({ speed: v, sink: sinkAt(game, v) })).toBeLessThan(mitte - 4);
+    }
+  });
+
+  it('auch wer spät reagiert, schafft es in unter zwei Minuten', () => {
+    for (const delay of [0.3, 1.5, 3]) {
+      const run = fly(slow(delay));
+      expect(run.outcome, `${delay} s`).toBe('done');
+      expect(run.game.state.time).toBeLessThan(60);
+    }
+  });
+
+  it('nur mit dem richtigen Tempo kommt man durch den Ring', () => {
+    expect(fly(then(() => NO_CONTROLS)).outcome).toBe('done');
+    for (const stick of [1, -1]) {
+      const run = fly(then(() => press({ stick })));
+      expect(['low', 'ground'], `${stick}`).toContain(run.outcome);
+      expect(recover(run), `${stick}`).toBe(1);
+    }
+    // Schnell hin und kurz vorher hochziehen hilft nicht.
+    const trick = fly(then((r) => {
+      const { ring } = runOf(r.game);
+      const left = ring ? ring.x - r.game.state.glider.x : RING_AHEAD;
+      return press({ stick: left > 1500 ? -1 : 1 });
     }));
-    const [slow, middle, fast] = points;
-    for (const other of [...middle, ...fast]) for (const p of slow) expect(minutes(p)).toBeGreaterThan(minutes(other));
-    for (const other of [...slow, ...fast]) for (const p of middle) expect(kilometres(p)).toBeGreaterThan(kilometres(other));
+    expect(trick.outcome).toBe('low');
   });
 
-  it('die gezeigten Zahlen sind die des Datenblatts', () => {
-    const game = lessonGame(lesson);
-    const { glide, glideSpeed, sink, sinkSpeed } = PLANES.ls4.polar;
-    const at = (speed: number): Point => ({ speed, sink: sinkAt(game, speed) });
-    expect(kilometres(at(glideSpeed))).toBeCloseTo(glide, 5);
-    expect(sinkAt(game, sinkSpeed)).toBeCloseTo(sink, 5);
-    expect(minutes(at(glideSpeed))).toBeCloseTo((glide / glideSpeed) * 60, 5);
-    expect(verdict(lesson, 'done', game)).toBe(
-      'In ruhiger Luft sinkt die LS 4 mit 75 km/h am wenigsten: 0,61 m/s. Mit 100 km/h kommt sie am weitesten, bei 0,69 m/s. '
-      + 'Mit 195 km/h sind es schon 2,7 m/s. Deine Kurve heißt Polare, jedes Muster hat seine eigene.',
-    );
-  });
-
-  it('Luft und Land sind überall ruhig, wohin man in der Übung kommt', () => {
-    const { world, air } = lessonGame(lesson);
-    let [low, high] = [Infinity, -Infinity];
-    for (let x = 0; x < 24000; x += 50) {
-      const ground = world.heightAt(x);
-      [low, high] = [Math.min(low, ground), Math.max(high, ground)];
-      for (const h of [50, 200, 500, 1200]) expect(air.liftAt(x, ground + h, 20)).toBeCloseTo(0, 9);
+  it('wer nach dem Schnellflug nicht loslässt, bekommt trotzdem die Frage', () => {
+    let student: (() => Controls) | null = null;
+    let held = false;
+    const run = new LessonRun(lesson);
+    for (let t = 0; t < 120 * 60 && run.guide!.step?.wait !== 'answer'; t++) {
+      student ??= createStudent(run);
+      held ||= runOf(run.game).points.length === 2;
+      run.tick(held ? press({ stick: -1 }) : student());
     }
-    expect(high - low).toBeLessThan(20);
+    expect(run.guide!.step?.wait).toBe('answer');
+    expect(runOf(run.game).points).toHaveLength(3);
+    expect(run.guide!.answer(1)).toBe(false);
+    expect(fly(slow(0.5), run).outcome).toBe('done');
   });
 
-  it('öfter nach dem Stand zu fragen ändert nichts', () => {
-    const once = fly(instructor).seconds;
-    expect(fly(instructor, (game) => [1, 2, 3].forEach(() => lesson.progress(game))).seconds).toBeCloseTo(once, 6);
+  it('wer die Taste nur antippt und dann nichts tut, darf noch einmal', () => {
+    let tapped = false;
+    let student: (() => Controls) | null = null;
+    const run = fly((r) => {
+      student ??= createStudent(r);
+      if (r.guide?.step?.key !== 'up') return student();
+      const c = press({ stick: tapped ? 0 : 1 });
+      tapped = true;
+      return c;
+    });
+    expect(run.outcome).toBe('ground');
+    expect(recover(run)).toBeLessThanOrEqual(2);
   });
 
-  it('jeder Rat passt am Handy in zwei Zeilen', () => {
-    const texts = [instructor, beginner(1), (() => () => ({ stick: -1 })) as Pilot].flatMap((p) => [...fly(p).coach]);
-    for (const text of texts) expect(text.length, text).toBeLessThan(85);
+  it('wildes Drücken endet nie in einer Sackgasse', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      let n = seed;
+      let c = NO_CONTROLS;
+      const run = fly((_, t) => {
+        if (t % 40 === 0) {
+          n = (n * 48271) % 2147483647;
+          c = press({ stick: (n % 3) - 1, action: n % 5 === 0 });
+        }
+        return t % 40 ? { ...c, action: false, exit: false } : c;
+      });
+      expect(run.outcome, `${seed}`).not.toBeNull();
+      if (run.outcome !== 'done') expect(recover(run), `${seed}`).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('der Lehrer macht es vor', () => {
+    const game = lessonGame(lesson);
+    startLesson(lesson, game);
+    const teacher = createInstructor(lesson, game);
+    let outcome = null;
+    while (!(outcome = judgeLesson(lesson, game))) game.step(teacher());
+    expect(outcome).toBe('done');
+    const { ring } = runOf(game);
+    expect(game.state.glider.alt).toBeGreaterThan(ring!.alt - CATCH);
   });
 });

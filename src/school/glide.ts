@@ -5,17 +5,17 @@ import type { Game } from '../core/game';
 import { clamp } from '../core/math';
 import { NO_CONTROLS } from '../core/state';
 import { GLIDE } from '../flight/polar';
-import { calm, flyRival, told, type FlightLesson } from './lesson';
+import { aloneSince, calm, flyRival, told, type FlightLesson } from './lesson';
 
 const MINE = PLANES.ls4;
 const OTHER = PLANES.k8;
-const BEST = PLANES.eta;
 export const HEIGHT = 500;
-/** Echte Kilometer bis zum Ziel. Die LS 4 kommt gut 20 weit, wer dauernd zieht, nur 17. */
-export const GOAL = 18;
-/** Hier regt der Rat zu einem Versuch an, der Fluglehrer macht ihn vor. */
-const TRY = [6, 9.5] as const;
-const TRY_SECONDS = 1.2;
+/** Echte Kilometer bis zum Ziel. Die LS 4 kommt gut 20 weit, wer dauernd zieht, nur gut 17. */
+export const GOAL = 18.5;
+/** Beim Vormachen zieht der Lehrer einmal in dieser Zeit */
+const TRY = [6, 8] as const;
+/** Spätestens hier geht die Stunde weiter, auch wenn jemand nur kurz getippt hat. */
+const LATEST_KM = 5;
 
 /** So viele Meter im Spiel zeigen wir als einen echten Kilometer, dann passt die Strecke zur echten Gleitzahl. */
 const KM = 1000 * GLIDE;
@@ -55,30 +55,60 @@ export function rivalFlight(): readonly Glide[] {
   return (rival = track);
 }
 
-const number = (v: number) => v.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+/** Tempo im Vergleich zum besten: 1 ist ruhiges Gleiten */
+const pace = ({ state: { glider: g } }: Game) => g.speed / g.plane!.bestSpeed;
+
+/** So weit käme man vom Start aus, wenn man ab jetzt alles richtig macht. */
+const possible = (game: Game) => {
+  const { km, height } = glideOf(game);
+  return km + (height * MINE.polar.glide) / 1000;
+};
 
 export const glide: FlightLesson = {
   ...told('glide'),
   keys: ['up', 'down'],
-  success: (game) => {
-    const left = Math.round(glideOf(game).height / 10) * 10;
-    return `${left < 40 ? 'Das war knapp' : `Du hast sogar noch ${left} m Höhe`}. Die K 8 kommt von dort oben nur ${number(rivalFlight().at(-1)!.km)} km weit. Aus 1.000 m schafft sie ${OTHER.polar.glide}\u00a0km, die LS 4 rund 40 und die eta ${BEST.polar.glide}.`;
-  },
+  steps: [
+    {
+      say: 'Gleich startet ein altes Flugzeug neben dir. Welches kommt weiter?',
+      wait: 'answer',
+      options: ['Das alte', 'Meins', 'Beide gleich'],
+      right: 1,
+      wrong: 'Gute Vermutung! Deins ist aber viel glatter gebaut. Tipp noch mal.',
+    },
+    { say: 'Schauen wir es uns an. Die gelbe Linie zeigt, wie weit deine Höhe reicht.', spot: 'live', until: (_, s) => s > 4 },
+    {
+      say: 'Zieh kurz {up}. Was macht die gelbe Linie?',
+      key: 'up',
+      spot: 'live',
+      wait: 'key',
+      wrong: 'Fast! Zum Ziehen brauchst du {up}.',
+      until: (game, s) => (s > 2 && pace(game) < 0.82) || glideOf(game).km > LATEST_KM,
+    },
+    {
+      say: 'Ziehst du, wird die Linie kürzer. Lass los, dann wächst sie wieder.',
+      spot: 'live',
+      until: (game, s) => (s > 2 && pace(game) > 0.95 && pace(game) < 1.08) || s > 5,
+    },
+    { say: 'Deine Höhe ist Strecke. Ruhig geradeaus kommst du am weitesten.', spot: 'live', wait: 'ok' },
+  ],
+  success: (game) =>
+    `${glideOf(game).height < 15 ? 'Das war knapp, aber es hat gereicht' : 'Du hattest sogar noch Höhe übrig'}. `
+    + 'Das alte Flugzeug musste schon weit vor dem Platz landen.',
   failures: {
-    ground: 'Die Höhe war zu früh aufgebraucht. Nase hoch, Nase runter, Klappen und Kreise kosten Strecke. Lass die LS 4 diesmal einfach gleiten.',
-    late: 'Das hat zu lange gedauert. Flieg geradeaus und lass die LS 4 einfach gleiten.',
+    ground: 'Deine Höhe war vor dem Platz aufgebraucht. Lass diesmal los und gleite ruhig.',
+    late: 'Das hat zu lange gedauert. Lass los und flieg einfach geradeaus.',
   },
   weather: 'blue',
   seed: 9,
   // Ganz eben, damit die Rechnung Höhe mal Gleitzahl überall genau aufgeht.
   region: { ...calm(REGIONS.heide), hills: [0, 0], plain: 0 },
   plane: { id: MINE.id },
-  rival: { id: OTHER.id, name: 'K 8', pilot: () => () => NO_CONTROLS },
+  rival: { id: OTHER.id, name: 'altes Flugzeug', pilot: () => () => NO_CONTROLS },
   style: 'own',
   pilot: (game) => () => {
-    // Einmal kurz ziehen, damit man sieht, wie der Weg schrumpft, sonst gleiten lassen.
-    const t = game.state.time - glide.time - TRY[0] - 1;
-    return { ...NO_CONTROLS, stick: t > 0 && t < TRY_SECONDS ? 1 : 0 };
+    // Einmal kurz ziehen, damit man sieht, wie die Linie schrumpft, sonst gleiten lassen.
+    const t = game.state.time - glide.time;
+    return { ...NO_CONTROLS, stick: aloneSince(game) === glide.time && t > TRY[0] && t < TRY[1] ? 1 : 0 };
   },
   time: 2 * TUNING.day.secondsPerHour,
   longest: 60,
@@ -86,19 +116,11 @@ export const glide: FlightLesson = {
   progress: (game) => clamp(glideOf(game).km / GOAL, 0, 1),
   end: () => Infinity,
   coach: (game) => {
-    const { glider: g, phase, time } = game.state;
-    if (phase === 'circling') return 'Im Kreis kommst du nicht voran. Weiter geradeaus: → oder „Weiter“';
-    if (g.brakes > 0.2) return 'Klappen rein! Damit kommst du kaum noch voran';
-    const t = time - glide.time;
-    const ratio = g.speed / g.plane!.bestSpeed;
-    if (ratio < 0.9) return 'Zu langsam, dein Weg wird kürzer. Loslassen, dann holt sie sich die Fahrt zurück';
-    if (ratio > 1.12) return 'Zu schnell, das frisst Höhe. Loslassen, dann wird sie von selbst langsamer';
-    const { height, reach } = glideOf(game);
-    if (reach < GOAL) return 'Das wird knapp. Jetzt nichts mehr verschenken und ruhig weitergleiten';
-    if (height < 130) return 'Auch dicht über dem Boden nicht ziehen: Deine Höhe reicht';
-    if (t < TRY[0]) return 'Nichts drücken: Die LS 4 gleitet von selbst am besten';
-    if (t < TRY[1]) return 'Kleiner Versuch: Nase kurz hoch, dann loslassen. Was macht dein Weg im Bild?';
-    if (t < 17) return 'Die K 8 sinkt etwa so schnell wie du, kommt dabei aber langsamer voran';
-    return 'Deine Linie endet hinter dem Ziel: Die Höhe reicht. Lass sie gleiten';
+    if (possible(game) < GOAL) return 'Bis zum Platz reicht es nicht mehr. Lass los und gleite ruhig';
+    if (pace(game) < 0.9) return 'Zu langsam: Die Linie wird kürzer. Lass einfach los';
+    if (pace(game) > 1.12) return 'Zu schnell: Das kostet viel Höhe. Lass einfach los';
+    if (glideOf(game).height < 130) return 'Auch dicht über dem Boden: nicht ziehen. Deine Höhe reicht';
+    if (glideOf(game).reach < GOAL) return 'Das wird knapp. Ganz ruhig weitergleiten, nichts drücken';
+    return 'Deine Linie geht bis hinter den Platz. Nichts drücken!';
   },
 };

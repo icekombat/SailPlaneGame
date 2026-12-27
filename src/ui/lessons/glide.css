@@ -1,16 +1,40 @@
+#lesson-art .big { font-size: 21px; }
+#lesson-art .house { fill: #f3e3c3; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+#lesson-art .window { fill: #4a93d8; stroke: var(--ink); stroke-width: 1.5; }
+#lesson-art .balcony, #lesson-art .body { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+#lesson-art .head { fill: #ffcf9e; stroke: var(--ink); stroke-width: 1.8; }
+#lesson-art .fly { fill: none; stroke-width: 3; stroke-dasharray: 7 6; }
+#lesson-art .fly.old { stroke: #1f5fae; }
+#lesson-art .fly.mine { stroke: #f2a11c; }
+#lesson-art .paper { stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+#lesson-art .paper.old { fill: #a9cdf5; }
+#lesson-art .paper.mine { fill: #ffd36b; }
+
 .glide-live svg { display: block; width: 100%; overflow: visible; }
-.glide-live path { fill: none; stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.glide-live .ahead { stroke-width: 2; stroke-dasharray: 1 5; }
-.glide-live .ground, .glide-live .goal { stroke: rgb(255 255 255 / 55%); stroke-width: 1.5; }
-.glide-live .goal { stroke: #fff; }
-.glide-live .flag { fill: #fff; }
-.glide-live .mine { stroke: #ffd36b; }
-.glide-live .other { stroke: #a9cdf5; }
-.glide-live circle.mine { fill: #ffd36b; }
-.glide-live circle.other { fill: #a9cdf5; }
-.glide-live dl { display: grid; grid-template-columns: auto auto 1fr; gap: 1px 10px; align-items: baseline; margin-top: 5px; white-space: nowrap; }
-.glide-live dt.mine { color: #ffd36b; }
-.glide-live dt.other { color: #a9cdf5; }
-.glide-live dt { font-weight: 700; }
-.glide-live b { font-size: 1.25em; }
-.glide-live dd.reach { text-align: right; }
+.glide-live path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.glide-live .ground { stroke: #8fb873; stroke-width: 3; }
+.glide-live .field { stroke: #fff; stroke-width: 6; stroke-linecap: butt; }
+.glide-live .flag { stroke: #fff; stroke-width: 2; }
+.glide-live text { fill: #fff; font-size: 14px; text-anchor: middle; }
+.glide-live .mine { stroke: #ffd36b; stroke-width: 3; }
+.glide-live .other { stroke: #a9cdf5; stroke-width: 2.5; }
+.glide-live .ahead { stroke-dasharray: 6 5; }
+.glide-live .tank { stroke: #ff9d5c; stroke-width: 6; stroke-linecap: butt; opacity: 0.85; }
+.glide-live .end { stroke: #ffd36b; stroke-width: 3; }
+.glide-live circle.mine { fill: #ffd36b; stroke: none; }
+.glide-live circle.other { fill: #a9cdf5; stroke: none; }
+.glide-live p { margin: 3px 0 0; }
+.glide-live .who { display: flex; gap: 14px; font-weight: 700; }
+.glide-live .who .mine { color: #ffd36b; }
+.glide-live .who .other { color: #a9cdf5; }
+.glide-live .verdict { color: #a6ec9a; font-weight: 700; }
+.glide-live.short .verdict { color: #ffab9b; }
+.glide-live.asking :is(.ahead, .end) { visibility: hidden; }
+.glide-live.asking .verdict { color: #ffd36b; }
+
+@media (pointer: coarse), (max-width: 760px), (max-height: 480px) {
+  body #lesson-live:has(.glide-live) { width: min(360px, 94vw); }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  body #lesson-live:has(.glide-live) { width: min(300px, 100vw - 470px); }
+}

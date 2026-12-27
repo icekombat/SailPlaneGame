@@ -4,86 +4,131 @@ import { TUNING } from '../src/config/tuning';
 import type { Game } from '../src/core/game';
 import { NO_CONTROLS, type Controls } from '../src/core/state';
 import { glide, glideOf, GOAL, HEIGHT, rivalFlight } from '../src/school/glide';
-import { createInstructor } from '../src/school/instructor';
-import { judgeLesson, lessonGame, startLesson, verdict, type Outcome } from '../src/school/lesson';
+import { lessonGame, startLesson } from '../src/school/lesson';
+import { createStudent, LessonRun } from '../src/school/run';
+import { checkLesson } from './school-help';
 
-type Hands = (t: number, game: Game) => Partial<Controls>;
+type Hands = (run: LessonRun, tick: number) => Controls;
+const press = (c: Partial<Controls>): Controls => ({ ...NO_CONTROLS, ...c });
 
-function fly(hands: Hands, watch?: (game: Game, t: number) => void) {
-  const game = lessonGame(glide);
-  startLesson(glide, game);
-  let outcome: Outcome | null = null;
-  while (!(outcome = judgeLesson(glide, game))) {
-    const t = game.state.time - glide.time;
-    game.step({ ...NO_CONTROLS, ...hands(t, game) });
-    const advice = glide.coach(game, 'Leertaste');
-    expect(advice.length).toBeGreaterThan(10);
-    expect(advice.length, advice).toBeLessThan(85);
-    watch?.(game, t);
+/** Fliegt mit eigenen Händen. Fragen beantwortet `choose`. */
+function fly(hands: Hands, run = new LessonRun(glide), choose = 1) {
+  for (let t = 0; !run.outcome && t < 120 * 200; t++) {
+    if (run.guide?.frozen && run.guide.step!.wait === 'answer') run.guide.answer(choose);
+    run.tick(hands(run, t));
   }
-  return { outcome, game, seconds: game.state.time - glide.time, text: verdict(glide, outcome, game) };
+  return run;
+}
+/** Tut, was der Lehrer sagt, aber erst nach `seconds`. Knöpfe wirken je Druck nur einmal, wie im Spiel. */
+const slow = (seconds: number): Hands => {
+  let student: (() => Controls) | null = null;
+  const delay = Math.round(seconds * 120);
+  const seen: Controls[] = [];
+  let waited = 0;
+  let last = NO_CONTROLS;
+  return (run) => {
+    student ??= createStudent(run);
+    const now = student();
+    // Steht das Spiel, schaut man erst und drückt dann.
+    if (run.guide?.frozen) {
+      if (waited++ < delay) return NO_CONTROLS;
+      waited = 0;
+      return now;
+    }
+    seen.push(now);
+    const late = seen[seen.length - 1 - delay] ?? NO_CONTROLS;
+    const c = { ...late, action: late.action && !last.action, exit: late.exit && !last.exit };
+    last = late;
+    return c;
+  };
+};
+/** Sagt ja zu jeder Frage des Lehrers und macht allein, was `alone` vorgibt */
+const then = (alone: Controls): Hands => {
+  let student: (() => Controls) | null = null;
+  return (run) => {
+    student ??= createStudent(run);
+    return run.guide && !run.guide.finished ? student() : alone;
+  };
+};
+/** Nach einem Fehler geht es am letzten Schritt weiter, spätestens beim dritten Mal klappt es. */
+function recover(run: LessonRun): number {
+  for (let tries = 1; tries <= 4; tries++) {
+    run = run.canRewind ? run.rewind() : new LessonRun(glide);
+    fly(slow(0.5), run);
+    if (run.outcome === 'done') return tries;
+  }
+  return Infinity;
 }
 
-/** Zieht oder drückt nur in dieser Zeit. */
-const held = (stick: number, from: number, to: number): Hands => (t) => ({ stick: t >= from && t < to ? stick : 0 });
+describe('Lektion Wie weit kommst du?', () => {
+  it('ist verständlich, und wer mitmacht, schafft sie', () => checkLesson(glide));
 
-describe('Lektion Gleitzahl', () => {
-  it('die Luft ist völlig ruhig und der Boden eben', () => {
-    fly(() => ({}), (game) => {
-      expect(game.state.glider.lift).toBeCloseTo(0, 6);
-      expect(game.world.heightAt(game.state.glider.x)).toBe(0);
+  it('auch wer spät reagiert oder zuerst falsch tippt, kommt an, in unter zwei Minuten', () => {
+    for (const delay of [0, 1.5, 3]) {
+      const run = fly(slow(delay));
+      expect(run.outcome, `${delay} s`).toBe('done');
+      expect(run.game.state.time - glide.time).toBeLessThan(60);
+    }
+    const run = new LessonRun(glide);
+    expect(run.guide!.answer(0)).toBe(false);
+    expect(run.guide!.mistakes).toBe(1);
+    expect(fly(slow(1), run).outcome).toBe('done');
+  });
+
+  it('wer nur kurz tippt, bleibt nicht hängen', () => {
+    let student: (() => Controls) | null = null;
+    let tapped = false;
+    const run = fly((r) => {
+      student ??= createStudent(r);
+      if (r.guide?.step?.key !== 'up') return r.guide && !r.guide.finished ? student() : NO_CONTROLS;
+      const c = press({ stick: tapped ? 0 : 1 });
+      tapped = true;
+      return c;
     });
+    expect(run.outcome).toBe('done');
+    expect(run.guide!.finished).toBe(true);
   });
 
-  it('loslassen reicht, der Fluglehrer kommt trotz seines Versuchs an', () => {
-    const calm = fly(() => ({}));
-    expect(calm.outcome).toBe('done');
-    expect(calm.seconds).toBeGreaterThan(25);
-    expect(calm.seconds).toBeLessThan(45);
-    const game = lessonGame(glide);
-    startLesson(glide, game);
-    const teacher = createInstructor(glide, game);
-    let outcome: Outcome | null = null;
-    let slowest = Infinity;
-    while (!(outcome = judgeLesson(glide, game))) {
-      game.step(teacher());
-      slowest = Math.min(slowest, game.state.glider.speed / game.state.glider.plane!.bestSpeed);
-    }
-    expect(outcome).toBe('done');
-    expect(slowest).toBeLessThan(0.9);
-  });
-
-  it('wer dauernd eingreift, kommt nicht an und erfährt, warum', () => {
-    const mistakes: Record<string, Hands> = {
-      ziehen: () => ({ stick: 1 }),
-      druecken: () => ({ stick: -1 }),
-      klappen: () => ({ brakes: true }),
-      'kurz Klappen': (t) => ({ brakes: t > 5 && t < 7 }),
-      kreisen: (_, game) => ({ action: game.state.phase === 'flying' }),
-      wild: (t) => ({ stick: t % 4 < 1 ? 1 : t % 4 > 2 && t % 4 < 3 ? -1 : 0 }),
-    };
-    for (const [name, hands] of Object.entries(mistakes)) {
-      const { outcome, text } = fly(hands);
-      expect(outcome, name).toBe('ground');
-      expect(text, name).toContain('einfach gleiten');
+  it('wer allein dauernd zieht oder drückt, kommt nicht an und darf gleich weiterüben', () => {
+    for (const stick of [1, -1]) {
+      const run = fly(then(press({ stick })));
+      expect(run.outcome, `${stick}`).toBe('ground');
+      expect(glide.failures!.ground).toContain('Lass diesmal los');
+      expect(recover(run), `${stick}`).toBeLessThanOrEqual(2);
     }
   });
 
-  it('ein kurzer Versuch und eine träge Hand werden verziehen', () => {
-    expect(fly(held(1, 6.5, 9.5)).outcome).toBe('done');
-    expect(fly(held(1, 0, 10)).outcome).toBe('done');
-    expect(fly(held(-1, 7, 8)).outcome).toBe('done');
-    // Folgt dem Rat zum Versuch und lässt erst 0,3 Sekunden nach dem nächsten Rat wieder los.
-    let slowSince = 0;
-    const learner: Hands = (t, game) => {
-      if (!slowSince && glide.coach(game, '').startsWith('Zu langsam')) slowSince = t;
-      return { stick: t > 6.3 && (!slowSince || t < slowSince + 0.3) ? 1 : 0 };
-    };
-    expect(fly(learner).outcome).toBe('done');
-    expect(slowSince).toBeGreaterThan(0);
+  it('wildes Drücken endet nie in einer Sackgasse', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      let n = seed;
+      let c = NO_CONTROLS;
+      const run = fly((_, t) => {
+        if (t % 40 === 0) {
+          n = (n * 48271) % 2147483647;
+          c = press({ stick: (n % 3) - 1, action: n % 5 === 0, exit: n % 7 === 0 });
+        }
+        return t % 40 ? { ...c, action: false, exit: false } : c;
+      });
+      expect(run.outcome, `${seed}`).not.toBeNull();
+      if (run.outcome !== 'done') expect(recover(run), `${seed}`).toBeLessThanOrEqual(4);
+    }
   });
 
-  it('die gezeigten Zahlen sind die echten', () => {
+  it('der Rat passt zur Lage', () => {
+    const run = new LessonRun(glide);
+    const student = createStudent(run);
+    const heard = new Set<string>();
+    while (!run.outcome) {
+      const alone = run.guide!.finished;
+      run.tick(alone ? press({ stick: 1 }) : student());
+      if (alone) heard.add(glide.coach(run.game, '{action}'));
+    }
+    const all = [...heard].join(' ');
+    expect(all).toContain('Zu langsam');
+    expect(all).toContain('reicht es nicht mehr');
+  });
+
+  it('gerechnet wird mit den echten Werten', () => {
     const start = lessonGame(glide);
     startLesson(glide, start);
     start.step(NO_CONTROLS);
@@ -92,32 +137,15 @@ describe('Lektion Gleitzahl', () => {
     expect(reach).toBeCloseTo((HEIGHT * PLANES.ls4.polar.glide) / 1000, 1);
     const landed = rivalFlight().at(-1)!;
     expect(landed.km).toBeCloseTo((HEIGHT * PLANES.k8.polar.glide) / 1000, 1);
-    expect(landed.height).toBeLessThan(1);
     expect(landed.km).toBeLessThan(GOAL);
-    // Was der Höhenmesser am Ziel zeigt, passt zur versprochenen Gleitzahl.
-    const { game, text } = fly(() => ({}));
-    expect((GOAL * 1000) / (HEIGHT - glideOf(game).height)).toBeCloseTo(PLANES.ls4.polar.glide, 0);
-    expect(text).toContain('60 m Höhe');
-    expect(text).toContain('13,5 km');
-  });
-
-  it('die Vorhersage stimmt und schrumpft bei jedem Eingriff', () => {
-    const best = (HEIGHT * PLANES.ls4.polar.glide) / 1000;
-    for (const stick of [1, -1]) {
-      let reach = 0;
-      const { game } = fly(held(stick, 3, 99), (g, t) => {
-        if (t > 5 && !reach) reach = glideOf(g).reach;
-        // Auch das Hochziehen selbst darf nicht wie ein Gewinn aussehen.
-        if (t < 10) expect(glideOf(g).reach).toBeLessThan(best * 1.03);
-      });
-      expect(reach).toBeLessThan(GOAL);
-      expect(Math.abs(glideOf(game).km - reach)).toBeLessThan(0.6);
-    }
-  });
-
-  it('das Ziel ist der Anfang des nächsten Platzes', () => {
-    const { game } = fly(() => ({}));
+    const run = fly(then(NO_CONTROLS));
+    const game: Game = run.game;
     expect(game.state.glider.x).toBeCloseTo(game.world.airfield(1).x - TUNING.world.airfieldHalfLength, -1);
-    expect(game.state.airfieldsPassed).toBe(0);
+  });
+
+  it('der Lehrer macht es vor', () => {
+    const run = new LessonRun(glide, true);
+    while (!run.outcome) run.tick(NO_CONTROLS);
+    expect(run.outcome).toBe('done');
   });
 });

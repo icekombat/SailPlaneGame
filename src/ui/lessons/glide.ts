@@ -1,69 +1,83 @@
 import './glide.css';
-import { PLANES } from '../../config/planes';
 import { TUNING } from '../../config/tuning';
 import { glide as lesson, glideOf, GOAL, HEIGHT, rivalFlight, type Glide } from '../../school/glide';
-import { km } from '../format';
-import { label, LAND, path, plane } from './art';
+import { LAND } from './art';
 import type { Live, LessonView } from './view';
 
-/** Drei Gleitwege aus derselben Höhe. Die Weiten stimmen untereinander, die Höhe ist vergrößert. */
-const FROM = { x: 40, y: 30 };
-const way = (name: string, glide: number) => {
-  const wide = glide * 6.2;
-  const deep = 172 - FROM.y;
-  return `${path(`M${FROM.x} ${FROM.y} l${wide} ${deep}`)}${plane(FROM.x + wide * 0.76, FROM.y + deep * 0.76, 10)}${label(FROM.x + wide, 191, `${name}: ${glide} km`)}`;
-};
-const ART = `${LAND}${way('K 8', PLANES.k8.polar.glide)}${way('LS 4', Math.floor(PLANES.ls4.polar.glide))}${way('eta', PLANES.eta.polar.glide)}<path class="air" d="M${FROM.x} ${FROM.y} V170"/>${label(FROM.x + 32, 160, '1.000 m')}`;
+const big = (x: number, y: number, text: string) => `<text class="big" x="${x}" y="${y}">${text}</text>`;
+/** Gefalteter Papierflieger, Spitze nach rechts */
+const paper = (x: number, y: number, turn: number, tone: string) =>
+  `<g class="paper ${tone}" transform="translate(${x} ${y}) rotate(${turn})"><path d="M22 0 L-20 -13 L-12 0Z"/><path d="M22 0 L-12 0 L-16 9Z"/></g>`;
 
-/** Bild von der Seite: 1 Kilometer sind 10 Einheiten, die Höhe ist auch hier vergrößert. */
-const WIDTH = 210;
-const GROUND = 62;
-const point = (kilometres: number, height: number) => `${(4 + kilometres * 10).toFixed(1)} ${(GROUND - (height / HEIGHT) * 54).toFixed(1)}`;
+/** Zwei Papierflieger vom Balkon: Der bessere landet weiter weg. */
+const ART = `${LAND}
+  <path class="house" d="M8 172 V44 L48 18 L88 44 V172Z"/><path class="window" d="M26 62 H52 V98 H26Z M26 122 H52 V150 H26Z"/>
+  <circle class="head" cx="92" cy="58" r="9"/><path class="body" d="M92 67 V92 M92 74 L108 68"/>
+  <path class="balcony" d="M70 92 H112 M74 92 V76 M86 92 V76 M98 92 V76 M110 92 V76 M72 76 H112"/>
+  <path class="fly old" d="M112 66 Q200 66 262 168"/><path class="fly mine" d="M112 62 Q300 48 480 166"/>
+  ${paper(216, 108, 40, 'old')}${paper(338, 83, 18, 'mine')}
+  ${big(262, 193, 'gut')}${big(474, 193, 'besser')}`;
+
+/** Bild von der Seite, ohne Zahlen: Wo die Linie den Boden trifft, ist Schluss. Die Höhe ist stark vergrößert. */
+const [WIDTH, GROUND, TOP] = [300, 80, 14];
+const px = (km: number) => 12 + Math.max(0, Math.min(km, 21.5)) * 13;
+const py = (height: number) => GROUND - (Math.max(0, height) / HEIGHT) * (GROUND - TOP);
+const point = (km: number, height: number) => `${px(km).toFixed(1)} ${py(height).toFixed(1)}`;
 /** Alle so viele Kilometer ein Punkt, das reicht für eine glatte Linie. */
 const EVERY = 0.15;
 
 const live: Live = (root) => {
   const other = rivalFlight();
   root.innerHTML = `<div class="glide-live">
-    <svg viewBox="0 0 ${WIDTH + 8} 66" aria-hidden="true">
-      <path class="ground" d="M${point(0, 0)} L${point(WIDTH / 10, 0)}"/>
-      <path class="goal" d="M${point(GOAL, 0)} v-20"/><path class="flag" d="M${point(GOAL, 0)} m0 -20 l9 3.5 l-9 3.5z"/>
-      <path class="other ahead"/><path class="other"/><path class="mine ahead"/><path class="mine"/>
-      <circle class="other" r="3"/><circle class="mine" r="3.5"/>
+    <svg viewBox="0 0 ${WIDTH} 96" aria-hidden="true">
+      <path class="ground" d="M0 ${GROUND} H${WIDTH}"/><path class="field" d="M${px(GOAL)} ${GROUND} h26"/>
+      <path class="flag" d="M${px(GOAL)} ${GROUND} v-24 l16 5 l-16 5"/><text x="${px(GOAL) + 10}" y="95">Platz</text>
+      <path class="other ahead"/><path class="other"/><path class="tank"/><path class="mine ahead"/><path class="mine"/>
+      <circle class="other" r="4"/><circle class="mine" r="5"/><path class="end"/>
     </svg>
-    <dl>
-      <dt class="mine">LS 4</dt><dd><b></b></dd><dd class="reach"></dd>
-      <dt class="other">K 8</dt><dd><b>1 : ${PLANES.k8.polar.glide}</b></dd><dd class="reach">${km(other.at(-1)!.km)} km weit</dd>
-    </dl></div>`;
-  const all = <T extends Element>(selector: string) => [...root.querySelectorAll<T>(selector)];
-  const [otherAhead, otherFlown, mineAhead, mineFlown] = all<SVGPathElement>('path.other, path.mine');
-  const [otherDot, mineDot] = all<SVGCircleElement>('circle');
-  const ratio = root.querySelector('b')!;
-  const reach = root.querySelector('.reach')!;
-  const draw = (ahead: Element, flown: Element, dot: Element, trail: string, now: Glide, end: number) => {
-    const here = point(now.km, now.height);
-    const [x, y] = here.split(' ');
-    ahead.setAttribute('d', `M${here} L${point(end, 0)}`);
-    flown.setAttribute('d', `${trail} L${here}`);
-    dot.setAttribute('cx', x);
-    dot.setAttribute('cy', y);
+    <p class="who"><span class="mine">du</span><span class="other">altes Flugzeug</span></p>
+    <p class="verdict"></p></div>`;
+  const find = <T extends Element>(selector: string) => root.querySelector<T>(selector)!;
+  const [otherAhead, otherFlown] = [find('path.other.ahead'), find('path.other:not(.ahead)')];
+  const [mineAhead, mineFlown] = [find('path.mine.ahead'), find('path.mine:not(.ahead)')];
+  const [otherDot, mineDot, tank, end, verdict, box] = ['circle.other', 'circle.mine', '.tank', '.end', '.verdict', '.glide-live'].map((s) => find(s));
+  const move = (dot: Element, now: Glide) => {
+    dot.setAttribute('cx', `${px(now.km)}`);
+    dot.setAttribute('cy', `${py(now.height)}`);
   };
   let trail = `M${point(0, HEIGHT)}`;
+  let otherTrail = trail;
   let last = 0;
   return (game) => {
     // Nach dem Ende bleibt das letzte Bild stehen.
-    if (game.state.phase !== 'flying' && game.state.phase !== 'circling') return;
+    if (game.state.phase !== 'flying') return;
     const now = glideOf(game);
+    const step = Math.round((game.state.time - lesson.time) / TUNING.step) - 1;
+    const old = other[Math.min(other.length - 1, Math.max(0, step))];
     if (now.km - last > EVERY) {
       last = now.km;
       trail += ` L${point(now.km, now.height)}`;
+      otherTrail += ` L${point(old.km, old.height)}`;
     }
-    draw(mineAhead, mineFlown, mineDot, trail, now, now.reach);
-    const step = Math.round((game.state.time - lesson.time) / TUNING.step) - 1;
-    const k8 = other[Math.min(other.length - 1, Math.max(0, step))];
-    draw(otherAhead, otherFlown, otherDot, `M${point(0, HEIGHT)}`, k8, other.at(-1)!.km);
-    ratio.textContent = `1 : ${Math.round(now.ratio)}`;
-    reach.textContent = `${km(now.reach)} km weit`;
+    mineFlown.setAttribute('d', `${trail} L${point(now.km, now.height)}`);
+    mineAhead.setAttribute('d', `M${point(now.km, now.height)} L${point(now.reach, 0)}`);
+    otherFlown.setAttribute('d', `${otherTrail} L${point(old.km, old.height)}`);
+    otherAhead.setAttribute('d', `M${point(old.km, old.height)} L${point(other.at(-1)!.km, 0)}`);
+    tank.setAttribute('d', `M${point(now.km, 0)} V${py(now.height)}`);
+    end.setAttribute('d', `M${point(now.reach, 0)} m-6 -6 l12 12 m0 -12 l-12 12`);
+    move(mineDot, now);
+    move(otherDot, old);
+    // Bei der Frage vor dem Start verrät das Bild noch nichts.
+    const asking = step < 0;
+    box.classList.toggle('asking', asking);
+    if (asking) {
+      box.classList.remove('short');
+      verdict.textContent = 'Wer kommt weiter?';
+      return;
+    }
+    const enough = now.reach >= GOAL;
+    box.classList.toggle('short', !enough);
+    verdict.textContent = enough ? 'Deine Höhe reicht bis zum Platz' : 'So reicht deine Höhe nicht bis zum Platz';
   };
 };
 

@@ -1,19 +1,23 @@
-#lesson-art .home-short, #lesson-art .home-ok { fill: none; stroke-width: 3; stroke-dasharray: 8 6; }
-#lesson-art .home-short { stroke: #d9401f; }
-#lesson-art .home-ok { stroke: #1c7a3c; }
-#lesson-art .home-spare { fill: none; stroke: var(--ink); stroke-width: 2; }
-#lesson-art .home-runway { fill: #a9c98a; stroke: #fff; stroke-width: 1.5; }
-#lesson-art .home-sock { fill: #f2661c; }
+#lesson-art .big { font-size: 21px; }
+#lesson-art .home-ok { fill: none; stroke: #1c7a3c; stroke-width: 4; stroke-dasharray: 9 7; }
+#lesson-art .gauge { fill: #fff; stroke: var(--ink); stroke-width: 3; }
+#lesson-art .gauge-low, #lesson-art .gauge-full { fill: none; stroke-width: 9; }
+#lesson-art .gauge-low { stroke: #d9401f; }
+#lesson-art .gauge-full { stroke: #2e9e4f; }
+#lesson-art .needle { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+#lesson-art .hub { fill: var(--ink); }
+#lesson-art .gauge-text { font-size: 15px; }
+#lesson-art .house { fill: #f3e3c3; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+#lesson-art .door { fill: #a5623a; }
+#lesson-art .sock { fill: #f2661c; }
 
 .home { --tone: #ffab9b; }
 .home.tight { --tone: #ffd36b; }
 .home.ok { --tone: #a6ec9a; }
-.home div { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; white-space: nowrap; }
-.home b { color: var(--tone); font-size: 1.3em; }
-.home svg { display: block; width: 100%; margin: 4px 0; }
+.home svg { display: block; width: 100%; }
 .home .ground { fill: #6f9a55; }
-.home .runway { fill: #fff; }
-.home .goal { fill: none; stroke: rgb(255 255 255 / 75%); stroke-width: 1.5; }
-.home .goal-text { fill: #fff; font-size: 11px; text-anchor: end; }
-.home .glide { fill: none; stroke: var(--tone); stroke-width: 2.5; stroke-dasharray: 6 4; }
+.home .runway, .home .house { fill: #fff; }
+.home .glide, .home .end { fill: none; stroke: var(--tone); stroke-width: 3; }
+.home .glide { stroke-dasharray: 6 4; }
 .home .self { fill: #fff; }
+.home p { margin-top: 4px; color: var(--tone); font-weight: 700; }
