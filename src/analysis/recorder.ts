@@ -1,7 +1,7 @@
 import { hourAt, cloudBase, thermalPower, windPower } from '../air/day';
 import { streetLift } from '../air/streets';
 import { waveLift } from '../air/waves';
-import { showerLift, WEATHER } from '../air/weather';
+import { showerLift } from '../air/weather';
 import { TUNING } from '../config/tuning';
 import type { Game } from '../core/game';
 import { GLIDE } from '../flight/polar';
@@ -26,14 +26,14 @@ export function airAt(game: Game): AirKind | null {
   const region = world.regionAt(x);
   const base = cloudBase(hour, region);
   const agl = alt - world.heightAt(x);
-  const { thermals, wind } = WEATHER[s.weather];
+  const { thermals, wind, clouds, waves, showers } = air.sky;
   const power = thermalPower(hour) * thermals * region.thermals * air.sunlight(s.time);
   const parts: Record<AirKind, number> = {
     thermal: 0,
     ridge: ridgeLift(world, x, agl, windPower(hour) * wind),
-    street: s.weather === 'blue' ? 0 : streetLift(world, x, alt, base, power),
-    wave: s.weather === 'windy' ? waveLift(world, x, alt, agl, base) * Math.min(1, windPower(hour)) : 0,
-    shower: s.weather === 'showers' ? showerLift(s.seed, x, alt, base, s.time) : 0,
+    street: !clouds ? 0 : streetLift(world, x, alt, base, power),
+    wave: waves ? waveLift(world, x, alt, agl, base) * Math.min(1, windPower(hour)) : 0,
+    shower: showers ? showerLift(s.seed, x, alt, base, s.time, showers) : 0,
   };
   parts.thermal = lift - parts.ridge - parts.street - parts.wave - parts.shower;
   return (Object.keys(parts) as AirKind[]).reduce((best, kind) => (parts[kind] > parts[best] ? kind : best));

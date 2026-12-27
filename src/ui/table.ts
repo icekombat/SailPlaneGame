@@ -1,8 +1,9 @@
 import './table.css';
+import { presetOf, skyOf, SLIDERS, type Step } from '../air/custom';
 import { WEATHER, type WeatherKind } from '../air/weather';
 import { REGION_IDS, REGIONS, type RegionId } from '../config/regions';
 import type { Wish } from '../meta/storage';
-import { paintLogbook, paintTable, paintWeather } from '../render/base/map-table';
+import { paintLogbook, paintSky, paintStation, paintStep, paintTable, paintWeather } from '../render/base/map-table';
 import { flagSize, nameBox, placeNames, projection, spreadFlags, type Box } from './flags';
 import type { MenuChoice } from './screens';
 
@@ -60,6 +61,73 @@ const cards = (['any', ...Object.values(WEATHER).map((w) => w.kind)] as const).m
   return card;
 });
 el('#weather-list').append(...cards);
+
+// Die sechste Karte klappt die Wetterstation auf.
+const own = button('custom:open', 'Eigenes');
+own.setAttribute('aria-label', 'Eigenes Wetter: Wetterstation öffnen');
+own.setAttribute('aria-haspopup', 'dialog');
+const gauge = document.createElement('canvas');
+gauge.setAttribute('aria-hidden', 'true');
+own.prepend(gauge);
+paintStation(sketch(gauge, 120, 80));
+el('#weather-list').append(own);
+
+const station = document.createElement('div');
+station.id = 'station';
+station.hidden = true;
+station.setAttribute('role', 'dialog');
+station.setAttribute('aria-modal', 'true');
+station.setAttribute('aria-labelledby', 'station-title');
+station.innerHTML = `<div class="station-box">
+  <div class="station-look">
+    <h3 id="station-title">Wetterstation</h3>
+    <p id="station-state" aria-live="polite"></p>
+    <canvas aria-hidden="true"></canvas>
+    <p class="station-note">Eigenes Wetter zählt nicht für Bestwerte.</p>
+  </div>
+  <div class="station-dials"></div>
+  <div class="station-actions">
+    <button data-menu="custom:reset">Zurücksetzen</button>
+    <button data-menu="custom:dice">Würfeln</button>
+    <button data-menu="custom:close">Fertig</button>
+    <button data-menu="go" class="fly">Losfliegen</button>
+  </div>
+</div>`;
+el('#free').append(station);
+const preview = station.querySelector('canvas')!;
+
+const dials = SLIDERS.map(({ key, name, hint, steps }) => {
+  const dial = document.createElement('div');
+  dial.className = 'dial';
+  dial.setAttribute('role', 'group');
+  dial.setAttribute('aria-label', `${name}. ${hint}`);
+  dial.innerHTML = `<p><b>${name}</b><small>${hint}</small></p>`;
+  const knobs = steps.map((word, step) => {
+    const knob = button(`custom:set:${key}:${step}`, word);
+    knob.setAttribute('aria-label', `${name}: ${word}`);
+    const picture = document.createElement('canvas');
+    picture.setAttribute('aria-hidden', 'true');
+    knob.prepend(picture);
+    paintStep(sketch(picture, 48, 32), key, step as Step);
+    return knob;
+  });
+  dial.append(...knobs);
+  station.querySelector('.station-dials')!.append(dial);
+  return { key, knobs };
+});
+
+export const stationOpen = () => !station.hidden;
+
+function fillStation(wish: Wish, open: boolean): void {
+  station.hidden = !open;
+  top.inert = open;
+  if (!open) return;
+  const now = wish.custom ?? presetOf(wish.weather);
+  for (const { key, knobs } of dials) knobs.forEach((knob, step) => knob.setAttribute('aria-pressed', String(now[key] === step)));
+  const name = wish.custom ? skyOf(wish.weather ?? 'cumulus', wish.custom).name : wish.weather ? WEATHER[wish.weather].name : 'Zufall: entscheidet sich beim Start';
+  el('#station-state').textContent = now.clouds ? name : `${name} · ohne Wolken`;
+  paintSky(sketch(preview, 240, 96), now);
+}
 paintLogbook(sketch(el<HTMLCanvasElement>('#free .logbook canvas'), 240, 130));
 
 let chosen: RegionId = REGION_IDS[0];
@@ -130,14 +198,17 @@ function arrange(): void {
   });
 }
 
-/** Stellt ein, was gewählt ist, und was auf dem Klemmbrett steht. */
-export function fillTable(wish: Wish, best: number, seen: number): void {
+/** Stellt ein, was gewählt ist, und was auf dem Klemmbrett steht. `open`: die Wetterstation ist aufgeklappt. */
+export function fillTable(wish: Wish, best: number, seen: number, open = false): void {
   chosen = wish.region;
   flags.forEach((f, i) => f.setAttribute('aria-pressed', String(REGION_IDS[i] === wish.region)));
-  for (const card of cards) card.setAttribute('aria-pressed', String(card.dataset.menu === `weather:${wish.weather ?? 'any'}`));
+  for (const card of cards) card.setAttribute('aria-pressed', String(!wish.custom && card.dataset.menu === `weather:${wish.weather ?? 'any'}`));
+  own.setAttribute('aria-pressed', String(!!wish.custom));
+  own.querySelector('b')!.textContent = wish.custom ? 'Eigenes Wetter' : 'Eigenes';
+  fillStation(wish, open);
   el('#region-name').textContent = REGIONS[wish.region].name;
   el('#region-text').textContent = REGIONS[wish.region].text;
-  el('#free-best').textContent = `${best ? `Bestleistung: ${best} Punkte` : 'Noch nicht geflogen'} · Wahrzeichen: ${seen} von 3`;
+  el('#free-best').textContent = `${wish.custom ? 'Ohne Wertung' : best ? `Bestleistung: ${best} Punkte` : 'Noch nicht geflogen'} · Wahrzeichen: ${seen} von 3`;
   arrange();
 }
 

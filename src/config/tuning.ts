@@ -160,6 +160,8 @@ export const TUNING = {
 
   shower: {
     legOffset: 12400,
+    /** Wo an Tagen mit vielen Schauern der zweite steht */
+    secondOffset: 6200,
     halfWidth: 850,
     /** Breite des Aufwinds vor dem Regen */
     front: 650,

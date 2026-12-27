@@ -2,6 +2,7 @@ import { Air } from '../air/air';
 import { cloudAt } from '../air/clouds';
 import { hourAt } from '../air/day';
 import { weatherFor, type WeatherKind } from '../air/weather';
+import { regionUnder, type Custom } from '../air/custom';
 import { enterCircle, exitCircle, stepCircle, tapCentre } from '../circling/circling';
 import type { Plane } from '../config/planes';
 import { REGIONS, type Region } from '../config/regions';
@@ -27,13 +28,13 @@ export class Game {
   private covered = false;
   private inCloud = false;
 
-  /** Ohne `plane` fliegt das Vereinsflugzeug. `wet`: mit vollen Wassertanks */
+  /** Ohne `plane` fliegt das Vereinsflugzeug. `wet`: mit vollen Wassertanks. `custom`: eigenes Wetter */
   constructor(
     seed: number, weather: WeatherKind = weatherFor(seed), readonly rules: Rules = CALM, region: Region = REGIONS.rhoen,
-    readonly plane: Plane | null = null, wet = false,
+    readonly plane: Plane | null = null, wet = false, custom: Custom | null = null,
   ) {
-    this.world = new World(seed, region);
-    this.air = new Air(seed, this.world, weather, rules);
+    this.world = new World(seed, regionUnder(region, custom));
+    this.air = new Air(seed, this.world, weather, rules, custom);
     const x = TUNING.world.startX;
     this.state = {
       seed,

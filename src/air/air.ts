@@ -7,7 +7,8 @@ import type { World } from '../world/world';
 import { cloudSize } from './clouds';
 import { streetAt, streetLift } from './streets';
 import { waveLift } from './waves';
-import { showerLift, WEATHER, type WeatherKind } from './weather';
+import { showerLift, type WeatherKind } from './weather';
+import { skyOf, type Custom, type Sky } from './custom';
 import { coverAt } from './veil';
 import { cloudBase, hourAt, thermalPower, windPower } from './day';
 
@@ -42,13 +43,18 @@ const LIFE = [
 export class Air {
   private cache = new Map<number, Thermal | null>();
   private started = 0;
+  /** Die Werte des Tages, aus Wetterkarte oder eigenem Wetter */
+  readonly sky: Sky;
 
   constructor(
     private readonly seed: number,
     readonly world: World,
     readonly weather: WeatherKind = 'cumulus',
     readonly rules: Rules = CALM,
-  ) {}
+    custom: Custom | null = null,
+  ) {
+    this.sky = skyOf(weather, custom);
+  }
 
   /** Die ersten Bärte sollen auch bei einem späten Start frisch sein. */
   startAt(time: number): void {
@@ -70,7 +76,7 @@ export class Air {
   lean(x: number, alt: number, time: number): number {
     if (!this.rules.drift) return 0;
     const height = clamp(alt / cloudBase(hourAt(time), this.world.regionAt(x)), 0, 1);
-    return -TUNING.drift.lean * WEATHER[this.weather].wind * (1 - height);
+    return -TUNING.drift.lean * this.sky.wind * (1 - height);
   }
 
   private cell(i: number): Thermal | null {
@@ -78,16 +84,17 @@ export class Air {
     if (known !== undefined) return known;
     const r = (channel: number) => hash(this.seed, i, 100 + channel);
     let thermal: Thermal | null = null;
-    const x = i * T.cellSize + (r(1) - 0.5) * 2 * T.jitter;
+    const cellSize = T.cellSize * this.sky.spacing;
+    const x = i * cellSize + (r(1) - 0.5) * 2 * T.jitter;
     // Die ersten Bärte sind immer gut und frisch, wenn man ankommt: der Einstieg soll gelingen.
     const first = i === 1;
     const helper = i === 2 || i === 5;
     // Unter Wolkenstraßen steht nur jeder zweite Bart: genug, um sich von unten hochzuarbeiten.
-    if (i >= 1 && (first || (this.world.surfaceAt(x) !== 'water' && (helper || r(0) >= this.world.regionAt(x).gaps) && (i % 2 === 0 || this.weather === 'blue' || !streetAt(this.world, x))))) {
+    if (i >= 1 && (first || (this.world.surfaceAt(x) !== 'water' && (helper || r(0) >= this.world.regionAt(x).gaps) && (i % 2 === 0 || !this.sky.clouds || !streetAt(this.world, x))))) {
       const period = T.minPeriod + r(3) * (T.maxPeriod - T.minPeriod);
       thermal = {
         id: i,
-        x: first ? i * T.cellSize : x,
+        x: first ? i * cellSize : x,
         z: TUNING.circle.radius * (1 + (r(2) < 0.5 ? -1 : 1) * (first ? T.minOffset : T.minOffset + (T.maxOffset - T.minOffset) * r(6))),
         strength: T.strength * (first ? 1.1 : helper ? 1 : 0.6 + 0.8 * r(4)),
         radius: T.radius * (0.9 + 0.35 * r(5)),
@@ -101,8 +108,8 @@ export class Air {
 
   thermalsBetween(x0: number, x1: number): Thermal[] {
     const out: Thermal[] = [];
-    const from = Math.floor((x0 - T.jitter) / T.cellSize);
-    const to = Math.ceil((x1 + T.jitter) / T.cellSize);
+    const from = Math.floor((x0 - T.jitter) / (T.cellSize * this.sky.spacing));
+    const to = Math.ceil((x1 + T.jitter) / (T.cellSize * this.sky.spacing));
     for (let i = from; i <= to; i++) {
       const t = this.cell(i);
       if (t) out.push(t);
@@ -148,7 +155,7 @@ export class Air {
   /** Wie viel vom Bart in dieser Höhe übrig ist. Ohne Wolke endet er an der Basis, sonst erst oben in der Wolke. */
   private topOut(thermal: Thermal, stage: ThermalStage, aboveBase: number): number {
     if (aboveBase <= -90) return 1;
-    const cloud = this.weather === 'blue' ? 0 : stage.alpha;
+    const cloud = this.sky.clouds ? stage.alpha : 0;
     const { h } = cloudSize(thermal.strength, stage);
     return 1 - smoothstep(lerp(-90, TUNING.cloud.fadeFrom * h, cloud), TUNING.cloud.fadeTo * h * cloud, aboveBase);
   }
@@ -156,9 +163,9 @@ export class Air {
   /** Vertikale Luftbewegung. Ohne z gilt der Flug mitten durch den Bart. */
   liftAt(x: number, alt: number, time: number, z?: number): number {
     const hour = hourAt(time);
-    const weather = WEATHER[this.weather];
+    const sky = this.sky;
     const region = this.world.regionAt(x);
-    const power = thermalPower(hour) * weather.thermals * region.thermals * this.sunlight(time);
+    const power = thermalPower(hour) * sky.thermals * region.thermals * this.sunlight(time);
     const base = cloudBase(hour, region);
     const foot = 0.35 + 0.65 * smoothstep(60, 300, alt);
     const { torn } = this.rules;
@@ -174,9 +181,9 @@ export class Air {
       lift += t.strength * rough.strength * gust * power * stage.lift * foot * this.topOut(t, stage, alt - base) * Math.exp(-(d * d) / (2 * s * s));
       if (stage.lift > 0) lift -= T.ringSink * rough.ringSink * power * stage.lift * Math.exp(-(((d - 2.7 * s) / s) ** 2));
     }
-    if (this.weather !== 'blue') lift += streetLift(this.world, x, alt, base, power);
-    if (this.weather === 'showers') lift += showerLift(this.seed, x, alt, base, time);
-    if (this.weather === 'windy') lift += waveLift(this.world, x, alt, alt - this.world.heightAt(x), base) * Math.min(1, windPower(hour));
-    return lift + ridgeLift(this.world, x, alt - this.world.heightAt(x), windPower(hour) * weather.wind);
+    if (sky.clouds) lift += streetLift(this.world, x, alt, base, power);
+    if (sky.showers) lift += showerLift(this.seed, x, alt, base, time, sky.showers);
+    if (sky.waves) lift += waveLift(this.world, x, alt, alt - this.world.heightAt(x), base) * Math.min(1, windPower(hour));
+    return lift + ridgeLift(this.world, x, alt - this.world.heightAt(x), windPower(hour) * sky.wind);
   }
 }

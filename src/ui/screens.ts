@@ -25,7 +25,7 @@ const CRASHES: Record<Surface, string> = {
   airfield: 'Zu hart aufgesetzt: Kurz vor dem Boden abfangen.',
 };
 
-export type MenuChoice = 'takeoff' | 'hangar' | 'daily' | 'free' | 'badges' | 'info' | 'back' | 'again' | 'new' | 'title' | 'go' | 'surprise' | 'school' | 'fly' | 'demo' | 'workshop-done' | 'leave' | 'tour' | `tour:${string}` | 'import' | `import:${string}` | 'report' | 'share' | `plane:${string}` | `ballast:${string}` | `lesson:${LessonId}` | 'exam' | 'retry' | `answer:${number}` | Level | `region:${RegionId}` | `weather:${WeatherKind | 'any'}`;
+export type MenuChoice = 'takeoff' | 'hangar' | 'daily' | 'free' | 'badges' | 'info' | 'back' | 'again' | 'new' | 'title' | 'go' | 'surprise' | 'school' | 'fly' | 'demo' | 'workshop-done' | 'leave' | 'tour' | `tour:${string}` | 'import' | `import:${string}` | 'report' | 'share' | `plane:${string}` | `ballast:${string}` | `lesson:${LessonId}` | 'exam' | 'retry' | `answer:${number}` | Level | `region:${RegionId}` | `weather:${WeatherKind | 'any'}` | `custom:${string}`;
 
 export interface TitleInfo {
   /** Was das startbereite Flugzeug fliegt */
@@ -61,6 +61,8 @@ export interface ResultInfo {
   badges: Badge[];
   /** So weit flog der echte Flug, gegen den es ging. Solche Runden zählen nicht für die Bestwerte. */
   rivalKm?: number;
+  /** Selbst gestelltes Wetter zählt ebenfalls nicht. */
+  custom?: boolean;
 }
 
 const el = (id: string) => document.getElementById(id)!;
@@ -119,8 +121,10 @@ export const focusTitle = (choice: 'takeoff' | 'hangar' | 'free' | 'badges' | 'i
 export function showFree(wish: Wish, best: number, seen: number, picked: MenuChoice = 'go'): void {
   showScreen('free');
   // Erst sichtbar hat der Tisch Maße.
-  fillTable(wish, best, seen);
-  focus(el('free').querySelector<HTMLElement>(`button[data-menu='${picked}']`)!);
+  fillTable(wish, best, seen, picked.startsWith('custom:') && picked !== 'custom:close');
+  // Beim Aufklappen der Wetterstation springt der Fokus auf den ersten Regler, beim Zuklappen zurück auf ihre Karte.
+  const target = picked === 'custom:open' ? "#station button[aria-pressed='true']" : `button[data-menu='${picked === 'custom:close' ? 'custom:open' : picked}']`;
+  focus(el('free').querySelector<HTMLElement>(target)!);
 }
 
 export const showPause = (on: boolean) => {
@@ -165,12 +169,12 @@ export function showResult(r: RunResult, info: ResultInfo): void {
   set('result-alt', `${Math.round(r.maxAlt)} m`);
   set('result-points', String(r.points));
   set('result-route', info.newRouteBest ? 'Neuer bester Flug auf dieser Strecke' : info.routeBest ? `Bester Flug auf dieser Strecke: ${info.routeBest}` : '');
-  set('result-level', `${REGIONS[info.region].name} · ${LEVELS[info.level].name}${info.plane && ` · ${info.plane}`}`);
+  set('result-level', `${REGIONS[info.region].name} · ${LEVELS[info.level].name}${info.plane && ` · ${info.plane}`}${info.custom ? ' · Eigenes Wetter' : ''}`);
   if (info.rivalKm !== undefined) {
     const ahead = r.km - info.rivalKm;
     set('result-route', `Echter Flug: ${km(info.rivalKm)} km, ${ahead >= 0 ? 'du warst' : 'dir fehlten'} ${km(Math.abs(ahead))} km${ahead >= 0 ? ' weiter' : ''}`);
   }
-  set('result-best', info.rivalKm !== undefined ? '' : info.newBest ? 'Neue Bestleistung!' : `Bestleistung: ${info.best}`);
+  set('result-best', info.custom ? 'Eigenes Wetter zählt nicht für Bestwerte.' : info.rivalKm !== undefined ? '' : info.newBest ? 'Neue Bestleistung!' : `Bestleistung: ${info.best}`);
   el('result-badges').replaceChildren(...info.badges.map((b) => badgeItem(b, true)));
   el('result-new').hidden = info.badges.length === 0;
   const screen = el('result');

@@ -2,6 +2,7 @@
  * Der Kartentisch aus der Nähe: Holzplatte im Freien, darauf die gefaltete Deutschlandkarte
  * und was sonst so herumliegt. Gemalt wird nur, wenn sich die Größe ändert.
  */
+import type { Custom, SliderKey, Step } from '../../air/custom';
 import type { WeatherKind } from '../../air/weather';
 import { hash } from '../../core/random';
 import { overlaps, type Box } from '../../ui/flags';
@@ -804,4 +805,177 @@ export function paintLogbook(ctx: Ctx): void {
   trace(ctx, [[119, 14], [127, 15], [131, 128], [126, 123], [121, 129]]);
   ctx.fillStyle = '#e8662d';
   ctx.fill();
+}
+
+// --- Wetterstation ------------------------------------------------------------
+
+function ground(ctx: Ctx, width: number, height: number, top: number): void {
+  ctx.beginPath();
+  ctx.moveTo(0, height);
+  ctx.lineTo(0, top);
+  ctx.bezierCurveTo(width * 0.25, top - height * 0.08, width * 0.6, top + height * 0.08, width, top - height * 0.03);
+  ctx.lineTo(width, height);
+  ctx.fillStyle = '#6f9d57';
+  ctx.fill();
+}
+
+function updraft(ctx: Ctx, x: number, y: number, long: number, wide: number): void {
+  ctx.strokeStyle = '#e8662d';
+  ctx.lineWidth = wide;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  trace(ctx, [[x, y], [x, y - long]], false);
+  ctx.stroke();
+  trace(ctx, [[x - wide * 1.4, y - long + wide * 1.6], [x, y - long], [x + wide * 1.4, y - long + wide * 1.6]], false);
+  ctx.stroke();
+}
+
+function windsock(ctx: Ctx, x: number, foot: number, high: number, step: number): void {
+  ctx.fillStyle = '#6d5138';
+  ctx.fillRect(x - 0.8, foot - high, 1.6, high);
+  // Schlaff, halb gehoben oder waagerecht
+  const turn = [1.25, 0.6, 0.05][step];
+  ctx.save();
+  ctx.translate(x, foot - high + 2);
+  ctx.rotate(turn);
+  for (let i = 0; i < 3; i++) {
+    trace(ctx, [[i * high * 0.24, -high * 0.13 + i], [(i + 1) * high * 0.24, -high * 0.13 + i + 1], [(i + 1) * high * 0.24, high * 0.13 - i - 1], [i * high * 0.24, high * 0.13 - i]]);
+    ctx.fillStyle = i % 2 ? '#fff4e4' : '#ea642c';
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function gust(ctx: Ctx, x: number, y: number, long: number): void {
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + long, y);
+  ctx.arc(x + long, y - 2.5, 2.5, Math.PI / 2, -Math.PI * 0.7, true);
+  ctx.stroke();
+}
+
+function rainfall(ctx: Ctx, x: number, y: number, wide: number, long: number, drops: number): void {
+  ctx.strokeStyle = 'rgba(232,242,252,0.95)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < drops; i++) {
+    const [dx, dy] = [x - wide / 2 + rnd(i, 84) * wide, y + rnd(i, 85) * long];
+    trace(ctx, [[dx, dy], [dx - 2.5, dy + 5]], false);
+    ctx.stroke();
+  }
+}
+
+const skyFill = (ctx: Ctx, width: number, height: number, rain: number, clouds: boolean) => {
+  const colors = rain === 2 ? ['#4a5a78', '#b9c6d0'] : !clouds ? ['#1f6fc4', '#a8d2f0'] : ['#3f8bd0', '#cfe6f2'];
+  ctx.fillStyle = linear(ctx, 0, 0, 0, height, ...colors);
+  ctx.fillRect(0, 0, width, height);
+};
+
+/** Bild zu einer Stufe eines Reglers, 48 × 32 */
+export function paintStep(ctx: Ctx, key: SliderKey, step: Step): void {
+  skyFill(ctx, 48, 32, key === 'rain' ? step : 0, true);
+  if (key === 'lift') {
+    ground(ctx, 48, 32, 28);
+    const arrows = [[24], [16, 32], [11, 24, 37]][step];
+    for (const x of arrows) updraft(ctx, x, 27, 11 + step * 6, 2 + step * 0.6);
+  } else if (key === 'base') {
+    const y = [20, 14, 7][step];
+    puff(ctx, 24, y, 7);
+    ground(ctx, 48, 32, 28);
+    ctx.setLineDash([2, 2]);
+    ctx.strokeStyle = '#1d3550';
+    ctx.lineWidth = 1;
+    trace(ctx, [[24, y + 6], [24, 27]], false);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  } else if (key === 'wind') {
+    ground(ctx, 48, 32, 28);
+    windsock(ctx, 14, 29, 22, step);
+    if (step) gust(ctx, 24, 17, 14);
+    if (step === 2) {
+      gust(ctx, 18, 7, 20);
+      gust(ctx, 27, 24, 13);
+    }
+  } else if (key === 'gap') {
+    for (const x of [[9, 19, 29, 39], [8, 24, 40], [7, 41]][step]) puff(ctx, x, 13, 4.4);
+    ground(ctx, 48, 32, 26);
+    ctx.strokeStyle = '#1d3550';
+    ctx.lineWidth = 1.2;
+    const [a, b] = [[19, 29], [8, 24], [7, 41]][step];
+    trace(ctx, [[a, 23], [b, 23]], false);
+    ctx.stroke();
+    for (const x of [a, b]) {
+      trace(ctx, [[x, 20.5], [x, 25.5]], false);
+      ctx.stroke();
+    }
+  } else {
+    if (step === 0) dot(ctx, 24, 13, 7, '#fff2b0');
+    for (const x of step === 0 ? [] : step === 1 ? [24] : [14, 35]) {
+      rainfall(ctx, x, 14, 14, 9, 7);
+      puff(ctx, x, 10, 7, '#8b98ab', '#59667d');
+    }
+    ground(ctx, 48, 32, 28);
+  }
+}
+
+/** Die kleine Vorschau des Himmels, 240 × 96 */
+export function paintSky(ctx: Ctx, { lift, base, wind, gap, rain, clouds }: Custom): void {
+  skyFill(ctx, 240, 96, rain, clouds);
+  if (rain === 0) {
+    dot(ctx, 218, 17, 18, soft(ctx, 218, 17, 18, 'rgba(255,238,170,0.9)', 'rgba(255,238,170,0)'));
+    dot(ctx, 218, 17, 7, '#fff2b0');
+  }
+  // Leewellen: Linsenwolken ganz oben
+  if (wind === 2) for (const [x, y, r] of [[150, 9, 22], [96, 14, 15]] as const) dot(ctx, x, y, r, 'rgba(255,255,255,0.85)', r * 0.2);
+  const y = [60, 45, 29][base];
+  const size = [6, 9, 12][lift];
+  const space = [38, 62, 102][gap];
+  for (let x = 28; x < 230; x += space) {
+    if (clouds) puff(ctx, x, y, size);
+    else {
+      ctx.strokeStyle = '#1d3550';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(x - 6, y - 2);
+      ctx.quadraticCurveTo(x - 2, y - 3, x, y);
+      ctx.quadraticCurveTo(x + 2, y - 3, x + 6, y - 2);
+      ctx.stroke();
+    }
+    updraft(ctx, x, 80, 6 + lift * 5, 1.4 + lift * 0.5);
+  }
+  for (const x of rain === 0 ? [] : rain === 1 ? [160] : [66, 178]) {
+    rainfall(ctx, x, 32, 40, 44, 24);
+    puff(ctx, x, 24, 17, '#8b98ab', '#59667d');
+  }
+  ground(ctx, 240, 96, 82);
+  windsock(ctx, 14, 92, 30, wind);
+  if (wind) gust(ctx, 36, 68, 26);
+  if (wind === 2) {
+    gust(ctx, 90, 74, 34);
+    gust(ctx, 150, 64, 30);
+  }
+}
+
+/** Karte für die Wetterstation: ein Messingbarometer, 120 × 80 */
+export function paintStation(ctx: Ctx): void {
+  ctx.fillStyle = linear(ctx, 0, 0, 0, 80, '#8a5a30', '#6e4322');
+  ctx.fillRect(0, 0, 120, 80);
+  dot(ctx, 60, 41, 35, linear(ctx, 25, 6, 95, 76, '#f6dc92', '#b98a2f', '#e8c464'));
+  dot(ctx, 60, 41, 28, '#fbf5e2');
+  ctx.strokeStyle = '#2a3552';
+  ctx.lineWidth = 1.6;
+  for (let i = 0; i <= 8; i++) {
+    const a = Math.PI * (0.85 + (i / 8) * 1.3);
+    trace(ctx, [[60 + Math.cos(a) * 21, 41 + Math.sin(a) * 21], [60 + Math.cos(a) * 26, 41 + Math.sin(a) * 26]], false);
+    ctx.stroke();
+  }
+  puff(ctx, 60, 54, 7, '#8fb4d6', '#5d87ad');
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#c4482c';
+  trace(ctx, [[60, 41], [74, 27]], false);
+  ctx.stroke();
+  dot(ctx, 60, 41, 3.5, '#2a3552');
 }
