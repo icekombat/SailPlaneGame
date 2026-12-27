@@ -85,8 +85,8 @@ export const LAST_START = 18;
 /** So lange braucht man für einen Abschnitt, und bis dahin sollte man unten sein. Gemessen mit Testpiloten. */
 const HOURS_PER_LEG = 1.5;
 const DAY_END = 19.5;
-/** Knapp jede vierte Reise eines geübten Testpiloten ist so schnell, das Minimum sind neun Tage. */
-export const SWIFT_DAYS = 11;
+/** Knapp jede dritte Reise eines geübten Testpiloten ist so schnell: gemessen an 16 Reisen, die schnellste brauchte acht Tage. */
+export const SWIFT_DAYS = 10;
 export const POINTS = { stage: 1000, perDay: 150, least: 100, soft: TUNING.scoring.softLandingPoints } as const;
 /** Bis dahin bringt jede Minute einen Punkt. */
 const EVENING = 20;
