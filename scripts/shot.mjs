@@ -29,6 +29,13 @@ const profile = mkdtempSync(join(tmpdir(), 'endanflug-shot-'));
 const child = spawn(browser, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--mute-audio', '--hide-scrollbars', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failed = false;
+// Bleibt der Browser hängen, endet das Skript trotzdem.
+const limit = 60000 + steps.reduce((sum, [kind, value]) => sum + (kind === 'wait' ? Number(value) : 0), 0);
+setTimeout(() => {
+  console.log('Abgebrochen: Der Browser antwortet nicht mehr.');
+  child.kill();
+  process.exit(1);
+}, limit).unref();
 try {
   const port = await new Promise((resolve, reject) => {
     let text = '';
