@@ -4,8 +4,8 @@ import { Game } from '../core/game';
 import type { Badge, BadgeId } from '../meta/badges';
 import { load, save } from '../meta/storage';
 import { keepTrip, parseSave, type TourSave } from '../tour/save';
-import { STAGES, type StageId } from '../tour/stages';
-import { abort, canFly, isBetter, isDone, land, newTrip, nextMorning, passFields, score, SWIFT_DAYS, takeOff, tripGame, type LandingReport, type Trip } from '../tour/trip';
+import { isStageId, routeOf, type StageId } from '../tour/stages';
+import { abort, canFly, choose, isBetter, isDone, land, newTrip, nextMorning, pass, score, SWIFT_DAYS, takeOff, tripGame, type Arrival, type LandingReport, type Trip } from '../tour/trip';
 import { showScreen } from './screens';
 import { fillTourButton, showStage, showTour, StageHud } from './tour';
 
@@ -28,6 +28,10 @@ export class TourMode {
   flying = false;
   private store: TourSave = parseSave(load(KEY));
   private report: LandingReport | null = null;
+  /** Etappenziele, die schon im Flug erreicht wurden */
+  private arrivals: Arrival[] = [];
+  /** Die offene Seite nach einem Flug, sonst die Karte */
+  private staged = false;
   /** Geschaffte Etappen, dauerhaft gespeichert, als Aufkleber am Anhänger */
   get earnedStages(): readonly StageId[] {
     return this.store.earned;
@@ -68,8 +72,9 @@ export class TourMode {
   }
 
   private show(asking = false, interrupted = false): void {
+    this.staged = false;
     const { trip, best } = this.store;
-    const backdrop = trip && !isDone(trip) ? tripGame(trip) : new Game(1, 'cumulus', undefined, REGIONS[STAGES[trip ? STAGES.length - 1 : 0].region]);
+    const backdrop = trip && !isDone(trip) ? tripGame(trip) : new Game(1, 'cumulus', undefined, REGIONS[routeOf(trip?.way)[trip ? trip.log.length - 1 : 0].region]);
     const level = trip && !isDone(trip) ? trip.level : this.host.level();
     this.host.page('tour', backdrop, level);
     this.primary = showTour({ trip, level, best: best[trip?.level ?? level] ?? null, asking, interrupted });
@@ -95,6 +100,16 @@ export class TourMode {
         if (running && trip.flight === null) this.keep(nextMorning(trip));
         return this.open();
     }
+    const way = choice.slice('tour:way:'.length);
+    if (choice.startsWith('tour:way:') && running && isStageId(way)) this.pickWay(trip, way);
+  }
+
+  /** Wählt einen Weg und zeichnet die offene Seite neu, mit dem Fokus auf der Wahl. */
+  private pickWay(trip: Trip, id: StageId): void {
+    this.keep(choose(trip, id));
+    if (this.staged) this.showStagePage();
+    else this.show();
+    document.querySelector<HTMLElement>(`#${this.staged ? 'tour-stage' : 'tour'} [data-menu='tour:way:${id}']`)?.focus({ preventScroll: true });
   }
 
   private begin(): void {
@@ -107,12 +122,16 @@ export class TourMode {
     const game = tripGame(from);
     this.flying = true;
     this.report = null;
+    this.arrivals = [];
     this.host.page(null, game, from.level);
     this.hud = new StageHud(game, from);
     this.keep(takeOff(from));
     game.events.on('airfieldPassed', ({ count }) => {
-      this.keep(passFields(this.store.trip!, count));
-      this.host.toast(this.hud!.passed(count), 'good', 2.4);
+      const { trip, arrivals } = pass(this.store.trip!, count, game.state.hour);
+      this.keep(trip);
+      this.arrivals.push(...arrivals);
+      this.celebrate(trip);
+      this.host.toast(this.hud!.passed(count, trip, arrivals), 'good', arrivals.length ? 4.5 : 2.4);
     });
     // Schon beim Aufsetzen speichern: Danach ändert auch ein Neuladen nichts mehr.
     game.events.on('touchdown', ({ result }) => this.settle(land(this.store.trip!, game, result)));
@@ -124,6 +143,11 @@ export class TourMode {
   private settle({ trip, report }: { trip: Trip; report: LandingReport }): void {
     this.report = report;
     this.keep(trip);
+    this.celebrate(trip);
+  }
+
+  /** Abzeichen und Bestwert, sobald die Reise geschafft ist, auch schon im Flug */
+  private celebrate(trip: Trip): void {
     if (!isDone(trip)) return;
     const total = score(trip);
     this.host.award('journey');
@@ -142,7 +166,12 @@ export class TourMode {
   private end(): void {
     this.flying = false;
     this.host.page('tour-stage');
-    this.primary = showStage(this.store.trip!, this.report!, this.host.badges());
+    this.showStagePage();
+  }
+
+  private showStagePage(): void {
+    this.staged = true;
+    this.primary = showStage(this.store.trip!, this.report!, [...this.arrivals, ...this.report!.arrivals], this.host.badges());
   }
 
   /** Nach der gewöhnlichen Anzeige aufrufen. */

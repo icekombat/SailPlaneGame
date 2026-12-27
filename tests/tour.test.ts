@@ -39,15 +39,19 @@ describe('Deutschlandflug', () => {
     expect(touch(start, 'outlanding', legs).trip).toMatchObject({ stage: 1, day: 3, log: [{ days: 2 }] });
   });
 
-  it('von einem Platz unterwegs geht es am selben Tag weiter, aber nicht bis in die Nacht', () => {
+  it('auf einem Platz endet der Tag, am nächsten Morgen geht es dort weiter', () => {
     const { trip } = touch(start, 'airfield', 1, 13);
-    expect(trip).toMatchObject({ stage: 0, field: 1, day: 1 });
-    expect(startsAt(trip)).toBeCloseTo(13.5);
+    expect(trip).toMatchObject({ stage: 0, field: 1, day: 2, time: 0 });
     expect(legsLeft(trip)).toBe(legs - 1);
     expect(canFly(trip)).toBe(true);
-    const late = touch(start, 'airfield', 1, LAST_START).trip;
+  });
+
+  it('wer gleich wieder am Startplatz aufsetzt, darf es am selben Tag noch einmal versuchen', () => {
+    const { trip } = touch(start, 'airfield', 0, 13);
+    expect(trip).toMatchObject({ field: 0, day: 1 });
+    expect(startsAt(trip)).toBeCloseTo(13.5);
+    const late = touch(start, 'airfield', 0, LAST_START).trip;
     expect(canFly(late)).toBe(false);
-    expect(nextMorning(late)).toMatchObject({ day: 2, time: 0, field: 1 });
     expect(canFly(nextMorning(late))).toBe(true);
   });
 

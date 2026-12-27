@@ -166,7 +166,7 @@ function photo(s: Stage, w: number, h: number, id?: SightId): void {
 
 /** Je Etappe eine Farbe und ein Zeichen, in der Reihenfolge der Reise */
 const STICKERS: Readonly<Record<StageId, readonly [color: string, ...motif: V2[][]]>> = {
-  // Wellen, See, Heide, Hermann, Felsen, Möwe, Burg, Tanne, Berge
+  // Wellen, See, Heide, Hermann, Felsen, Möwe, Burg, Tanne, Berge; dazu Kiefer, Hexenhut und Vulkan
   nordholz: ['#2f86b8', [[-0.7, 0], [-0.35, -0.3], [0, 0], [0.35, -0.3], [0.7, 0], [0.35, 0.05], [0, 0.35], [-0.35, 0.05]]],
   waren: ['#1f9e94', [[0, -0.65], [0.45, 0.1], [0.28, 0.5], [-0.28, 0.5], [-0.45, 0.1]]],
   uelzen: ['#9a5aa8', [[0, -0.65], [0.2, -0.2], [0.65, 0], [0.2, 0.2], [0, 0.65], [-0.2, 0.2], [-0.65, 0], [-0.2, -0.2]]],
@@ -176,6 +176,9 @@ const STICKERS: Readonly<Record<StageId, readonly [color: string, ...motif: V2[]
   hahnweide: ['#d9402c', [[-0.55, 0.5], [-0.55, -0.55], [-0.25, -0.55], [-0.25, -0.2], [0.25, -0.2], [0.25, -0.55], [0.55, -0.55], [0.55, 0.5]]],
   winzeln: ['#2c6650', [[0, -0.7], [0.5, 0.1], [0.2, 0.1], [0.6, 0.55], [-0.6, 0.55], [-0.2, 0.1], [-0.5, 0.1]]],
   unterwoessen: ['#3d5a9c', [[-0.75, 0.45], [-0.25, -0.45], [0, 0], [0.25, -0.6], [0.75, 0.45]]],
+  luesse: ['#b5792c', [[-0.6, -0.2], [-0.35, -0.55], [0.3, -0.6], [0.65, -0.3], [0.35, -0.1], [0.08, -0.15], [0.14, 0.65], [-0.1, 0.65], [-0.06, -0.12], [-0.3, -0.08]]],
+  ballenstedt: ['#4b4668', [[-0.7, 0.5], [-0.28, 0.25], [0.05, -0.65], [0.5, -0.4], [0.18, -0.3], [0.32, 0.25], [0.7, 0.5]]],
+  daun: ['#a6452f', [[-0.75, 0.5], [-0.28, -0.3], [-0.1, -0.05], [0.1, -0.05], [0.28, -0.3], [0.75, 0.5]], [[-0.07, -0.25], [-0.2, -0.6], [0.02, -0.5], [0.18, -0.72], [0.1, -0.25]]],
 };
 
 /** Aufkleber auf dem Anhänger an derselben Stelle wie `drawTrailer` */
@@ -185,10 +188,12 @@ export function drawStickers(s: Stage, x: number, z: number, stages: readonly St
   const [px, py] = s.at(x, 0, z);
   stages.forEach((id, i) => {
     const [color, ...motif] = STICKERS[id];
-    const along = 0.95 + i * 0.76;
+    // Wer viele Wege geflogen ist, klebt enger und in zwei Reihen.
+    const full = stages.length > 9;
+    const along = 0.95 + i * (full ? 6.1 / (stages.length - 1) : 0.76);
     // Dem Rücken des Anhängers folgend, abwechselnd etwas höher
-    const high = 0.99 + 0.3 * Math.min(1, along / 6) + (i % 2 ? 0.05 : -0.04);
-    const r = k * 0.33;
+    const high = (full ? 0.92 : 0.99) + 0.3 * Math.min(1, along / 6) + (i % 2 ? 1 : -1) * (full ? 0.19 : 0.045);
+    const r = k * (full ? 0.27 : 0.33);
     ctx.save();
     ctx.translate(px + along * k, py - high * k);
     ctx.rotate((rnd(i, 201) - 0.5) * 0.45);

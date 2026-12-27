@@ -7,8 +7,6 @@ import type { Game } from '../core/game';
 import { approach, clamp, lerp } from '../core/math';
 import { buffet } from '../flight/stall';
 import { cheer } from './airfields';
-import { airOver, veilOf } from './atmosphere';
-import { drawBackdrop } from './backdrop';
 import { Airfield, type BaseView } from './base/airfield';
 import type { Film } from './base/takeoff';
 import { Camera } from './camera';
@@ -20,6 +18,7 @@ import { drawRescues } from './rescue';
 import type { Mark } from '../school/marks';
 import { drawMarks } from './marks';
 import { GhostPlane } from './ghost';
+import { drawHorizon } from './horizon';
 import { drawGlider, ELEVATION_SIN } from './glider';
 import { lit, paletteAt, type Palette } from './palette';
 import type { GhostTrack } from '../meta/ghost';
@@ -27,7 +26,6 @@ import { Quality } from './quality';
 import { drawCloudShadows } from './shadows';
 import { CLUB_LOOK, lookOf, type Look } from './shape';
 import { drawShowers } from './showers';
-import { drawSky } from './sky';
 import { drawRidgeWind, drawTerrain } from './terrain';
 import { drawWaves, waveCeiling } from './waves';
 
@@ -162,14 +160,11 @@ export class Renderer {
     const waving = sky.waves;
     if (!film) this.aim(cam, circle ? circle.cx : x, moving ? g.speed * Math.cos(g.pitch) : 0, alt, hour, dt);
 
-    const region = game.world.regionAt(circle ? circle.cx : x).id;
-    const p = airOver(region, paletteAt(hour));
     this.shake *= Math.exp(-5 * dt);
     ctx.save();
     ctx.translate(Math.sin(this.clock * 71) * this.shake * 14, Math.cos(this.clock * 83) * this.shake * 14);
     const cover = film ? film.cover(game.air.cover(s.time)) : game.air.cover(s.time);
-    drawSky(ctx, cam, p, hour, sky.clouds ? veilOf(region) : null, cover);
-    drawBackdrop(ctx, cam, p, s.seed, hour, this.clock, region, sky.clouds);
+    const p = drawHorizon({ ctx, cam, world: game.world, x: circle ? circle.cx : x, light: paletteAt(hour), seed: s.seed, hour, clock: this.clock, clouds: sky.clouds, cover });
     // Was der Platz noch nicht zeigt, kommt während der Fahrt weich dazu.
     ctx.globalAlpha = film?.air ?? 1;
     drawClouds(ctx, cam, p, game.air, s.seed, s.time, hour);

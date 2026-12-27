@@ -5,7 +5,8 @@ import { arrivalHeight } from '../src/flight/flight';
 import { createPilot, SKILLED, type BotOptions } from './bot';
 import type { Level } from '../src/config/levels';
 import { weatherOn } from '../src/tour/forecast';
-import { canFly, isDone, land, legsLeft, newTrip, nextMorning, takeOff, tripGame, type LandingReport, type Trip } from '../src/tour/trip';
+import { legsBefore, STAGES, type StageId } from '../src/tour/stages';
+import { canFly, isDone, land, newTrip, nextMorning, pass, position, takeOff, tripGame, type LandingReport, type Trip } from '../src/tour/trip';
 
 /** Der Testpilot auf Reisen: Er landet nicht irgendwann, sondern an seinem Ziel. */
 export function createTraveller(game: Game, target: number, opts: BotOptions = SKILLED): () => Controls {
@@ -32,9 +33,10 @@ export function createTraveller(game: Game, target: number, opts: BotOptions = S
   };
 }
 
-/** Fliegt eine ganze Reise. `waits` entscheidet morgens und nach Zwischenlandungen, ob gewartet wird. */
-export function travel(seed: number, level: Level = 'easy', opts: BotOptions = SKILLED, waits: (trip: Trip) => boolean = waitsForWeather, limit = 80) {
+/** Fliegt eine ganze Reise, so weit jeder Tag trägt. `way` nennt die anderen Wege, `waits` entscheidet, ob gewartet wird. */
+export function travel(seed: number, level: Level = 'easy', opts: BotOptions = SKILLED, waits: (trip: Trip) => boolean = waitsForWeather, limit = 80, way?: StageId[]) {
   let trip = newTrip(seed, level);
+  if (way) trip = { ...trip, way };
   const flights: Array<LandingReport & { day: number; from: number }> = [];
   while (!isDone(trip) && flights.length < limit) {
     if (!canFly(trip) || waits(trip)) {
@@ -42,10 +44,12 @@ export function travel(seed: number, level: Level = 'easy', opts: BotOptions = S
       continue;
     }
     const game = tripGame(trip);
-    const pilot = createTraveller(game, legsLeft(trip), opts);
+    const pilot = createTraveller(game, legsBefore(STAGES.length) - position(trip), opts);
+    let flying = takeOff(trip);
+    game.events.on('airfieldPassed', ({ count }) => (flying = pass(flying, count, game.state.hour).trip));
     game.start(trip.time);
-    for (let i = 0; i < 60 * 400 && game.state.phase !== 'finished'; i++) game.step(pilot(), 1 / 60);
-    const landed = land(takeOff(trip), game, game.state.result!);
+    for (let i = 0; i < 60 * 600 && game.state.phase !== 'finished'; i++) game.step(pilot(), 1 / 60);
+    const landed = land(flying, game, game.state.result!);
     flights.push({ ...landed.report, day: trip.day, from: trip.field });
     trip = landed.trip;
   }

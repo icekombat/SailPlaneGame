@@ -4,7 +4,8 @@ import { sightsBetween, summitOn } from '../world/sights';
 import type { Surface, World } from '../world/world';
 import type { Sprite } from './decor';
 import { dip, noise2, sway } from './organic';
-import { SCENERY, type Scenery } from './scenery';
+import { legScenery, sceneryOf } from './mixed-land';
+import type { Scenery } from './scenery';
 
 const SEG = TUNING.world.segmentSize;
 /** Stützstellen der Geländelinie je Abschnitt */
@@ -103,7 +104,7 @@ function build(world: World, seed: number, index: number): Segment {
   const kind = world.segmentSurface(index);
   const from = index * SEG;
   const region = world.regionAt(from + SEG / 2);
-  const look = SCENERY[region.id];
+  const look = sceneryOf(world, seed, index, kind === 'ridge');
   const heights = new Float32Array(CELLS + 1);
   for (let k = 0; k <= CELLS; k++) heights[k] = world.heightAt(from + k * CELL);
   const slopes = heights.map((_, k) => (world.heightAt(from + k * CELL + 90) - world.heightAt(from + k * CELL - 90)) / 180);
@@ -379,13 +380,14 @@ function build(world: World, seed: number, index: number): Segment {
     }
   }
   if (kind === 'village' && look.landmark) add(from + SEG * 0.965, 1.5, look.landmark.sprite, look.landmark.size);
-  if (look.summit && (kind === 'ridge' || region.ridge.peaks)) {
+  const { summit } = legScenery(world, from + SEG / 2);
+  if (summit && (kind === 'ridge' || region.ridge.peaks)) {
     const leg = Math.floor((from + SEG / 2) / TUNING.world.airfieldSpacing);
     // Auf dem ersten Rücken steht es immer.
-    const top = leg < 2 || hash(seed, leg, 615) < look.summit.chance ? summitOn(world, leg) : null;
+    const top = leg < 2 || hash(seed, leg, 615) < summit.chance ? summitOn(world, leg) : null;
     if (top !== null && top >= from && top < from + SEG) {
       for (let n = items.length - 1; n >= 0; n--) if (items[n].d < 6 && Math.abs(items[n].x - top) < 90) items.splice(n, 1);
-      add(top, 1, look.summit.sprite, look.summit.size);
+      add(top, 1, summit.sprite, summit.size);
     }
   }
   // Vor und neben einem Wahrzeichen wächst nichts, was es verdeckt.
