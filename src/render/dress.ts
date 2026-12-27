@@ -22,15 +22,14 @@ function clearings(ctx: Ctx, cam: Camera, s: Strip, p: Palette): void {
     const [x, y] = spot(s, c.x, c.d);
     const wide = c.wide * cam.scale;
     if (x + wide * 1.5 < 0 || x - wide * 1.5 > cam.width || y - c.deep * cam.ui * 2 > cam.height) return;
-    for (const [grow, color, alpha] of [[1.34, '#55703f', 0.3], [1.14, c.color, 0.45], [0.94, c.color, 0.9], [0.58, '#d5d98a', 0.26]] as const) {
+    // Nur zwei Lagen: Große durchscheinende Flächen kosten auf schwachen Geräten am meisten.
+    for (const [grow, color, alpha] of [[1.16, '#55703f', 0.34], [0.9, c.color, 1]] as const) {
       ctx.fillStyle = lit(color, p, alpha);
       ctx.beginPath();
-      for (let i = 0; i < 18; i++) {
-        const a = (i / 18) * Math.PI * 2;
+      for (let i = 0; i < 13; i++) {
+        const a = (i / 13) * Math.PI * 2;
         const r = grow * (0.82 + 0.34 * hash(1943, s.seg.index * 16 + n, i));
-        // Der helle Fleck liegt oben rechts.
-        const shift = grow < 1 ? 0.18 : 0;
-        const [ax, ay] = spot(s, c.x + Math.cos(a) * c.wide * r + shift * c.wide, Math.max(2, c.d + Math.sin(a) * c.deep * r - shift * c.deep));
+        const [ax, ay] = spot(s, c.x + Math.cos(a) * c.wide * r, Math.max(2, c.d + Math.sin(a) * c.deep * r));
         ctx.lineTo(ax, ay);
       }
       ctx.fill();
