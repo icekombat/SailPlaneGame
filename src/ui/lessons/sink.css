@@ -1,0 +1,4 @@
+#lesson-art .stairs { fill: #8d99a8; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+#lesson-art .person { fill: #fff; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+#lesson-art .person path { fill: none; }
+#lesson-art .glow { fill: rgb(255 205 110 / 55%); }
