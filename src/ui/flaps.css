@@ -4,9 +4,12 @@
 #flaps b { font-size: 11px; font-weight: 650; opacity: 0.85; }
 #flaps span { border-radius: 6px; opacity: 0.6; }
 #flaps span.on { opacity: 1; background: #ffd36b; color: var(--ink); font-weight: 700; }
-/* Am Handy hochkant über dem unteren Knopfpaar links, quer über den Instrumenten. */
+/* Am Handy nur die geltende Stellung, sonst verdeckt das Feld die Sprechblase des Lehrers.
+   Hochkant über dem unteren Knopfpaar links, quer über den Instrumenten. */
 @media (pointer: coarse) {
-  #flaps { left: max(84px, calc(env(safe-area-inset-left) + 84px)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 100px); min-width: 72px; padding: 3px 6px; font-size: 11px; }
+  #flaps { left: max(84px, calc(env(safe-area-inset-left) + 84px)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 94px); min-width: 72px; align-content: center; padding: 3px 6px; font-size: 11px; }
+  #flaps span { display: none; }
+  #flaps span.on { display: block; }
 }
 @media (pointer: coarse) and (max-height: 480px) {
   #flaps { left: calc(max(12px, env(safe-area-inset-left)) + 68px); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 92px); }
