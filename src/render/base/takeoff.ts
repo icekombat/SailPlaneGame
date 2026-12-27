@@ -154,8 +154,8 @@ export class Takeoff {
   tick(dt: number): boolean {
     const run = this.run;
     if (!run) return false;
-    // Ein Ruckler, etwa beim Malen des Platzes im ersten Bild, soll nichts überspringen.
-    run.time = this.hold ?? run.time + Math.min(dt, 0.05);
+    // Der Ruckler beim Malen des Platzes im ersten Bild soll nichts überspringen. Danach zählt die echte Zeit, sonst zöge es sich auf langsamen Geräten.
+    run.time = this.hold ?? run.time + Math.min(dt, run.time < 0.1 ? 0.05 : 0.1);
     const plan = planAt(run.time, run.calm);
     if (plan.done && this.hold === null) {
       this.finish();
