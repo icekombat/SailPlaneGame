@@ -25,7 +25,7 @@ const CRASHES: Record<Surface, string> = {
   airfield: 'Zu hart aufgesetzt: Kurz vor dem Boden abfangen.',
 };
 
-export type MenuChoice = 'takeoff' | 'hangar' | 'daily' | 'free' | 'badges' | 'info' | 'back' | 'again' | 'new' | 'title' | 'go' | 'surprise' | 'school' | 'fly' | 'demo' | 'workshop-done' | 'leave' | 'tour' | `tour:${string}` | 'import' | `import:${string}` | 'report' | 'share' | `plane:${string}` | `ballast:${string}` | `lesson:${LessonId}` | 'exam' | 'retry' | `answer:${number}` | Level | `region:${RegionId}` | `weather:${WeatherKind | 'any'}`;
+export type MenuChoice = 'takeoff' | 'hangar' | 'daily' | 'free' | 'badges' | 'info' | 'back' | 'again' | 'resume' | 'new' | 'title' | 'go' | 'surprise' | 'school' | 'fly' | 'demo' | 'workshop-done' | 'leave' | 'tour' | `tour:${string}` | 'import' | `import:${string}` | 'report' | 'share' | `plane:${string}` | `ballast:${string}` | `lesson:${LessonId}` | 'exam' | 'retry' | `answer:${number}` | Level | `region:${RegionId}` | `weather:${WeatherKind | 'any'}`;
 
 export interface TitleInfo {
   /** Was das startbereite Flugzeug fliegt */
@@ -61,6 +61,10 @@ export interface ResultInfo {
   badges: Badge[];
   /** So weit flog der echte Flug, gegen den es ging. Solche Runden zählen nicht für die Bestwerte. */
   rivalKm?: number;
+  /** Ein Platz wurde überflogen und die Landung misslang: Von dort darf man weiterüben. */
+  resume?: boolean;
+  /** Dieser Flug war schon Übung und zählt nicht. */
+  practice?: boolean;
 }
 
 const el = (id: string) => document.getElementById(id)!;
@@ -171,6 +175,12 @@ export function showResult(r: RunResult, info: ResultInfo): void {
     set('result-route', `Echter Flug: ${km(info.rivalKm)} km, ${ahead >= 0 ? 'du warst' : 'dir fehlten'} ${km(Math.abs(ahead))} km${ahead >= 0 ? ' weiter' : ''}`);
   }
   set('result-best', info.rivalKm !== undefined ? '' : info.newBest ? 'Neue Bestleistung!' : `Bestleistung: ${info.best}`);
+  if (info.practice) {
+    set('result-route', '');
+    set('result-best', 'Übungsflug: zählt nicht für Bestleistungen');
+  }
+  el('result-resume').hidden = !info.resume;
+  button('share', 'result').hidden = !!info.practice;
   el('result-badges').replaceChildren(...info.badges.map((b) => badgeItem(b, true)));
   el('result-new').hidden = info.badges.length === 0;
   const screen = el('result');

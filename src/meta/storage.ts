@@ -5,8 +5,14 @@ import { isLevel, type Level } from '../config/levels';
 
 /** Einziger Zugang zum Speicher des Browsers. Verträgt gesperrten Speicher und kaputte Daten. */
 
-const BEST_KEY = 'sailplane.best';
-const DAILY_KEY = 'sailplane.daily';
+/**
+ * Seit die Luft fairer ist, sind die Tage andere. Bestwerte zählen deshalb neu, die alten
+ * bleiben unter ihren früheren Schlüsseln liegen.
+ */
+const BEST_KEY = 'sailplane.best2';
+const DAILY_KEY = 'sailplane.daily2';
+const OLD_BEST_KEY = 'sailplane.best';
+const OLD_DAILY_KEY = 'sailplane.daily';
 const BADGES_KEY = 'sailplane.badges';
 const LEVEL_KEY = 'sailplane.level';
 /** Schon überflogene Wahrzeichen */
@@ -72,12 +78,23 @@ export function saveBest(points: number, level: Level, region: RegionId, plane: 
   return true;
 }
 
-/** Beste Wertung je Tag, Schlüssel wie 2026-05-31. */
-export function loadDaily(level: Level): Record<string, number> {
-  const stored = load(keyFor(DAILY_KEY, level));
+/** Der beste Flug dieser Stufe aus der Zeit vor der Umstellung, denn Verdientes bleibt verdient. */
+export function oldBest(level: Level): number {
+  const keys = REGION_IDS.map((region) => keyFor(OLD_BEST_KEY, level) + (region === 'rhoen' ? '' : `:${region}`));
+  return Math.max(0, ...keys.map(load).filter(isScore));
+}
+
+const scoresAt = (key: string): Record<string, number> => {
+  const stored = load(key);
   if (typeof stored !== 'object' || stored === null) return {};
   return Object.fromEntries(Object.entries(stored).filter(([day, points]) => /^\d{4}-\d\d-\d\d$/.test(day) && isScore(points)));
-}
+};
+
+/** Beste Wertung je Tag, Schlüssel wie 2026-05-31. */
+export const loadDaily = (level: Level) => scoresAt(keyFor(DAILY_KEY, level));
+
+/** Alle geflogenen Tage, auch die vor der Umstellung: Für die Serie zählt jeder. */
+export const loadDays = (level: Level) => ({ ...scoresAt(keyFor(OLD_DAILY_KEY, level)), ...loadDaily(level) });
 
 export function saveDaily(day: string, points: number, level: Level): void {
   const scores = loadDaily(level);
