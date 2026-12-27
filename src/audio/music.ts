@@ -1,36 +1,40 @@
-import { db, FLAT_Q, LEVEL } from './levels';
-import { filterNode, gainNode, Glide } from './param';
-import { composePhrase, midiToHz, moodAt, type ScoreNote } from './score';
+import { gainNode, Glide } from './param';
+import { STYLES, type StyleId } from './styles';
+import type { Instrument, StyleNote } from './styles/types';
 import type { Voices } from './voices';
 
 /** So weit voraus planen, dass auch sehr niedrige Bildraten den Takt nicht stören. */
 const AHEAD = 0.4;
-/** Zwei leicht verstimmte Stimmen schweben sanft gegeneinander. */
-const PAD_LAYERS = [[0.9986, 0.5], [1.0014, 0.5]] as const;
 
+/** Spielt einen Stil. Was wann erklingt, bestimmt der Stil selbst, siehe ./styles. */
 export class Music {
+  private readonly out: GainNode;
   private readonly bus: Glide;
-  private readonly tone: Glide;
-  private readonly pads: BiquadFilterNode;
-  private readonly plucks: BiquadFilterNode;
-  private queue: Array<ScoreNote & { time: number }> = [];
+  /** Jeder Stil baut seine Knoten nur einmal. */
+  private readonly built = new Map<StyleId, Instrument>();
+  private queue: Array<StyleNote & { time: number }> = [];
   private phraseEnd = -Infinity;
   private index = 0;
   private chord = '';
   private seed = 0;
 
-  constructor(ctx: AudioContext, out: AudioNode, private readonly voices: Voices) {
-    const bus = gainNode(ctx, out);
-    this.bus = new Glide(bus.gain);
-    this.pads = filterNode(ctx, bus, 'lowpass', 800, FLAT_Q);
-    this.tone = new Glide(this.pads.frequency);
-    this.plucks = filterNode(ctx, bus, 'lowpass', 1200, FLAT_Q);
+  constructor(private readonly ctx: BaseAudioContext, out: AudioNode, private readonly voices: Voices, private style: StyleId | null = 'calm') {
+    this.out = gainNode(ctx, out);
+    this.bus = new Glide(this.out.gain);
+  }
 
-    const echo = ctx.createDelay(1);
-    echo.delayTime.value = 0.43;
-    echo.connect(gainNode(ctx, echo, 0.3));
-    echo.connect(gainNode(ctx, bus, 0.35));
-    this.plucks.connect(echo);
+  private get instrument(): Instrument {
+    const id = this.style!;
+    let found = this.built.get(id);
+    if (!found) this.built.set(id, (found = STYLES[id].build(this.ctx, this.out, this.voices)));
+    return found;
+  }
+
+  /** `null` schaltet ab. */
+  setStyle(style: StyleId | null, now: number): void {
+    if (style === this.style) return;
+    this.restart(this.seed, now);
+    this.style = style;
   }
 
   /** Neue Runde, neues Stück. */
@@ -38,6 +42,7 @@ export class Music {
     this.halt(now, 0.4);
     this.seed = seed;
     this.index = 0;
+    this.chord = '';
   }
 
   halt(now: number, fade: number): void {
@@ -46,33 +51,48 @@ export class Music {
     this.phraseEnd = -Infinity;
   }
 
-  update(hour: number, duck: number, now: number): void {
-    const mood = moodAt(hour);
+  private compose(hour: number): void {
+    const phrase = STYLES[this.style!].compose(this.seed, this.index++, hour, this.chord);
+    const start = this.phraseEnd;
+    this.chord = phrase.chord;
+    this.queue.push(...phrase.notes.map((note) => ({ ...note, time: start + note.at })));
+    this.phraseEnd = start + phrase.seconds;
+  }
+
+  private set(hour: number, duck: number, now: number): void {
+    const mood = STYLES[this.style!].mood(hour);
     this.bus.to(mood.loudness * duck, now, 0.5);
-    this.tone.to(mood.brightness, now, 1);
+    this.instrument.tone(mood.brightness, now);
+  }
+
+  private flush(until: number): void {
+    while (this.queue.length && this.queue[0].time < until) {
+      const note = this.queue.shift()!;
+      this.instrument.play(note, note.time);
+    }
+  }
+
+  update(hour: number, duck: number, now: number): void {
+    if (!this.style) return;
+    this.set(hour, duck, now);
 
     if (this.phraseEnd < now - 1) {
       this.queue = [];
       this.phraseEnd = now + 0.1;
     }
-    if (this.phraseEnd < now + AHEAD) {
-      const phrase = composePhrase(this.seed, this.index++, hour, this.chord);
-      const start = this.phraseEnd;
-      this.chord = phrase.chord;
-      this.queue.push(...phrase.notes.map((note) => ({ ...note, time: start + note.at })));
-      this.phraseEnd = start + phrase.seconds;
-    }
-    while (this.queue.length && this.queue[0].time < now + AHEAD) this.play(this.queue.shift()!);
+    if (this.phraseEnd < now + AHEAD) this.compose(hour);
+    this.flush(now + AHEAD);
   }
 
-  private play({ kind, time, midi, length, velocity }: ScoreNote & { time: number }): void {
-    const freq = midiToHz(midi);
-    if (kind === 'pad') {
-      this.voices.play(this.pads, {
-        at: time, freq, level: db(LEVEL.pad) * velocity, attack: 1.1, hold: length, decay: 1.1, wave: 'triangle', layers: PAD_LAYERS,
-      });
-    } else {
-      this.voices.play(this.plucks, { at: time, freq, level: db(LEVEL.pluck) * velocity, attack: 0.004, decay: length, wave: 'triangle' });
-    }
+  /** Alles für die nächsten Sekunden auf einmal planen, für Hörproben und zum Nachmessen. */
+  schedule(hour: number, now: number, seconds: number): void {
+    if (!this.style) return;
+    this.halt(now, 0.05);
+    this.set(hour, 1, now);
+    this.out.gain.value = STYLES[this.style].mood(hour).loudness;
+    this.phraseEnd = now + 0.1;
+    while (this.phraseEnd < now + seconds) this.compose(hour);
+    this.flush(now + seconds);
+    this.queue = [];
   }
 }

@@ -34,6 +34,7 @@ import type { Flight } from './ui/profile';
 import { closeReport, showReport } from './ui/report';
 import { conditions, routeName, type ShareInfo } from './ui/share-text';
 import { hotPlace, placeSigns } from './ui/base';
+import { initRadio } from './ui/radio';
 import { shareFlight } from './ui/share';
 import { showPlanes, updateHallWater } from './ui/hangar';
 import { fillPlaneRow } from './ui/planes';
@@ -633,6 +634,7 @@ document.addEventListener('visibilitychange', () => {
 document.getElementById('boot')?.remove();
 registerOffline();
 onMenu(choose);
+initRadio(sound);
 openTitle();
 if (import.meta.env.DEV) {
   // ?auto=3 lässt den Musterschüler jede Lektion in dreifachem Tempo durch die echte Oberfläche fliegen.

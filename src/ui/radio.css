@@ -1,0 +1,43 @@
+/* Das Radio: ein Kofferradio aus Holz, darin ein Zettel mit Sendern und Reglern. */
+#radio { --wood: #8a5a30; --paper: #fbf5e2; --pen: #2a3552; box-sizing: border-box; width: min(560px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); margin: auto; padding: 10px; border: 0; border-radius: 22px; overflow: hidden; color: var(--pen); background: repeating-linear-gradient(92deg, rgb(60 30 8 / 14%) 0 3px, transparent 3px 11px), var(--wood); box-shadow: 0 24px 60px rgb(8 20 36 / 55%), inset 0 0 0 2px rgb(255 225 180 / 30%); }
+#radio[open] { display: flex; }
+#radio::backdrop { background: rgb(14 32 54 / 66%); }
+#radio .sheet { display: flex; flex-direction: column; gap: 14px; width: 100%; min-height: 0; padding: 14px 16px 16px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; border-radius: 14px; background: var(--paper); text-align: left; }
+#radio header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#radio h2 { font-size: 30px; }
+#radio h3 { font-size: 17px; }
+#radio p { margin: 0; font-size: 14.5px; line-height: 1.4; }
+#radio button, #radio .file { min-height: 44px; padding: 8px 14px; border: 0; border-radius: 10px; background: #eadfbd; color: var(--pen); font: inherit; font-size: 16px; font-weight: 650; cursor: pointer; }
+#radio button:hover, #radio .file:hover { background: #e0d2a6; }
+#radio button:focus-visible, #radio input:focus-visible, #radio .file:focus-within { outline: 3px solid #c2571a; outline-offset: 2px; }
+#radio .done { background: var(--sun); color: #2b1303; }
+
+#radio .stations { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#radio .stations button { display: grid; align-content: center; gap: 2px; text-align: left; box-shadow: inset 0 0 0 1.5px rgb(42 53 82 / 18%); }
+#radio .stations button small { font-size: 12.5px; font-weight: 500; opacity: 0.85; line-height: 1.25; }
+#radio .stations button[aria-pressed='true'] { background: var(--pen); color: #fff; }
+#radio .stations button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+#radio .status { min-height: 1.4em; font-weight: 650; }
+
+#radio .slider { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) 3.4em; align-items: center; gap: 10px; font-weight: 650; }
+#radio .slider input { width: 100%; height: 44px; margin: 0; accent-color: #c2571a; touch-action: none; }
+#radio .slider output { text-align: right; font-variant-numeric: tabular-nums; }
+
+#radio .own { display: grid; gap: 8px; padding-top: 12px; border-top: 2px dashed rgb(42 53 82 / 25%); }
+#radio .file { position: relative; display: grid; place-content: center; text-align: center; }
+#radio .file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+#radio .check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 650; }
+#radio .check input { width: 22px; height: 22px; accent-color: #c2571a; }
+#radio .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+#radio ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+#radio li { display: flex; gap: 6px; }
+#radio li button:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; text-align: left; font-weight: 550; }
+#radio li button[aria-current='true'] { background: var(--pen); color: #fff; }
+#radio li button:last-child { flex: none; min-width: 44px; }
+#radio .error { color: #9c2b12; font-weight: 650; }
+#radio .error:empty { display: none; }
+@media (max-width: 380px) { #radio .stations { grid-template-columns: 1fr; } }
+
+/* Am Platz hängt das Schild unter dem Radio. */
+[data-place='radio'] > .sign { bottom: auto; top: calc(100% + 9px); }
+[data-place='radio'] > .sign::after { top: auto; bottom: 100%; translate: -50% 0.5px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }

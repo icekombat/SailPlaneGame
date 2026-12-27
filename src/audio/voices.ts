@@ -127,6 +127,18 @@ export class Voices {
     source.stop(end);
   }
 
+  /** Vorab berechneter Klang, der nach `decay` ausgedämpft wird. */
+  sample(out: AudioNode, buffer: AudioBuffer, at: number, level: number, decay: number): void {
+    const start = Math.max(at, this.ctx.currentTime);
+    const source = this.ctx.createBufferSource();
+    source.buffer = buffer;
+    const { env } = this.open(out, [source]);
+    const end = this.shape(env, start, level, 0.002, 0.05, decay);
+    source.connect(env);
+    source.start(start);
+    source.stop(Math.min(end, start + buffer.duration));
+  }
+
   stopAll(now: number, fade: number): void {
     for (const { env, sources } of this.live) {
       env.gain.cancelScheduledValues(now);
