@@ -2,11 +2,11 @@ import type { Game } from '../core/game';
 import { NO_CONTROLS, type Controls } from '../core/state';
 
 /** Alles, was man im Flug drücken kann. In Texten steht dafür `{down}`, die Oberfläche setzt Taste oder Knopf ein. */
-export type Key = 'up' | 'down' | 'action' | 'exit' | 'brakes' | 'dump';
-export const KEYS: readonly Key[] = ['up', 'down', 'action', 'exit', 'brakes', 'dump'];
+export type Key = 'up' | 'down' | 'action' | 'exit' | 'brakes' | 'dump' | 'side';
+export const KEYS: readonly Key[] = ['up', 'down', 'action', 'exit', 'brakes', 'dump', 'side'];
 
 /** Worauf der Fluglehrer zeigt */
-export type Spot = 'alt' | 'speed' | 'vario' | 'goal' | 'field' | 'water' | 'live';
+export type Spot = 'alt' | 'speed' | 'vario' | 'goal' | 'field' | 'water' | 'live' | 'lanes';
 
 /**
  * Ein Schritt der geführten Übung. Der Fluglehrer sagt etwas, und je nach `wait` hält das Spiel dabei an:
@@ -44,6 +44,7 @@ export const allow = (c: Controls, keys: readonly Key[]): Controls => ({
   action: c.action && keys.includes('action'),
   exit: c.exit && keys.includes('exit'),
   dump: !!c.dump && keys.includes('dump'),
+  ...(c.side && keys.includes('side') ? { side: true } : {}),
 });
 
 /** Führt durch die Schritte einer Übung. Kennt weder Anzeige noch Tastatur. */

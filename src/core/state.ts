@@ -13,6 +13,8 @@ export interface Controls {
   exit: boolean;
   /** Wasserventile öffnen oder schließen */
   dump?: boolean;
+  /** Zur Seite: geradeaus in die andere Wolkenreihe wechseln */
+  side?: boolean;
 }
 
 export const NO_CONTROLS: Controls = { stick: 0, brakes: false, action: false, exit: false };
@@ -44,6 +46,9 @@ export interface Glider {
   water?: number;
   /** Ventile offen */
   dumping?: boolean;
+  /** In welcher Wolkenreihe: 0 vorn, 1 hinten, dazwischen beim Wechsel */
+  lane?: number;
+  laneTarget?: number;
 }
 
 export interface Circle {

@@ -169,13 +169,13 @@ export class Renderer {
     ctx.translate(Math.sin(this.clock * 71) * this.shake * 14, Math.cos(this.clock * 83) * this.shake * 14);
     const cover = film ? film.cover(game.air.cover(s.time)) : game.air.cover(s.time);
     drawSky(ctx, cam, p, hour, sky.clouds ? veilOf(region) : null, cover);
-    drawBackdrop(ctx, cam, p, s.seed, hour, this.clock, region, sky.clouds);
+    drawBackdrop(ctx, cam, p, s.seed, hour, this.clock, region, sky.clouds && !game.rules.lanes);
     // Was der Platz noch nicht zeigt, kommt während der Fahrt weich dazu.
     ctx.globalAlpha = film?.air ?? 1;
-    drawClouds(ctx, cam, p, game.air, s.seed, s.time, hour);
+    drawClouds(ctx, cam, p, game.air, s.seed, s.time, hour, g.lane);
     if (waving) drawWaves(ctx, cam, p, game.world, s.seed, hour, this.clock, this.aids.air);
     if (sky.showers) drawShowers(ctx, cam, game.world, p, s.seed, s.time, hour, sky.showers);
-    drawThermalHints(ctx, cam, p, game.air, game.world, s.seed, s.time, hour, this.aids.air);
+    drawThermalHints(ctx, cam, p, game.air, game.world, s.seed, s.time, hour, this.aids.air, g.lane);
     ctx.globalAlpha = 1;
     drawTerrain(ctx, cam, game.world, p, s.seed, this.clock);
     drawCloudShadows(ctx, cam, p, game);
@@ -192,7 +192,7 @@ export class Renderer {
     film?.ground(ctx, p);
     if (s.phase === 'launch') this.drawCable(p, x, alt);
     if (this.ghost.active) this.drawGhost(p, x, alt, alpha, dt);
-    const cloud = cloudAt(game.air, s.seed, x, alt, s.time);
+    const cloud = cloudAt(game.air, s.seed, x, alt, s.time, s.glider.lane);
     this.fog.behind(ctx, cam, p, cloud, cam.sx(x) + this.offset.x, cam.sy(alt) + this.offset.y, x, alt, this.clock, dt);
     this.drawPlane(p, x, alt, dt);
     drawMarks(ctx, cam, marks, this.clock, 'front');

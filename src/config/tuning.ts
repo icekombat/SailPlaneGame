@@ -94,6 +94,22 @@ export const TUNING = {
     gust: 0.28,
     gustRate: 1.4,
   },
+  /** Zweite Wolkenreihe hinter der gewohnten */
+  lane: {
+    /** Abstand der Reihen in die Tiefe, für die Anzeige */
+    distance: 900,
+    /** Sekunden für den Wechsel */
+    seconds: 2.5,
+    /** Anteil, um den man dabei langsamer vorankommt */
+    detour: 0.08,
+    /** Zusätzliches Sinken dabei, in der Kurve */
+    sink: 12,
+    /** Tiefer wird nicht gewechselt */
+    minHeight: 150,
+    /** Hinten sind die Bärte unterschiedlicher als vorn: mal schwach, mal ungewöhnlich stark */
+    weakest: 0.4,
+    spread: 2.2,
+  },
   stall: {
     /** Zu langsam unterhalb dieses Anteils von bestSpeed. Voll gezogen pendelt sich pullRatio ein. */
     ratio: 0.72,

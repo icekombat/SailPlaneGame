@@ -10,6 +10,7 @@ import { CALM, type Rules } from '../config/rules';
 import { TUNING } from '../config/tuning';
 import { equip, stepBallast } from '../flight/ballast';
 import { readVario, stepFlight } from '../flight/flight';
+import { maySwitch, startSwitch, stepSwitch, switching } from '../flight/lane';
 import { release, stepLaunch } from '../flight/launch';
 import { performanceOf } from '../flight/polar';
 import { stepWithStall } from '../flight/stall';
@@ -117,7 +118,7 @@ export class Game {
 
   private watchCloud(): void {
     const { seed, time, glider } = this.state;
-    const { fog } = cloudAt(this.air, seed, glider.x, glider.alt, time);
+    const { fog } = cloudAt(this.air, seed, glider.x, glider.alt, time, glider.lane);
     // Am Rand flackert es sonst zwischen drinnen und draußen.
     const inside = fog > (this.inCloud ? 0.1 : 0.45);
     if (inside === this.inCloud) return;
@@ -135,8 +136,13 @@ export class Game {
   private stepFlying(controls: Controls, dt: number): void {
     const s = this.state;
     const g = s.glider;
-    // Im Strömungsabriss lässt sich nicht einkreisen.
-    if (controls.action && g.stall <= 0) {
+    if (controls.side && this.rules.lanes) {
+      const allowed = maySwitch(g, g.alt - this.world.heightAt(g.x));
+      if (allowed) startSwitch(g);
+      this.events.emit('lane', { allowed });
+    }
+    // Im Strömungsabriss und mitten im Wechsel lässt sich nicht einkreisen.
+    if (controls.action && g.stall <= 0 && !switching(g)) {
       g.slow = 0;
       enterCircle(s);
       this.enter('circling');
@@ -144,9 +150,11 @@ export class Game {
       return;
     }
     const before = g.alt;
-    const lift = this.air.liftAt(g.x, g.alt, s.time);
+    const from = g.x;
+    const lift = this.air.liftAt(g.x, g.alt, s.time, undefined, g.lane);
     if (!this.rules.stall) stepFlight(g, controls, lift, dt);
     else if (stepWithStall(g, controls, lift, before - this.world.heightAt(g.x), dt)) this.events.emit('stall', {});
+    stepSwitch(g, from, dt);
     readVario(g, this.rules.lag, dt);
     this.countAirfields();
     this.checkGround((before - g.alt) / dt);

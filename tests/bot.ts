@@ -11,6 +11,8 @@ import { performanceOf } from '../src/flight/polar';
 import { releaseQuality } from '../src/flight/launch';
 import type { WeatherKind } from '../src/air/weather';
 import { streetAt } from '../src/air/streets';
+import { cloudsBetween } from '../src/air/clouds';
+import { switching } from '../src/flight/lane';
 import { ridgeAt } from '../src/world/ridges';
 
 export interface BotOptions {
@@ -26,15 +28,36 @@ export interface BotOptions {
   clouds?: boolean;
   /** Fliegt in der Luft ohne Ersatzbärte und Rettung, für Vergleiche mit früheren Flügen */
   plain?: boolean;
+  /** Wechselt in die Wolkenreihe, die besser aussieht: nur nach Größe und Zerfall der Wolken */
+  chooses?: boolean;
+  /** Fliegt von Anfang an in der hinteren Reihe, ohne je zu wählen: zum Vergleich */
+  rear?: boolean;
 }
 
 export const SKILLED: BotOptions = { centres: true, minLift: 50, lands: true, leads: true };
+
+/** Wie viel die Wolken einer Reihe versprechen: die beste in Reichweite, nahe zählt mehr. */
+function promise(game: Game, lane: number): number {
+  const { seed, time, hour, glider: g } = game.state;
+  let best = 0;
+  for (const c of cloudsBetween(game.air, seed, time, hour, g.x + LOOK.from, g.x + LOOK.to, lane, false)) {
+    if (c.fray > 0.2) continue;
+    best = Math.max(best, (c.w - LOOK.small) * c.alpha * (1 - (c.x - g.x) / LOOK.fade));
+  }
+  return best;
+}
+/**
+ * Worauf der wählende Testpilot achtet. `pick`: Mit zwei Reihen kurbelt er oben nicht mehr in jedem
+ * schwachen Bart, sondern erst ab so viel mehr Steigen.
+ */
+const LOOK = { from: 200, to: 6000, small: 150, fade: 12000, ratio: 1.2, extra: 25, pick: 35, lull: 20, wait: 3 };
 
 /** Ein Testpilot. Nutzt nur, was auch ein Spieler sieht und hört. */
 export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Controls {
   const s = game.state;
   let lastLift = 0;
   let ignoreUntil = 0;
+  let chooseAt = 0;
   const lead = opts.leads ? Math.atan((2 * Math.PI * TUNING.lag.seconds) / TUNING.circle.period) : 0;
   const atBest = (circle: Circle, reading: number, top: number, low: number) => {
     if (!game.rules.lag) return reading > top - (top - low) * 0.08;
@@ -57,7 +80,7 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
       const short = peaks ? missingHeight(g, game.world, 2600, 110) : 0;
       const ridge = peaks ? null : ridgeAt(game.world, g.x + 900);
       const street = s.weather !== 'blue' && streetAt(game.world, g.x) && g.alt > base * 0.6;
-      if (!ridge && !street && g.lift > opts.minLift * (low ? 0.6 : 1) && falling && g.alt < base - 300 && s.time > ignoreUntil) {
+      if (!ridge && !street && g.lift > (opts.minLift + (opts.chooses && game.rules.lanes && g.alt > base * 0.5 ? LOOK.pick : 0)) * (low ? 0.6 : 1) && falling && g.alt < base - 300 && s.time > ignoreUntil) {
         c.action = true;
       } else if (short > 0 && g.lift > 45 && s.time > ignoreUntil) {
         c.action = true;
@@ -75,6 +98,16 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
         // Wer hoch ist, setzt die Höhe in Tempo um.
         else if (!c.brakes && g.alt > base * 0.6) c.stick = -0.5 * Math.min(1, (g.alt / base - 0.6) / 0.3);
       }
+      // Wer nicht gerade steigt oder landet, schaut, wo es als Nächstes besser aussieht.
+      if (opts.chooses && game.rules.lanes && !c.action && !c.brakes && !switching(g) && s.time > chooseAt && g.lift < LOOK.lull && g.alt - ground > 300) {
+        const here = promise(game, g.lane ?? 0);
+        const there = promise(game, 1 - (g.lane ?? 0));
+        if (there > here * LOOK.ratio + LOOK.extra) {
+          c.side = true;
+          chooseAt = s.time + LOOK.wait;
+        }
+      }
+      if (opts.rear && game.rules.lanes && !(g.laneTarget ?? 0) && g.alt - ground > 300) c.side = true;
       // Wer das Schütteln spürt, lässt nach.
       if (game.rules.stall && c.stick > 0 && g.speed < performanceOf(g).bestSpeed * TUNING.stall.ratio) c.stick = 0;
       lastLift = g.lift;

@@ -1,5 +1,5 @@
 import { isFlight, type LessonId } from './lesson';
-import { EXTRAS, LESSONS } from './lessons';
+import { ADVANCED, EXTRAS, LESSONS } from './lessons';
 import type { Key } from './steps';
 
 /** Was jemand in der Flugschule schon hinter sich hat */
@@ -17,12 +17,14 @@ export const EXAM: LessonId = 'solo';
 export type LessonState = 'done' | 'open' | 'locked';
 
 const ORDER = LESSONS.map((l) => l.id);
+const isAdvanced = (id: LessonId) => ADVANCED.some((l) => l.id === id);
 const passed = (id: string, { done, tries }: Learned) => done.has(id) || (tries[id] ?? 0) >= ENOUGH;
 
 export function stateOf(id: LessonId, learned: Learned): LessonState {
   if (learned.done.has(id)) return 'done';
   const extra = EXTRAS.find((e) => e.lesson.id === id);
   if (extra) return learned.done.has(extra.after.id) ? 'open' : 'locked';
+  if (isAdvanced(id)) return learned.done.has(EXAM) ? 'open' : 'locked';
   return ORDER.slice(0, ORDER.indexOf(id)).every((before) => passed(before, learned)) ? 'open' : 'locked';
 }
 
@@ -39,12 +41,12 @@ export const covers = (id: LessonId): readonly LessonId[] => (id === EXAM ? ORDE
 export const examOffered = (learned: Learned): boolean => stateOf(EXAM, learned) === 'locked';
 
 /** Was zuerst geschafft sein muss, damit sie aufgeht. Bei einer Zugabe ist es ihre Lektion. */
-export const needs = (id: LessonId, learned: Learned): LessonId | null => EXTRAS.find((e) => e.lesson.id === id)?.after.id ?? missingBefore(id, learned);
+export const needs = (id: LessonId, learned: Learned): LessonId | null => EXTRAS.find((e) => e.lesson.id === id)?.after.id ?? (isAdvanced(id) ? EXAM : missingBefore(id, learned));
 
 /** Tasten, die in keiner früheren Lektion des Lernwegs vorkamen */
 export function newKeys(id: LessonId): readonly Key[] {
   const known = new Set<Key>();
-  for (const lesson of LESSONS) {
+  for (const lesson of [...LESSONS, ...ADVANCED]) {
     if (!isFlight(lesson)) continue;
     if (lesson.id === id) return lesson.keys.filter((key) => !known.has(key));
     for (const key of lesson.keys) known.add(key);

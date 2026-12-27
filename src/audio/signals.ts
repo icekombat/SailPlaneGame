@@ -69,6 +69,13 @@ export class Signals {
     for (const [i, freq] of [196, 175, 147].entries()) this.knock(i * 0.09, freq, freq * 0.7, 0.06);
   }
 
+  /** Ein Wischen durch die Luft beim Wechsel der Reihe, stumpf, wenn es nicht geht */
+  lane(allowed: boolean): void {
+    if (!allowed) return this.knock(0, 208, 150, 0.06);
+    this.burst(520, -30, 0.14);
+    this.voices.burst(this.out, this.ctx.currentTime + 0.12, 'bandpass', 900, db(-33), 0.18);
+  }
+
   airfieldPassed(): void {
     this.bells([[0, A5], [0.12, A5]], 0.07);
     this.bells([[0.26, D6], [0.26, FS6]], 0.28, 0.8);

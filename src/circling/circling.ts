@@ -47,7 +47,7 @@ export function stepCircle(s: GameState, air: Air, controls: Controls, dt: numbe
   g.speed += (circleSpeed - g.speed) * approach(3, dt);
   g.alt += (before ** 2 - g.speed ** 2) / (2 * TUNING.flight.gravity);
 
-  g.lift = air.liftAt(g.x, g.alt, s.time, planeZ(c));
+  g.lift = air.liftAt(g.x, g.alt, s.time, planeZ(c), g.lane);
   g.vario = g.lift - circleSink - C.brakeSink * g.brakes;
   g.alt += g.vario * dt;
   readVario(g, air.rules.lag, dt);
@@ -61,7 +61,7 @@ export function tapCentre(s: GameState, air: Air): TapQuality | null {
   if (c.cooldown > 0) return null;
   c.cooldown = C.tapCooldown;
 
-  const thermal = air.nearest(c.cx, s.glider.alt, s.time);
+  const thermal = air.nearest(c.cx, s.glider.alt, s.time, undefined, s.glider.lane);
   if (!thermal || air.stage(thermal, s.time).lift <= 0.05) return s.glider.vario > 0 ? 'even' : 'nolift';
 
   const core = air.core(thermal, s.time, s.glider.alt);

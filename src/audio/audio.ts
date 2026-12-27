@@ -198,6 +198,7 @@ export class Sound {
     game.events.on('released', ({ quality }) => signals()?.released(quality));
     game.events.on('tap', ({ quality }) => signals()?.tap(quality));
     game.events.on('stall', () => signals()?.stall());
+    game.events.on('lane', ({ allowed }) => signals()?.lane(allowed));
     game.events.on('airfieldPassed', () => signals()?.airfieldPassed());
     game.events.on('touchdown', ({ result }) => signals()?.touchdown(result));
   }

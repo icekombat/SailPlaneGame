@@ -12,15 +12,16 @@ const NAMES: Record<Key, readonly [string, string]> = {
   exit: ['→', 'Weiter'],
   brakes: ['←', 'Klappen'],
   dump: ['L', 'Wasser'],
+  side: ['Q', 'Andere Reihe'],
 };
 export const KEY_ACTS: Record<Key, string> = {
-  up: 'langsamer', down: 'schneller', action: 'kreisen', exit: 'weiterfliegen', brakes: 'Klappen', dump: 'Wasser ablassen',
+  up: 'langsamer', down: 'schneller', action: 'kreisen', exit: 'weiterfliegen', brakes: 'Klappen', dump: 'Wasser ablassen', side: 'Reihe wechseln',
 };
 
 /** Während man kreist, heißt derselbe Knopf am Handy „Zentrieren“. */
 export const keyName = (key: Key, circling = false): string => (touch && key === 'action' && circling ? 'Zentrieren' : NAMES[key][touch ? 1 : 0]);
 
-const SLOT = /\{(up|down|action|exit|brakes|dump)\}/g;
+const SLOT = /\{(up|down|action|exit|brakes|dump|side)\}/g;
 
 /** Setzt für `{down}` und so weiter den Namen der Taste ein. */
 export const withKeys = (text: string, circling = false): string => text.replace(SLOT, (_, key: Key) => (touch && !'▲▼'.includes(keyName(key)) ? `„${keyName(key, circling)}“` : keyName(key, circling)));
@@ -62,6 +63,7 @@ export const overview = (onTouch = touch): readonly KeyHelp[] =>
         { keys: ['Weiter'], text: 'aus dem Kreis weiterfliegen' },
         { keys: ['Klappen'], text: 'halten: steiler sinken, zum Landen' },
         { keys: ['Wasser'], text: 'Wasser ablassen, wenn du welches dabeihast' },
+        { keys: ['Andere Reihe'], text: 'Pilot und Nach Gehör: zur anderen Wolkenreihe wechseln' },
         { keys: ['❚❚'], text: 'Pause' },
       ]
     : [
@@ -71,6 +73,7 @@ export const overview = (onTouch = touch): readonly KeyHelp[] =>
         { keys: ['→', 'D'], text: 'aus dem Kreis weiterfliegen' },
         { keys: ['←', 'A'], text: 'halten: Bremsklappen, zum Landen' },
         { keys: ['L'], text: 'Wasser ablassen, wenn du welches dabeihast' },
+        { keys: ['Q', 'E'], text: 'Pilot und Nach Gehör: zur anderen Wolkenreihe wechseln' },
         { keys: ['P', 'Esc'], text: 'Pause' },
         { keys: ['M'], text: 'Ton an und aus' },
         { keys: ['R'], text: 'Neustart' },

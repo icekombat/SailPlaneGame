@@ -1,6 +1,7 @@
 import type { WeatherKind } from '../air/weather';
 import { PLANES, type PlaneId } from '../config/planes';
 import { type Region } from '../config/regions';
+import type { Rules } from '../config/rules';
 import { TUNING } from '../config/tuning';
 import { Game } from '../core/game';
 import { clamp } from '../core/math';
@@ -9,7 +10,7 @@ import type { Mark } from './marks';
 import { SCRIPT, type Script } from './script';
 import type { Key, Step } from './steps';
 
-export type LessonId = 'steer' | 'sink' | 'circle' | 'landing' | 'solo' | 'cloud' | 'blue' | 'street' | 'slope' | 'wave' | 'glide' | 'speed' | 'final' | 'loading' | 'ballast' | 'numbers';
+export type LessonId = 'steer' | 'sink' | 'circle' | 'landing' | 'solo' | 'cloud' | 'blue' | 'street' | 'slope' | 'wave' | 'glide' | 'speed' | 'final' | 'loading' | 'ballast' | 'numbers' | 'weg';
 /** Warum eine Übung zu Ende ist */
 export type Outcome = 'done' | 'past' | 'low' | 'ground' | 'late';
 
@@ -22,6 +23,8 @@ interface Basics extends Script {
   weather: WeatherKind;
   seed: number;
   region: Region;
+  /** Erschwernisse und neue Fähigkeiten dieser Übung, sonst wie in der leichtesten Stufe */
+  rules?: Rules;
 }
 
 /** Ein Muster aus config/planes.ts, auf Wunsch mit vollen Tanks */
@@ -105,7 +108,7 @@ export function circling(game: Game, action: string): string | null {
 }
 
 const build = (lesson: Lesson, plane?: LessonPlane) => {
-  const game = new Game(lesson.seed, lesson.weather, undefined, lesson.region, plane ? PLANES[plane.id] : null, plane?.wet);
+  const game = new Game(lesson.seed, lesson.weather, lesson.rules, lesson.region, plane ? PLANES[plane.id] : null, plane?.wet);
   game.air.plain = true;
   return game;
 };

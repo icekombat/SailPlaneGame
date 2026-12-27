@@ -367,7 +367,9 @@ export function drawRoute(map: HTMLElement, canvas: HTMLCanvasElement): void {
 
   const stages = [...map.querySelectorAll<HTMLElement>('.stage')];
   const columns = stages.length > 1 && stages[1].getBoundingClientRect().left > stages[0].getBoundingClientRect().left + 40;
-  const spots: Spot[] = stages.flatMap((stage, index) => [...stage.querySelectorAll<HTMLElement>('button')].map((button) => {
+  // Die Lektionen für Fortgeschrittene bekommen Kreise, aber keinen Weg.
+  const rows = [...stages, ...map.querySelectorAll<HTMLElement>('.advanced')];
+  const spots: Spot[] = rows.flatMap((stage, index) => [...stage.querySelectorAll<HTMLElement>('button')].map((button) => {
     const c = button.querySelector('i')!.getBoundingClientRect();
     return {
       x: c.left - box.left + c.width / 2,
@@ -426,7 +428,8 @@ export function drawRoute(map: HTMLElement, canvas: HTMLCanvasElement): void {
     stages.forEach((stage) => {
       const rect = stage.getBoundingClientRect();
       const last = stage.querySelector('button:last-of-type')!.getBoundingClientRect();
-      const free = box.bottom - last.bottom - 14;
+      const floor = map.querySelector('.advanced')?.getBoundingClientRect().top ?? box.bottom;
+      const free = floor - last.bottom - 14;
       const s = Math.min(1.35, free / 80, rect.width / 150);
       if (s > 0.6) doodle(p, which++, rect.left - box.left + rect.width / 2, last.bottom - box.top + 14 + free / 2, s);
     });

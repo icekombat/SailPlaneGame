@@ -1,0 +1,8 @@
+/* Zeichnungen der Lektionen für Fortgeschrittene */
+#lesson-art .full { fill: #fff; }
+#lesson-art .ragged { fill: none; stroke: #e8eef4; stroke-width: 3; stroke-dasharray: 6 6; }
+#lesson-art .way { fill: none; stroke: #ffd868; stroke-width: 4; stroke-dasharray: 2 9; stroke-linecap: round; }
+
+/* Das Feld auf der Tafel, unter dem Lernweg */
+#lesson-list .advanced { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.6em; row-gap: 0.6em; margin-top: 0.6em; padding-bottom: 0.4em; }
+#school .advanced h3 { flex: 0 0 100%; margin: 0; color: var(--yellow); font-size: 1.05em; }

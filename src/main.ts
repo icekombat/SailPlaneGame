@@ -21,7 +21,7 @@ import { bestFlight, CLUB_AIRCRAFT, loadAircraft, planeName, planeOf, saveAircra
 import { loadBadges, loadBest, loadDaily, loadDays, loadLessons, loadLevel, loadSights, loadTries, loadWish, oldBest, planeKey, saveBadge, saveBest, saveDaily, saveLesson, saveLevel, saveSight, saveTry, saveWish, type Wish } from './meta/storage';
 import { rivalGhost } from './meta/rival';
 import { realGhost, type RealFlight } from './meta/real-flights';
-import { CHAPTERS, EXTRAS, isFlight, LESSONS, lessonGame, type Lesson, type Outcome } from './school/lessons';
+import { ADVANCED, CHAPTERS, EXTRAS, isFlight, LESSONS, lessonGame, type Lesson, type Outcome } from './school/lessons';
 import { covers, EXAM, nextLesson, stateOf, type Learned } from './school/progress';
 import { createStudent, LessonRun } from './school/run';
 import { STAGES } from './tour/stages';
@@ -43,6 +43,7 @@ import { showPlanes, updateHallWater } from './ui/hangar';
 import { stationOpen } from './ui/table';
 import { fillPlaneRow } from './ui/planes';
 import { ImportPage } from './ui/import';
+import { offerLesson } from './ui/offer';
 import { showLesson, showLessonEnd, showSchool, showWorkshop } from './ui/school';
 import { keepAwake } from './webapp/awake';
 import { registerOffline } from './webapp/offline';
@@ -135,7 +136,9 @@ let badges: BadgeWatcher | null = null;
 let sights: SightWatcher | null = null;
 let newBadges: BadgeId[] = [];
 /** Vom Titel aus geöffnete Seite */
-let page: 'badges' | 'info' | 'free' | 'planes' | 'school' | 'lesson' | 'workshop' | 'lesson-end' | 'tour' | 'tour-stage' | 'import' | 'report' | 'stage-report' | null = null;
+let page: 'badges' | 'info' | 'free' | 'planes' | 'school' | 'lesson' | 'workshop' | 'lesson-end' | 'tour' | 'tour-stage' | 'import' | 'report' | 'stage-report' | 'offer' | null = null;
+/** Der Start, der auf die Antwort zum Angebot einer Lektion wartet */
+let offeredStart: (() => void) | null = null;
 /** Laufende oder gerade erklärte Lektion */
 let lesson: Lesson | null = null;
 /** Der Übungsflug dazu, vom Schüler oder vom Lehrer geflogen */
@@ -280,6 +283,14 @@ function endLesson(done: Lesson, outcome: Outcome): void {
 }
 
 function start(next: Route, from: Checkpoint | null = null): void {
+  offeredStart = () => {
+    page = null;
+    start(next, from);
+  };
+  if (!from && offerLesson(level, loadLessons(), openLesson, offeredStart)) {
+    page = 'offer';
+    return input.clear();
+  }
   // Nur vom Platz aus rollt das Flugzeug erst an.
   const fromBase = !page && atBase();
   takeoff.cancel();
@@ -487,7 +498,7 @@ function closePage(): void {
   if (from === 'lesson' || from === 'lesson-end') return openSchool();
   // Hinter der Flugschule kann noch die Landschaft einer Übung liegen.
   openTitle();
-  focusTitle(from === 'tour-stage' ? 'tour' : from === null ? 'takeoff' : from);
+  focusTitle(from === 'tour-stage' ? 'tour' : from === null || from === 'offer' ? 'takeoff' : from);
 }
 
 function choose(choice: MenuChoice): void {
@@ -559,7 +570,7 @@ function choose(choice: MenuChoice): void {
         return real ? start({ ...real, seed: fixedSeed ?? randomSeed(), day: null, aircraft }) : undefined;
       }
       if (choice.startsWith('answer:')) return void run?.guide?.answer(Number(choice.slice(7)));
-      const chosen = [...LESSONS, ...EXTRAS.map((e) => e.lesson)].find((l) => choice === `lesson:${l.id}`);
+      const chosen = [...LESSONS, ...ADVANCED, ...EXTRAS.map((e) => e.lesson)].find((l) => choice === `lesson:${l.id}`);
       if (chosen) return stateOf(chosen.id, learned()) === 'locked' ? undefined : openLesson(chosen);
       return /^(plane|ballast):/.test(choice) ? pickPlane(choice) : pick(choice);
     }
@@ -588,6 +599,7 @@ function handleMenuKeys(): void {
     else if (page === 'lesson' || page === 'lesson-end') choose('fly');
     else if (page === 'workshop') return;
     else if (page === 'import') choose('import:fly');
+    else if (page === 'offer') offeredStart!();
     else if (page) closePage();
     else choose(phase === 'finished' ? 'again' : 'takeoff');
   }
@@ -687,7 +699,7 @@ if (import.meta.env.DEV) {
     };
   }
   // Zum Ausprobieren: ?lesson=steer öffnet eine Lektion, &at=8 lässt den Musterschüler 8 Sekunden vorfliegen, &hold hält dort an.
-  const wanted = [...LESSONS, ...EXTRAS.map((e) => e.lesson)].find((l) => l.id === params.get('lesson'));
+  const wanted = [...LESSONS, ...ADVANCED, ...EXTRAS.map((e) => e.lesson)].find((l) => l.id === params.get('lesson'));
   if (wanted) openLesson(wanted);
   if (wanted && params.has('at')) {
     flyLesson(wanted, params.has('demo'));

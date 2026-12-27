@@ -1,0 +1,18 @@
+/* Die kleine Anzeige beider Wolkenreihen: oben die eigene, darunter die andere, wie im Bild. */
+#lanes { position: absolute; right: max(22px, env(safe-area-inset-right)); top: 92px; width: 264px; padding: 6px 10px 5px; border-radius: 12px; background: var(--glass); font-size: 12px; line-height: 1.2; }
+#lanes[hidden] { display: none; }
+/* In der Flugschule steht oben rechts das Ziel. */
+body.lesson #lanes { top: 112px; }
+#lanes canvas { display: block; position: static; width: 100%; height: 52px; }
+#lanes-key { display: block; opacity: 0.85; text-align: right; }
+#lanes-key:empty { display: none; }
+/* Am Handy hochkant über den Knöpfen rechts, quer unten in der Mitte. Oben stehen dort die Meldungen. */
+@media (pointer: coarse) {
+  #lanes { width: min(220px, 58vw); padding: 3px 8px; top: auto; right: max(12px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 182px); }
+  #lanes canvas { height: 40px; }
+  body.lesson #lanes { top: auto; }
+}
+@media (pointer: coarse) and (max-height: 480px) {
+  #lanes { width: clamp(170px, 27vw, 230px); right: auto; left: calc(max(12px, env(safe-area-inset-left)) + 236px); bottom: max(10px, env(safe-area-inset-bottom)); }
+  #lanes canvas { height: 38px; }
+}

@@ -143,6 +143,14 @@ export const SCRIPT: Record<LessonId, Script> = {
     rule: 'Schwer durch die Strecke, leicht durch den Aufwind.',
     words: [{ word: 'Wasserballast', means: 'Wasser im Flügel, das man jederzeit ablassen kann.' }],
   },
+  // --- Für Fortgeschrittene, zählt extra ---
+  weg: {
+    name: 'Weg wählen',
+    idea: 'An der Kasse stellst du dich in die schnellere Schlange. Am Himmel gibt es zwei Reihen Wolken.',
+    goal: 'Wechsle die Reihe und steig auf 1000 m',
+    rule: 'Schau früh, welche Reihe pralle Wolken hat. Wechsle rechtzeitig.',
+    words: [{ word: 'Zweite Reihe', means: 'Wolken weiter hinten, kleiner und tiefer im Bild.' }],
+  },
   // --- Zugabe, zählt nicht zum Fortschritt ---
   numbers: {
     name: 'Die Zahlen dahinter',

@@ -14,12 +14,14 @@ import type { Game } from '../core/game';
 import { clamp } from '../core/math';
 import { landingWindow, missingHeight } from '../flight/approach';
 import { arrivalHeight } from '../flight/flight';
+import { maySwitch } from '../flight/lane';
 import { releaseQuality } from '../flight/launch';
 import { airfieldMultiplier, distanceKm } from '../scoring/scoring';
 import { leeAt, ridgeAt } from '../world/ridges';
 import type { Sight } from '../config/sights';
 import { isFlight, type Lesson } from '../school/lessons';
 import { updateWater } from './planes';
+import { updateLanes } from './lanes';
 import { showGoal, updateGoal } from './school';
 import { clockText, km, signed } from './format';
 import { withKeys } from './keys';
@@ -38,7 +40,7 @@ const TAP_TEXT: Record<TapQuality, [string, string]> = {
 const tipFor = (sky: Sky, region: Region) =>
   sky.waves && !sky.showers && !region.ridges ? 'Schwache Bärte, halte dich an die Wolkenstraßen' : sky.tip;
 
-const inCloud = ({ air, state: { seed, time, glider: g } }: Game) => cloudAt(air, seed, g.x, g.alt, time).fog > 0.35;
+const inCloud = ({ air, state: { seed, time, glider: g } }: Game) => cloudAt(air, seed, g.x, g.alt, time, g.lane).fog > 0.35;
 
 /** Zeigt den Spielzustand an, verändert ihn aber nie. */
 /** Auf zehn Meter, knapp daneben ist aber nie null */
@@ -79,6 +81,9 @@ export class Hud {
       this.toast(quality > 0.85 ? 'Perfekt ausgeklinkt!' : quality > 0.4 ? 'Ausgeklinkt' : 'Zu früh oder zu spät', quality > 0.4 ? 'good' : 'bad'));
     if (aids.verdict) game.events.on('tap', ({ quality }) => this.toast(...TAP_TEXT[quality]));
     game.events.on('stall', () => this.toast('Strömungsabriss! Zu langsam', 'bad', 1.6));
+    game.events.on('lane', ({ allowed }) => {
+      if (!allowed) this.toast('Zu tief zum Wechseln', 'bad', 1.6);
+    });
     game.events.on('veil', ({ covered }) =>
       this.toast(covered ? 'Hohe Wolken: Thermik wird schwach' : 'Die Sonne kommt wieder durch', covered ? 'bad' : 'good', 2.6));
     game.events.on('cloud', ({ inside }) => {
@@ -125,6 +130,9 @@ export class Hud {
     this.el('speed').textContent = `${Math.round(g.speed * D.speedToKmh)}`;
 
     updateWater(game);
+    updateLanes(game, dt);
+    // Der Knopf zeigt sich nur, wenn er etwas bewirkt.
+    this.el('side-key').hidden = !(game.rules.lanes && s.phase === 'flying' && maySwitch(g, agl));
 
     // Ohne Ton bleibt die Nadel, sonst wäre das Vario ganz weg.
     this.el('panel').classList.toggle('blind', !this.aids.needle && !muted);

@@ -10,6 +10,8 @@ export interface Rules {
   stall: boolean;
   /** Hohe Wolken nehmen der Thermik zeitweise die Sonne */
   veil: boolean;
+  /** Eine zweite Reihe von Bärten liegt hinter der gewohnten, man darf wechseln */
+  lanes: boolean;
 }
 
-export const CALM: Rules = { drift: false, lag: false, torn: false, stall: false, veil: false };
+export const CALM: Rules = { drift: false, lag: false, torn: false, stall: false, veil: false, lanes: false };

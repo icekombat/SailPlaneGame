@@ -14,7 +14,7 @@ import { down, KEY_ACTS, keyName, overview, touch } from './keys';
 /** So viele eigene Flüge lang bleibt die Leiste in der Stufe „Flugschüler“. */
 const FIRST_FLIGHTS = 5;
 const FLIGHTS_KEY = 'sailplane.keyflights';
-const BUTTONS: Record<Key, string> = { up: "[data-hold='up']", down: "[data-hold='down']", brakes: "[data-hold='brakes']", action: "[data-press='action']", exit: "[data-press='exit']", dump: '#water-key' };
+const BUTTONS: Record<Key, string> = { up: "[data-hold='up']", down: "[data-hold='down']", brakes: "[data-hold='brakes']", action: "[data-press='action']", exit: "[data-press='exit']", dump: '#water-key', side: '#side-key' };
 
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: Node[]) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -70,7 +70,7 @@ export function updateKeybar({ game, level, run, flight }: KeybarView): void {
 
   let keys: readonly Key[] = [];
   if (run) keys = run.lesson.keys;
-  else if (flight && counted === game && level === 'easy' && flights <= FIRST_FLIGHTS) keys = KEYS.filter((k) => k !== 'dump' || !!game.plane && !document.getElementById('water-key')!.hidden);
+  else if (flight && counted === game && level === 'easy' && flights <= FIRST_FLIGHTS) keys = KEYS.filter((k) => k !== 'side' && (k !== 'dump' || !!game.plane && !document.getElementById('water-key')!.hidden));
 
   const visible = !touch && keys.length > 0 && phase !== 'finished';
   if (bar.hidden === visible) {
