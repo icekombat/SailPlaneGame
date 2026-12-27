@@ -53,6 +53,10 @@ export const TUNING = {
     shiftGood: 70,
     shiftBad: 45,
     exitSpeed: 400,
+    /** Zusätzliches Sinken, solange man von einer Drehrichtung in die andere rollt */
+    reverseSink: 25,
+    /** So weit rücken Kerne davor nach vorn, in Kreisradien, wo man die Drehrichtung wählt */
+    across: 0.3,
     /** Eng, normal, weit. `sink` ist das Vielfache des Eigensinkens: steil kostet, flach spart. */
     widths: [
       { radius: 70, period: 1.7, sink: 1.75 },

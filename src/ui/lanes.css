@@ -16,3 +16,8 @@ body.lesson #lanes { top: 112px; }
   #lanes { width: clamp(170px, 27vw, 230px); right: auto; left: calc(max(12px, env(safe-area-inset-left)) + 236px); bottom: max(10px, env(safe-area-inset-bottom)); }
   #lanes canvas { height: 38px; }
 }
+/* Wasser und „Andere Reihe“ teilen sich sonst ein Feld. Geradeaus ist der Platz von „Weiter“ frei. */
+@media (pointer: coarse) {
+  body[data-phase='flying'] .pad #side-key { grid-area: exit; }
+  body[data-phase='circling'] .pad.right:has(#water-key:not([hidden])) #side-key { translate: 0 calc(-100% - 8px); }
+}

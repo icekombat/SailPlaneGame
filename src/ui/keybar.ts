@@ -37,12 +37,13 @@ export function pressKeys(c: Controls): void {
 }
 
 let shown = '';
-function fill(keys: readonly Key[]): void {
-  const id = keys.join();
+/** `acts`: wo eine Taste in diesem Flug etwas anderes tut */
+function fill(keys: readonly Key[], acts: Partial<Record<Key, string>>): void {
+  const id = keys.join() + Object.values(acts).join();
   if (id === shown) return;
   shown = id;
   bar.replaceChildren(...keys.map((key) => {
-    const item = make('span', {}, make('kbd', { textContent: keyName(key) }), make('small', { textContent: KEY_ACTS[key] }));
+    const item = make('span', {}, make('kbd', { textContent: keyName(key) }), make('small', { textContent: acts[key] ?? KEY_ACTS[key] }));
     item.dataset.key = key;
     return item;
   }));
@@ -81,7 +82,7 @@ export function updateKeybar({ game, level, run, flight }: KeybarView): void {
   const now = performance.now();
   const lit = (key: Key) => (until[key] ?? 0) > now;
   if (visible) {
-    fill(keys);
+    fill(keys, game.rules.turns && !game.rules.lanes ? { side: 'andersherum' } : {});
     const wanted = run?.guide?.step?.key;
     for (const item of bar.children as HTMLCollectionOf<HTMLElement>) {
       const key = item.dataset.key as Key;

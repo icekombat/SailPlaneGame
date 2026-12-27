@@ -70,6 +70,9 @@ export interface Circle {
   radius?: number;
   period?: number;
   sinkFactor?: number;
+  /** 1: linksherum, -1: rechtsherum. `turn` läuft beim Umdrehen weich hinterher. */
+  side?: 1 | -1;
+  turn?: number;
 }
 
 export type LandingKind = 'airfield' | 'outlanding' | 'crash';

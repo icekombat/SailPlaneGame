@@ -209,9 +209,13 @@ export class Air {
   core(thermal: Thermal, time: number, alt: number): { x: number; z: number } {
     if (thermal.rescue) return { x: thermal.x, z: thermal.z };
     const a = time * 0.3 + thermal.id * 1.7;
+    // Wo man die Seite wählt, rücken Kerne vor der Kreismitte ein Stück weiter nach vorn: Rechtsherum
+    // passt der Kreis dort viel besser. Die Einstiegsbärte bleiben, wo sie sind.
+    const easy = thermal.id === 1 || thermal.id === 2 || thermal.id === 5;
+    const across = this.rules.turns && !easy && thermal.z < TUNING.circle.radius ? TUNING.circle.across * TUNING.circle.radius : 0;
     return {
       x: thermal.x + this.lean(thermal.x, alt, time) + Math.sin(a) * T.coreDrift,
-      z: thermal.z + Math.sin(a * 0.8 + 2) * T.coreDrift,
+      z: thermal.z - across + Math.sin(a * 0.8 + 2) * T.coreDrift,
     };
   }
 
@@ -278,7 +282,7 @@ export class Air {
     if (lane <= 0) lift = this.addThermals(lift, 0, x, alt, time, z, power, base, foot);
     else if (lane >= 1) lift = this.addThermals(lift, 1, x, alt, time, z, power, base, foot);
     else lift = (1 - lane) * this.addThermals(lift, 0, x, alt, time, z, power, base, foot) + lane * this.addThermals(lift, 1, x, alt, time, z, power, base, foot);
-    if (!this.plain) lift += rescueLift(this.world, x, alt - this.world.heightAt(x), power, z === undefined ? 0 : z - TUNING.circle.radius);
+    if (!this.plain) lift += rescueLift(this.world, x, alt - this.world.heightAt(x), power, z === undefined ? 0 : (this.rules.turns ? Math.abs(z) : z) - TUNING.circle.radius);
     if (sky.clouds) lift += streetLift(this.world, x, alt, base, power);
     if (sky.showers) lift += showerLift(this.seed, x, alt, base, time, sky.showers);
     if (sky.waves) lift += waveLift(this.world, x, alt, alt - this.world.heightAt(x), base) * Math.min(1, windPower(hour));

@@ -134,7 +134,9 @@ export class Hud {
     updateLanes(game, dt);
     updateWidths(game);
     // Der Knopf zeigt sich nur, wenn er etwas bewirkt.
-    this.el('side-key').hidden = !(game.rules.lanes && s.phase === 'flying' && maySwitch(g, agl));
+    const around = game.rules.turns && s.phase === 'circling';
+    this.el('side-key').hidden = !(around || (game.rules.lanes && s.phase === 'flying' && maySwitch(g, agl)));
+    this.el('side-key').textContent = around ? 'Andersherum' : 'Andere Reihe';
 
     // Ohne Ton bleibt die Nadel, sonst wäre das Vario ganz weg.
     this.el('panel').classList.toggle('blind', !this.aids.needle && !muted);

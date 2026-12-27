@@ -3,7 +3,7 @@ import { cloudAt } from '../air/clouds';
 import { hourAt } from '../air/day';
 import { weatherFor, type WeatherKind } from '../air/weather';
 import { regionUnder, type Custom } from '../air/custom';
-import { enterCircle, exitCircle, setWidth, stepCircle, tapCentre } from '../circling/circling';
+import { enterCircle, exitCircle, reverseCircle, setWidth, stepCircle, tapCentre } from '../circling/circling';
 import type { Plane } from '../config/planes';
 import { REGIONS, type Region } from '../config/regions';
 import { CALM, type Rules } from '../config/rules';
@@ -177,6 +177,10 @@ export class Game {
     if (controls.action) {
       const quality = tapCentre(s, this.air);
       if (quality) this.events.emit('tap', { quality });
+    }
+    if (controls.side && this.rules.turns) {
+      reverseCircle(s);
+      this.events.emit('turn', { side: s.circle!.side! });
     }
     stepCircle(s, this.air, controls, dt);
     this.checkGround(Math.max(0, -s.glider.vario));

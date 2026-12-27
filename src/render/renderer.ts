@@ -228,11 +228,13 @@ export class Renderer {
       const cx = cam.sx(circle.cx);
       const cy = cam.sy(alt) - (circle.cz - R) * cam.scale * ELEVATION_SIN - R * cam.scale * ELEVATION_SIN;
       const px = cx + Math.sin(circle.angle) * rx;
-      const py = cy + Math.cos(circle.angle) * ry;
+      // Rechtsherum läuft der Kreis gespiegelt.
+      const turn = circle.turn ?? 1;
+      const py = cy + Math.cos(circle.angle) * ry * turn;
       // Beim Eindrehen weich aus der Geradeausposition in den Kreis übergehen.
       this.offset.x = px - cam.sx(x);
-      this.offset.y = py - cam.sy(alt) - (1 - grow) * (cy + ry - cam.sy(alt));
-      if (this.aids.ring) drawThermalRing(ctx, cx, cy, rx, ry, circle.samples, circle.angle, cam.ui, this.ring);
+      this.offset.y = py - cam.sy(alt) - (1 - grow) * (cy + ry * turn - cam.sy(alt));
+      if (this.aids.ring) drawThermalRing(ctx, cx, cy, rx, ry * turn, circle.samples, circle.angle, cam.ui, this.ring);
     } else {
       const fade = 1 - approach(4, dt);
       this.offset.x *= fade;

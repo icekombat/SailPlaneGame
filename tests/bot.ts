@@ -34,6 +34,8 @@ export interface BotOptions {
   rear?: boolean;
   /** Stellt den Kreis eng oder weit, je nachdem, wie stark es steigt */
   widens?: boolean;
+  /** Dreht um, wenn es nach dem Eindrehen nachlässt */
+  turns?: boolean;
 }
 
 export const SKILLED: BotOptions = { centres: true, minLift: 50, lands: true, leads: true };
@@ -57,12 +59,17 @@ const LOOK = { from: 200, to: 6000, small: 150, fade: 12000, ratio: 1.2, extra: 
 /** Ab diesem mittleren Steigen kreist der Testpilot eng. Weit nur, wo es schwach und rundum gleich steigt. */
 const WIDTH = { tight: 60, wide: 25, even: 25 };
 
+/** So lange nach dem Eindrehen hört der Testpilot hin, und so stark muss es nachgelassen haben. */
+const TURN = { after: 1.2, drop: 14 };
+
 /** Ein Testpilot. Nutzt nur, was auch ein Spieler sieht und hört. */
 export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Controls {
   const s = game.state;
   let lastLift = 0;
   let ignoreUntil = 0;
   let chooseAt = 0;
+  /** Wie es beim Eindrehen klang, und ob dieser Kreis schon gewendet wurde */
+  let heard: { circle: object; reading: number; turned: boolean } | null = null;
   const lead = opts.leads ? Math.atan((2 * Math.PI * TUNING.lag.seconds) / TUNING.circle.period) : 0;
   const atBest = (circle: Circle, reading: number, top: number, low: number) => {
     if (!game.rules.lag) return reading > top - (top - low) * 0.08;
@@ -118,6 +125,13 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
       lastLift = g.lift;
     } else if (s.phase === 'circling') {
       const circle = s.circle!;
+      if (opts.turns && game.rules.turns) {
+        if (heard?.circle !== circle) heard = { circle, reading: g.reading, turned: false };
+        if (!heard.turned && circle.time > TURN.after) {
+          heard.turned = true;
+          if (g.reading < heard.reading - TURN.drop) c.side = true;
+        }
+      }
       const known = circle.samples.filter((v): v is number => v !== null);
       const avg = known.reduce((a, b) => a + b, 0) / Math.max(1, known.length);
       const over = game.world.regionAt(s.glider.x).ridge.peaks && g.lift < 90 && game.world.surfaceAt(g.x) === 'ridge' && missingHeight(g, game.world, 2600, 170) < 0;

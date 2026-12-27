@@ -14,6 +14,8 @@ export interface Rules {
   lanes: boolean;
   /** Der Kreis lässt sich eng, normal oder weit fliegen */
   widths: boolean;
+  /** Man wählt, links oder rechts herum zu kreisen; der Kern liegt mal davor, mal dahinter */
+  turns: boolean;
 }
 
-export const CALM: Rules = { drift: false, lag: false, torn: false, stall: false, veil: false, lanes: false, widths: false };
+export const CALM: Rules = { drift: false, lag: false, torn: false, stall: false, veil: false, lanes: false, widths: false, turns: false };

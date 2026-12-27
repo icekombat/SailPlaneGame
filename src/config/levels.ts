@@ -39,7 +39,7 @@ export const LEVELS = {
     name: 'Nach Gehör',
     text: 'Nur der Ton hilft, und er hinkt nach. Enge Bärte wandern mit dem Wind. Ton an!',
     aids: { air: false, trail: false, hints: false, ring: false, needle: false, arrival: false, verdict: false },
-    rules: { drift: true, lag: true, torn: true, stall: true, veil: true, lanes: true, widths: true },
+    rules: { drift: true, lag: true, torn: true, stall: true, veil: true, lanes: true, widths: true, turns: true },
   },
 } as const satisfies Record<string, { name: string; text: string; aids: Aids; rules: Rules }>;
 

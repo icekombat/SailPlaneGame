@@ -18,8 +18,9 @@ export const KEY_ACTS: Record<Key, string> = {
   up: 'langsamer', down: 'schneller', action: 'kreisen', exit: 'weiterfliegen', brakes: 'Klappen', dump: 'Wasser ablassen', side: 'Reihe wechseln',
 };
 
-/** Während man kreist, heißt derselbe Knopf am Handy „Zentrieren“. */
-export const keyName = (key: Key, circling = false): string => (touch && key === 'action' && circling ? 'Zentrieren' : NAMES[key][touch ? 1 : 0]);
+/** Während man kreist, heißen dieselben Knöpfe am Handy anders. */
+export const keyName = (key: Key, circling = false): string =>
+  touch && circling && key === 'action' ? 'Zentrieren' : touch && circling && key === 'side' ? 'Andersherum' : NAMES[key][touch ? 1 : 0];
 
 const SLOT = /\{(up|down|action|exit|brakes|dump|side)\}/g;
 
@@ -62,6 +63,7 @@ export const overview = (onTouch = touch): readonly KeyHelp[] =>
         { keys: ['Kreisen'], text: 'kreisen, im Kreis zentrieren, an der Winde ausklinken' },
         { keys: ['Weiter'], text: 'aus dem Kreis weiterfliegen' },
         { keys: ['▲', '▼'], text: 'Pilot und Nach Gehör: beim Kreisen enger oder weiter' },
+        { keys: ['Andersherum'], text: 'Nach Gehör: beim Kreisen die Drehrichtung wechseln' },
         { keys: ['Klappen'], text: 'halten: steiler sinken, zum Landen' },
         { keys: ['Wasser'], text: 'Wasser ablassen, wenn du welches dabeihast' },
         { keys: ['Andere Reihe'], text: 'Pilot und Nach Gehör: zur anderen Wolkenreihe wechseln' },
@@ -73,6 +75,7 @@ export const overview = (onTouch = touch): readonly KeyHelp[] =>
         { keys: ['Leertaste'], text: 'kreisen, im Kreis zentrieren, an der Winde ausklinken' },
         { keys: ['→', 'D'], text: 'aus dem Kreis weiterfliegen' },
         { keys: ['↑', '↓'], text: 'Pilot und Nach Gehör: beim Kreisen enger oder weiter' },
+        { keys: ['Q', 'E'], text: 'Nach Gehör: beim Kreisen die Drehrichtung wechseln' },
         { keys: ['←', 'A'], text: 'halten: Bremsklappen, zum Landen' },
         { keys: ['L'], text: 'Wasser ablassen, wenn du welches dabeihast' },
         { keys: ['Q', 'E'], text: 'Pilot und Nach Gehör: zur anderen Wolkenreihe wechseln' },

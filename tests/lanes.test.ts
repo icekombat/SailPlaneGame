@@ -9,7 +9,8 @@ import { Game } from '../src/core/game';
 import { NO_CONTROLS, type Controls } from '../src/core/state';
 import { World } from '../src/world/world';
 
-const airOf = (seed: number, region: RegionId, level: 'pilot' | 'pro') => new Air(seed, new World(seed, REGIONS[region]), 'cumulus', LEVELS[level].rules);
+const airOf = (seed: number, region: RegionId, level: 'pilot' | 'pro') => // Ohne Drehrichtung: Die verschiebt in „Nach Gehör“ mit Absicht einen Teil der Kerne, siehe turns.test.ts.
+  new Air(seed, new World(seed, REGIONS[region]), 'cumulus', { ...LEVELS[level].rules, turns: false });
 const run = (game: Game, seconds: number, controls: Partial<Controls> = {}) => {
   for (let i = 0; i < seconds / TUNING.step; i++) game.step({ ...NO_CONTROLS, ...controls });
 };
