@@ -89,12 +89,26 @@ export function nameBox(p: Point, size: number, side: Side, w: number, h: number
 
 /**
  * Sucht jedem Namen einen freien Platz. Das gewählte Fähnchen kommt zuerst und behält seinen Namen
- * immer, die anderen zeigen ihn nur, wenn er nichts verdeckt.
+ * immer, die anderen zeigen ihn nur, wenn er nichts verdeckt. Wer leer ausgeht, darf es im nächsten
+ * Versuch zuerst probieren, denn oft kann ein Nachbar ausweichen. Es zählt der Versuch mit den meisten Namen.
  */
 export function placeNames(flags: readonly Point[], names: ReadonlyArray<{ w: number; h: number }>, size: number, chosen: number, within: Box): Array<Side | null> {
+  let order = [chosen, ...flags.map((_, i) => i).filter((i) => i !== chosen)];
+  let best: Array<Side | null> = [];
+  for (let round = 0; round < 24; round++) {
+    const sides = placeInOrder(flags, names, size, order, within);
+    if (sides.filter(Boolean).length > best.filter(Boolean).length) best = sides;
+    const missing = order.filter((i) => i !== chosen && !sides[i]);
+    if (!missing.length) break;
+    order = [chosen, ...missing, ...order.filter((i) => i !== chosen && !missing.includes(i))];
+  }
+  return best;
+}
+
+function placeInOrder(flags: readonly Point[], names: ReadonlyArray<{ w: number; h: number }>, size: number, order: readonly number[], within: Box): Array<Side | null> {
+  const [chosen] = order;
   const sides: Array<Side | null> = flags.map(() => null);
   const taken: Box[] = flags.map((p, i) => (i === chosen ? chosenBox(p, size) : flagBox(p, size)));
-  const order = [chosen, ...flags.map((_, i) => i).filter((i) => i !== chosen)];
   for (const i of order) {
     const { w, h } = names[i];
     const fits = (side: Side) => {
