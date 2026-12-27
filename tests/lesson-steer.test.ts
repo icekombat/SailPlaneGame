@@ -20,7 +20,7 @@ describe('Lektion Steuern', () => {
       const { outcome, run } = practise(steer, (game) => {
         const ring = courseOf(game).rings.at(-1);
         if (!ring) return idle();
-        const part = (ring.x - game.state.glider.x) / (ring.dir === 1 ? 1100 : 1500);
+        const part = (ring.x - game.state.glider.x) / (ring.dir === 1 ? 850 : 1500);
         return { ...idle(), stick: part < 1 - late && part > early ? ring.dir : 0 };
       });
       expect(outcome).toBe('done');

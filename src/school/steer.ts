@@ -13,7 +13,7 @@ const CATCH = 120;
 export const RINGS = 3;
 /** Abstand zum nächsten Ring */
 const DOWN = 1500;
-const UP = 1100;
+const UP = 850;
 /** So viel Höhe muss der Schwung noch hergeben */
 const SWING = 60;
 /** Diesen Teil der Strecke darf man zögern */
