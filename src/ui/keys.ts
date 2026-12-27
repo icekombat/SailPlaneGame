@@ -21,7 +21,7 @@ export const KEY_ACTS: Record<Key, string> = {
 
 /** Während man kreist, heißen dieselben Knöpfe am Handy anders. */
 export const keyName = (key: Key, circling = false): string =>
-  touch && circling && key === 'action' ? 'Zentrieren' : touch && circling && key === 'side' ? 'Andersherum' : NAMES[key][touch ? 1 : 0];
+  touch && circling && key === 'action' ? 'Zentrieren' : touch && circling && key === 'side' ? 'Umdrehen' : NAMES[key][touch ? 1 : 0];
 
 const SLOT = /\{(up|down|action|exit|brakes|dump|side|flap)\}/g;
 
@@ -64,7 +64,7 @@ export const overview = (onTouch = touch): readonly KeyHelp[] =>
         { keys: ['Kreisen'], text: 'kreisen, im Kreis zentrieren, an der Winde ausklinken' },
         { keys: ['Weiter'], text: 'aus dem Kreis weiterfliegen' },
         { keys: ['▲', '▼'], text: 'Pilot und Nach Gehör: beim Kreisen enger oder weiter' },
-        { keys: ['Andersherum'], text: 'Nach Gehör: beim Kreisen die Drehrichtung wechseln' },
+        { keys: ['Umdrehen'], text: 'Nach Gehör: beim Kreisen die Drehrichtung wechseln' },
         { keys: ['Wölbklappe'], text: 'Nach Gehör, manche Flugzeuge: Flügelform zum Tempo passend stellen' },
         { keys: ['Klappen'], text: 'halten: steiler sinken, zum Landen' },
         { keys: ['Wasser'], text: 'Wasser ablassen, wenn du welches dabeihast' },

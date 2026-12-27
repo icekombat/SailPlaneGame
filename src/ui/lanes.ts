@@ -89,8 +89,9 @@ function paint(game: Game): void {
 
 export function updateLanes(game: Game, dt: number): void {
   const { phase } = game.state;
+  // Am Handy ist beim Kreisen kein Platz dafür, und wechseln kann man dann ohnehin nicht.
   // Ohne Wolken gibt es nichts anzuzeigen, dann helfen nur die Vögel.
-  const visible = game.rules.lanes && game.air.sky.clouds && (phase === 'flying' || phase === 'circling');
+  const visible = game.rules.lanes && game.air.sky.clouds && (phase === 'flying' || (phase === 'circling' && !touch));
   box.hidden = !visible;
   if (!visible) return void (waited = EVERY);
   if ((waited += dt) < EVERY) return;
