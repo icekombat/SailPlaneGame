@@ -127,7 +127,7 @@ export class Voices {
     source.stop(end);
   }
 
-  /** Vorab berechneter Klang, der nach `decay` ausged‰mpft wird. */
+  /** Vorab berechneter Klang, der nach `decay` ausged√§mpft wird. */
   sample(out: AudioNode, buffer: AudioBuffer, at: number, level: number, decay: number): void {
     const start = Math.max(at, this.ctx.currentTime);
     const source = this.ctx.createBufferSource();
