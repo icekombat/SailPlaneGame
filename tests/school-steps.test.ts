@@ -27,6 +27,10 @@ describe('Geführte Schritte', () => {
 
   it('die richtige Taste löst und wirkt gleich, die falsche zählt als ein Fehler', () => {
     const run = new LessonRun(lesson({ say: 'Drück', wait: 'key', key: 'down', until: (_, s) => s > 0.5 }));
+    // Wer beim Anhalten noch zieht, hat nichts falsch gemacht.
+    for (let i = 0; i < 9; i++) expect(run.tick(pull)).toBe(false);
+    expect(run.guide!.mistakes).toBe(0);
+    run.tick(NO_CONTROLS);
     for (let i = 0; i < 9; i++) expect(run.tick(pull)).toBe(false);
     expect(run.guide!.mistakes).toBe(1);
     expect(run.tick(push)).toBe(true);

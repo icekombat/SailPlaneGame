@@ -52,6 +52,8 @@ export class Guide {
   private begun = false;
   private waiting = false;
   private seconds = 0;
+  /** Tasten, die beim Anhalten noch gedrückt waren. Sie sind kein Fehler, bis man sie loslässt. Null: noch nicht nachgesehen. */
+  private held: readonly Key[] | null = null;
   /** Zuletzt falsch geantwortet oder gedrückt. Zählt hoch, damit die Anzeige jeden Fehler bemerkt. */
   mistakes = 0;
 
@@ -83,6 +85,7 @@ export class Guide {
     this.waiting = step.wait !== undefined;
     this.seconds = 0;
     this.mistakes = 0;
+    this.held = null;
     this.onBegin();
   }
 
@@ -102,12 +105,13 @@ export class Guide {
   admit(c: Controls): Controls | null {
     const { step } = this;
     if (!step || !this.waiting) return c;
+    this.held = (this.held ?? KEYS).filter((k) => pressed(c, k));
     if (step.wait === 'key' && pressed(c, step.key!)) {
       this.go();
       return c;
     }
     if (step.wait === 'ok' && c.action) this.go();
-    else if (step.wait === 'key' && KEYS.some((k) => k !== step.key && k !== 'exit' && pressed(c, k)) && this.mistakes === 0) this.mistakes++;
+    else if (step.wait === 'key' && KEYS.some((k) => k !== step.key && k !== 'exit' && pressed(c, k) && !this.held!.includes(k)) && this.mistakes === 0) this.mistakes++;
     return null;
   }
 
