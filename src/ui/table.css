@@ -189,6 +189,7 @@
   #free #free-best { padding: 0.2em 0; font-size: 0.9em !important; }
   #free .plane-pick { padding: 0.25em 0.6em; }
   #free .tanks button { padding: 0.2em 0.5em; }
+  #free #season-list button { font-size: 0.76em; letter-spacing: -0.03em; }
   #free .table-actions button[data-menu='go'] { padding: 0.3em; font-size: 1.5em; }
   #free .table-actions button { padding-block: 0.4em; }
   #free .logbook { max-width: 11em; }
