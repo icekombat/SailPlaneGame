@@ -10,10 +10,10 @@
 #lesson-art .sweat { fill: #dff1ff; stroke: #1f5fae; stroke-width: 1.5; }
 
 #lesson-live:has(.speed-live) { width: 290px; background: rgb(16 34 54 / 84%); }
-.speed-live svg { display: block; width: 100%; overflow: visible; }
-.speed-live path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.speed-live > svg { display: block; width: 100%; overflow: visible; }
+.speed-live > svg path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .speed-live .ground { stroke: #8fb873; stroke-width: 3; }
-.speed-live text { fill: #fff; font-size: 14px; font-weight: 700; text-anchor: middle; }
+.speed-live > svg text { fill: #fff; font-size: 14px; font-weight: 700; text-anchor: middle; }
 .speed-live .line { stroke: #ffd36b; stroke-width: 3.5; stroke-dasharray: 8 5; }
 .speed-live .end { stroke: #ffd36b; stroke-width: 3.5; }
 .speed-live .self { fill: #fff; stroke: var(--ink); stroke-width: 1; }
@@ -25,14 +25,19 @@
 .speed-live .trail { stroke: #fff; stroke-width: 2.5; }
 .speed-live .ring { fill: none; stroke: #ffab9b; stroke-width: 4; }
 .speed-live .ring.hit { stroke: #a6ec9a; }
-.speed-live p { margin: 6px 0 0; font-weight: 700; }
+.speed-live > p { margin: 6px 0 0; font-weight: 700; }
 .speed-live.ok p { color: #a6ec9a; }
 .speed-live.short p { color: #ffab9b; }
+/* Die Kurve ersetzt die Seitenansicht, solange der Lehrer über sie spricht. */
+.speed-live.charted > :is(svg, p) { display: none; }
+#lesson-live:has(.charted) { padding: 4px; }
+body #lesson-live:has(.charted) { width: 340px; }
 
 @media (pointer: coarse), (max-width: 760px), (max-height: 480px) {
   body #lesson-live:has(.speed-live) { width: min(370px, 94vw); }
-  .speed-live text { font-size: 15px; }
+  .speed-live > svg text { font-size: 15px; }
 }
 @media (max-height: 480px) and (orientation: landscape) {
   body #lesson-live:has(.speed-live) { width: min(320px, 100vw - 470px); }
+  body #lesson-live:has(.charted) { width: min(300px, 100vw - 450px); }
 }

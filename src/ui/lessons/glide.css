@@ -31,6 +31,13 @@
 .glide-live.short .verdict { color: #ffab9b; }
 .glide-live.asking :is(.ahead, .end) { visibility: hidden; }
 .glide-live.asking .verdict { color: #ffd36b; }
+.glide-live .reach { display: grid; gap: 2px; margin-top: 5px; padding-top: 4px; border-top: 1px solid rgb(255 255 255 / 25%); font-size: 13px; }
+.glide-live .reach[hidden] { display: none; }
+.glide-live .reach p { position: relative; margin: 0; padding: 0 5px; white-space: nowrap; }
+.glide-live .reach i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; opacity: 0.4; }
+.glide-live .reach .mine i { background: #ffd36b; }
+.glide-live .reach .other i { background: #a9cdf5; }
+.glide-live .reach span { position: relative; font-weight: 700; }
 
 @media (pointer: coarse), (max-width: 760px), (max-height: 480px) {
   body #lesson-live:has(.glide-live) { width: min(360px, 94vw); }

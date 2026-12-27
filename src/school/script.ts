@@ -116,7 +116,10 @@ export const SCRIPT: Record<LessonId, Script> = {
     idea: 'Wer mit dem Rad trödelt, kommt nicht weit. Wer rast, ist schnell aus der Puste.',
     goal: 'Finde das Tempo, mit dem du am weitesten kommst',
     rule: 'Nicht trödeln und nicht rasen: Dazwischen kommst du am weitesten.',
-    words: [{ word: 'Bestes Gleiten', means: 'Das Tempo, mit dem deine Höhe am weitesten reicht.' }],
+    words: [
+      { word: 'Bestes Gleiten', means: 'Das Tempo, mit dem deine Höhe am weitesten reicht.' },
+      { word: 'Polare', means: 'Deine Kurve: Sie zeigt für jedes Tempo, wie schnell du sinkst.' },
+    ],
   },
   final: {
     name: 'Nach Hause',
@@ -130,7 +133,7 @@ export const SCRIPT: Record<LessonId, Script> = {
     name: 'Leicht oder schwer?',
     idea: 'Zwei rollen auf Rädern den Berg hinab, einer mit schwerem Rucksack. Er ist zuerst unten, aber bergauf plagt er sich.',
     goal: 'Pack das Flugzeug passend zum Tag',
-    rule: 'Schwer ist schneller, leicht steigt besser.',
+    rule: 'Schwer ist schneller und gleitet nicht schlechter. Leicht steigt besser.',
     words: [{ word: 'Flächenbelastung', means: 'Wie viel Gewicht jedes Stück Flügel trägt.' }],
   },
   ballast: {
@@ -165,7 +168,8 @@ export const JARGON: ReadonlyArray<readonly [RegExp, LessonId | null]> = [
   [/[Bb]este[sn]? Gleiten/, 'speed'],
   [/Endanflug/, 'final'],
   [/Flächenbelastung/, 'loading'],
+  [/Polare/, 'speed'],
   [/[Bb]allast/, 'ballast'],
   // Das braucht in der Flugschule niemand.
-  [/Polare|MacCready|kg\/m²|\bm\/s\b|Strömung|auskurbel|\bLee\b|\bLuv\b|Abwind/, null],
+  [/MacCready|kg\/m²|\bm\/s\b|Strömung|auskurbel|\bLee\b|\bLuv\b|Abwind/, null],
 ];
