@@ -10,7 +10,7 @@ import type { Mark } from './marks';
 import { SCRIPT, type Script } from './script';
 import type { Key, Step } from './steps';
 
-export type LessonId = 'steer' | 'sink' | 'circle' | 'landing' | 'solo' | 'cloud' | 'blue' | 'street' | 'slope' | 'wave' | 'glide' | 'speed' | 'final' | 'loading' | 'ballast' | 'numbers' | 'weg';
+export type LessonId = 'steer' | 'sink' | 'circle' | 'landing' | 'solo' | 'cloud' | 'blue' | 'street' | 'slope' | 'wave' | 'glide' | 'speed' | 'final' | 'loading' | 'ballast' | 'numbers' | 'weg' | 'weite';
 /** Warum eine Übung zu Ende ist */
 export type Outcome = 'done' | 'past' | 'low' | 'ground' | 'late';
 

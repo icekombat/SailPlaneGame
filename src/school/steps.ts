@@ -150,8 +150,9 @@ export function obey(guide: Guide, game: Game): Controls {
   if (!step) return NO_CONTROLS;
   if (guide.frozen && step.wait === 'ok') return { ...NO_CONTROLS, action: true };
   const c = { ...NO_CONTROLS };
-  if (step.key === 'up') c.stick = 1;
-  else if (step.key === 'down') c.stick = -1;
+  // Beim Kreisen verstellt derselbe Druck die Weite, wo die Stufe das kennt.
+  if (step.key === 'up') Object.assign(c, { stick: 1, nudge: -1 });
+  else if (step.key === 'down') Object.assign(c, { stick: -1, nudge: 1 });
   else if (step.key === 'brakes') c.brakes = true;
   else if (step.key && guide.frozen) c[step.key] = true;
   return guide.frozen ? c : { ...c, ...step.student?.(game) };

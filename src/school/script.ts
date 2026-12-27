@@ -144,6 +144,13 @@ export const SCRIPT: Record<LessonId, Script> = {
     words: [{ word: 'Wasserballast', means: 'Wasser im Flügel, das man jederzeit ablassen kann.' }],
   },
   // --- Für Fortgeschrittene, zählt extra ---
+  weite: {
+    name: 'Kreis verstellen',
+    idea: 'Auf dem Fahrrad fährst du Kurven eng oder weit. Auch dein Flugzeug kann beides.',
+    goal: 'Stell den Kreis passend ein und steig auf 1000 m',
+    rule: 'Kräftig und schmal: eng. Schwach und breit: weit.',
+    words: [{ word: 'Enger Kreis', means: 'Du liegst steiler. Du bleibst innen, sinkst aber mehr.' }],
+  },
   weg: {
     name: 'Weg wählen',
     idea: 'An der Kasse stellst du dich in die schnellere Schlange. Am Himmel gibt es zwei Reihen Wolken.',

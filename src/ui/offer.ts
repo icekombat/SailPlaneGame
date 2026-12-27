@@ -8,7 +8,7 @@ import { showScreen } from './screens';
 
 const KEY = 'sailplane.offered';
 /** Welche Fähigkeit welche Lektion erklärt */
-const TEACHES: ReadonlyArray<readonly [keyof Rules, Lesson['id']]> = [['lanes', 'weg']];
+const TEACHES: ReadonlyArray<readonly [keyof Rules, Lesson['id']]> = [['lanes', 'weg'], ['widths', 'weite']];
 
 const screen = document.createElement('section');
 screen.id = 'offer';
