@@ -165,7 +165,7 @@ export class Air {
     const hour = hourAt(time);
     const sky = this.sky;
     const region = this.world.regionAt(x);
-    const power = thermalPower(hour) * sky.thermals * region.thermals * this.sunlight(time);
+    const power = thermalPower(hour, region) * sky.thermals * region.thermals * this.sunlight(time);
     const base = cloudBase(hour, region);
     const foot = 0.35 + 0.65 * smoothstep(60, 300, alt);
     const { torn } = this.rules;

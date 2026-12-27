@@ -4,8 +4,8 @@ import { rnd, type Stage, type V2 } from './stage';
 type Trees = 'leaf' | 'fir' | 'pine' | 'birch';
 const TREES: Record<RegionId, readonly Trees[]> = {
   kueste: ['leaf', 'birch'], seen: ['pine', 'leaf', 'birch'], heide: ['birch', 'pine', 'leaf'], brandenburg: ['pine', 'pine', 'birch'],
-  teuto: ['leaf', 'leaf', 'fir'], harz: ['fir', 'fir', 'leaf'], sachsen: ['pine', 'leaf', 'fir'], rhoen: ['leaf', 'fir'],
-  eifel: ['leaf', 'fir'], alb: ['leaf', 'leaf', 'pine'], schwarzwald: ['fir', 'fir', 'leaf'], alpen: ['fir', 'leaf', 'fir'],
+  teuto: ['leaf', 'leaf', 'fir'], harz: ['fir', 'fir', 'leaf'], sachsen: ['pine', 'leaf', 'fir'], thueringen: ['fir', 'fir', 'leaf'], rhoen: ['leaf', 'fir'],
+  eifel: ['leaf', 'fir'], bayerwald: ['fir', 'fir', 'fir', 'leaf'], alb: ['leaf', 'leaf', 'pine'], schwarzwald: ['fir', 'fir', 'leaf'], alpen: ['fir', 'leaf', 'fir'],
 };
 const GREENS: Record<Trees, readonly [string, string, string, string]> = {
   leaf: ['#2f5a37', '#437544', '#5f9450', '#8fbb62'],

@@ -9,8 +9,8 @@ import { createPilot } from './bot';
 
 describe('Wahrzeichen', () => {
   it('jede Region hat drei eigene', () => {
-    expect(ALL_SIGHTS).toHaveLength(36);
-    expect(new Set(ALL_SIGHTS.map((s) => s.id)).size).toBe(36);
+    expect(ALL_SIGHTS).toHaveLength(42);
+    expect(new Set(ALL_SIGHTS.map((s) => s.id)).size).toBe(42);
   });
 
   it('stehen nie auf einem Platz oder im Wasser, Bergburgen nur auf dem Berg', () => {

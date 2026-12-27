@@ -11,6 +11,8 @@ export const STYLES = {
   north: { walls: ['#b2614a', '#a5553f', '#c07a5c'], roofs: ['#8c4434', '#8f7d60', '#6f4a3c'], church: 'brick' },
   middle: { walls: ['#f0e8d8', '#e4d6bf', '#d9cdb8'], roofs: ['#a04a36', '#8b4236', '#7a4a3c'], church: 'spire' },
   south: { walls: ['#f4eee0', '#ecdcc2', '#e6e0d2'], roofs: ['#b05a40', '#9a4b38', '#8a5644'], church: 'saddle' },
+  // Thüringer Wald: Wände und Dächer mit Schiefer verkleidet
+  slate: { walls: ['#f0ebdf', '#6f7a86', '#e2ddd0'], roofs: ['#3f4a58', '#4a5563', '#353e4a'], church: 'spire' },
   alpine: { walls: ['#f6f1e6', '#8a603f', '#efe4d0'], roofs: ['#6b4c3b', '#7c5a45', '#5b4438'], church: 'onion' },
 } as const satisfies Record<string, Style>;
 

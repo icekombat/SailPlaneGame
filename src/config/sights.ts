@@ -20,6 +20,8 @@ export type SightId =
   | 'hermann' | 'sparrenburg' | 'externsteine'
   | 'brocken' | 'wernigerode' | 'stabkirche'
   | 'koenigstein' | 'barbarine' | 'bastei'
+  | 'wartburg' | 'inselsberg' | 'schneekopf'
+  | 'arber' | 'lusen' | 'baumei'
   | 'radom' | 'fliegerdenkmal' | 'fulda'
   | 'nuerburg' | 'laach' | 'eltz'
   | 'hohenzollern' | 'lichtenstein' | 'ulm'
@@ -65,6 +67,11 @@ export const SIGHTS: Record<RegionId, readonly [Sight, Sight, Sight]> = {
     ground('bastei', 3.6, 'Basteibrücke', 'Sie verbindet die Felsen fast 200 Meter über der Elbe.'),
     summit('barbarine', 3.4, 'Barbarine', 'Die Felsnadel am Pfaffenstein ist 43 Meter hoch.'),
   ],
+  thueringen: [
+    ground('wartburg', 4, 'Wartburg', 'Hier übersetzte Martin Luther das Neue Testament ins Deutsche.'),
+    summit('inselsberg', 3.4, 'Großer Inselsberg', '916 Meter hoch, direkt am Rennsteig und voller Sendemasten.'),
+    summit('schneekopf', 3, 'Turm auf dem Schneekopf', 'Der Gipfel liegt auf 978 Metern, am Turm kann man klettern.'),
+  ],
   rhoen: [
     summit('radom', 2.4, 'Radom auf der Wasserkuppe', 'Der Berg gilt als Wiege des Segelflugs.'),
     ground('fulda', 3.6, 'Dom zu Fulda', 'Hier liegt der heilige Bonifatius begraben.'),
@@ -74,6 +81,11 @@ export const SIGHTS: Record<RegionId, readonly [Sight, Sight, Sight]> = {
     summit('nuerburg', 3, 'Nürburg', 'Nach der Burg ist die Rennstrecke zu ihren Füßen benannt.'),
     ground('laach', 3.2, 'Kloster Maria Laach', 'Die Abtei liegt an einem See, den ein Vulkan hinterlassen hat.'),
     ground('eltz', 4, 'Burg Eltz', 'Sie gehört seit über 800 Jahren derselben Familie.'),
+  ],
+  bayerwald: [
+    summit('arber', 3, 'Großer Arber', 'Rund 1456 Meter hoch. Die weißen Kuppeln schützen Radargeräte.'),
+    summit('lusen', 3.2, 'Lusen', 'Sein Gipfel ist ein Meer aus großen Felsblöcken.'),
+    ground('baumei', 3.6, 'Baum-Ei bei Neuschönau', 'Der Baumwipfelpfad führt auf diesen 44 Meter hohen Turm.'),
   ],
   alb: [
     summit('hohenzollern', 3.6, 'Burg Hohenzollern', 'Die Stammburg des preußischen Königshauses.'),
