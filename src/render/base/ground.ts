@@ -108,7 +108,8 @@ export function drawGrass(s: Stage, runway: { near: number; far: number }): void
   g.addColorStop(0.55, s.c('#73a64c'));
   g.addColorStop(1, s.c('#4f8138'));
   ctx.fillStyle = g;
-  ctx.fillRect(0, row(150), width, height - row(150));
+  // Seitlich über den Schirm hinaus, die Fahrt beim Start zeigt auch die Ränder.
+  ctx.fillRect(-width, row(150), width * 3, height - row(150));
 
   // Mähstreifen der weiten Wiese laufen auf den Horizont zu.
   for (let i = -30; i < 30; i += 2) {

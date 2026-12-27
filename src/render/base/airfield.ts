@@ -2,6 +2,7 @@ import type { WeatherKind } from '../../air/weather';
 import type { Level } from '../../config/levels';
 import type { Plane } from '../../config/planes';
 import type { RegionId } from '../../config/regions';
+import { TUNING } from '../../config/tuning';
 import { airOver, veilOf } from '../atmosphere';
 import { drawBackdrop } from '../backdrop';
 import { Camera } from '../camera';
@@ -39,12 +40,41 @@ export interface Area {
   height: number;
 }
 
+/** So viel höher als der Schirm ist das Bild des Platzes für die Fahrt beim Start */
+export const SCENERY_DEEP = 1.5;
+
+/** So weit fährt die Kamera beim Start die Ferne entlang */
+export const PAN = 240;
+
 /** Blick übers Land hinter dem Platz, der Horizont liegt auf Augenhöhe. */
 class BaseCamera extends Camera {
   line = 0;
   override get groundLine(): number {
     return this.line;
   }
+  constructor() {
+    super();
+    // Die Ferne liegt so, dass die Fahrt beim Start nur ein Stück weiterziehen muss.
+    this.follow(TUNING.world.startX - PAN, 0, 0, 0, 0);
+    this.scale = 0.4;
+    this.spread = 1;
+  }
+}
+
+/** Wo das startbereite Flugzeug im Bild steht und wo die Ferne beginnt */
+export function spotOn(width: number, height: number) {
+  const { eye, layout } = layoutFor(width, height);
+  const { x, z } = layout.fly;
+  const s = eye.focal / z;
+  return {
+    eye, layout,
+    x: eye.centre + x * s,
+    y: eye.horizon + (eye.level - 0.75) * s,
+    ground: eye.horizon + eye.level * s,
+    size: s * 0.86,
+    horizon: eye.horizon,
+    line: eye.horizon + (eye.level * eye.focal) / 118,
+  };
 }
 
 const TEACHER: Dress = { shirt: '#e8662d', trousers: '#33475a', hair: '#8b8078', skin: '#e2ae84', hat: '#f2e6c4' };
@@ -70,7 +100,7 @@ export class Airfield {
     const { eye, layout } = layoutFor(width, height);
     const { cam } = this;
     cam.resize(width, height);
-    cam.line = eye.horizon + (eye.level * eye.focal) / 118;
+    cam.line = spotOn(width, height).line;
     const p = airOver(view.region, paletteAt(view.hour));
     const cover = view.weather === 'showers' ? 0.35 : 0;
     drawSky(ctx, cam, p, view.hour, view.weather !== 'blue' ? veilOf(view.region) : null, cover);
@@ -97,13 +127,79 @@ export class Airfield {
     ctx.drawImage(this.still, 0, 0, width, height);
 
     const s = new Stage(ctx, eye, p);
-    drawWindsock(s, layout.sock.x, layout.sock.z, view.weather === 'windy' ? 0.95 : view.weather === 'blue' ? 0.35 : 0.6, clock);
-    drawMast(s, layout.badges.x, layout.badges.z, view.badges, clock);
-    for (const lamp of this.lamps) s.glow(lamp, s.scale(layout.school.z) * 0.9, '255,205,120', 0.25 + 0.6 * s.dusk);
+    this.moving(s, layout, view, clock);
     this.highlight(s, layout, view.hot, dt);
     this.photos.draw(ctx);
     this.start(s, layout, view, clock);
     drawForeground(s, clock);
+  }
+
+  private moving(s: Stage, l: Layout, view: BaseView, clock: number): void {
+    drawWindsock(s, l.sock.x, l.sock.z, view.weather === 'windy' ? 0.95 : view.weather === 'blue' ? 0.35 : 0.6, clock);
+    drawMast(s, l.badges.x, l.badges.z, view.badges, clock);
+    for (const lamp of this.lamps) s.glow(lamp, s.scale(l.school.z) * 0.9, '255,205,120', 0.25 + 0.6 * s.dusk);
+  }
+
+  /**
+   * Der Platz ohne Himmel und ohne das startbereite Flugzeug, für die Fahrt beim Start.
+   * Das Bild ist dreimal so breit wie der Schirm, damit beim Zurückfahren keine Kante erscheint.
+   */
+  scenery(view: BaseView, width: number, height: number, ratio: number, clock: number): HTMLCanvasElement {
+    const { eye, layout } = layoutFor(width, height);
+    const p = airOver(view.region, paletteAt(view.hour));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(width * 3 * ratio);
+    canvas.height = Math.round(height * SCENERY_DEEP * ratio);
+    const c = canvas.getContext('2d')!;
+    c.setTransform(ratio, 0, 0, ratio, 0, 0);
+    // Erst die Baumreihe für die Ränder
+    const outer = new Stage(c, { ...eye, width: width * 3, centre: eye.centre + width }, p);
+    // Unter dem Bildrand geht die Wiese weiter, sonst sähe man beim Zurückfahren ihre Kante.
+    c.fillStyle = outer.c('#4f8138');
+    c.fillRect(0, height - 1, width * 3, height * (SCENERY_DEEP - 1) + 1);
+    drawTreeline(outer, view.region, layout.hangar);
+    // In der Mitte stehen gleich die bekannten Bäume, die fremden laufen dorthin aus.
+    const soft = c.createLinearGradient(width, 0, width * 2, 0);
+    for (const [at, alpha] of [[0, 0], [0.06, 1], [0.94, 1], [1, 0]] as const) soft.addColorStop(at, `rgba(0,0,0,${alpha})`);
+    c.globalCompositeOperation = 'destination-out';
+    c.fillStyle = soft;
+    c.fillRect(width, 0, width, height);
+    c.globalCompositeOperation = 'source-over';
+    // Darauf genau das Bild, das gerade zu sehen war
+    c.translate(width, 0);
+    const s = new Stage(c, eye, p);
+    this.paint(s, layout, view);
+    this.moving(s, layout, view, clock);
+    this.photos.draw(c);
+    this.people(s, layout, view, clock);
+    c.translate(-width, 0);
+    // Nach unten weich auslaufen
+    const fade = c.createLinearGradient(0, height * 0.95, 0, height * SCENERY_DEEP);
+    fade.addColorStop(0, 'rgba(0,0,0,0)');
+    fade.addColorStop(1, '#000');
+    c.globalCompositeOperation = 'destination-out';
+    c.fillStyle = fade;
+    c.fillRect(0, height * 0.95, width * 3, height);
+    // Das Standbild gehört danach neu gemalt, samt seiner Lampen.
+    this.stillKey = '';
+    return canvas;
+  }
+
+  /** Was am Himmel und ganz vorn noch lebt */
+  alive(ctx: CanvasRenderingContext2D, view: BaseView, width: number, height: number, clock: number, sky: number, grass: number): void {
+    const { eye } = layoutFor(width, height);
+    const p = airOver(view.region, paletteAt(view.hour));
+    ctx.save();
+    if (sky > 0.01) {
+      ctx.globalAlpha = sky;
+      this.circling(ctx, width, height, eye.horizon, p, clock);
+    }
+    if (grass > 0.01) {
+      ctx.globalAlpha = grass;
+      ctx.translate(0, (1 - grass) * height * 0.22);
+      drawForeground(new Stage(ctx, eye, p), clock);
+    }
+    ctx.restore();
   }
 
   /** Hoch über dem Wald kurbelt schon jemand, dazu ein paar Schwalben. */
@@ -167,14 +263,19 @@ export class Airfield {
 
   /** Startbereites Flugzeug und die Menschen darum herum */
   private start(s: Stage, l: Layout, view: BaseView, clock: number): void {
-    const { fly, level, daily, free } = l;
-    drawPerson(s, free.x + 2.5, free.z + 0.4, GUEST, -1, { point: true });
-    drawPerson(s, daily.x + 1.95, daily.z - 0.2, HELPER, -1);
-    const look = lookOf(view.plane);
-    const { half } = look;
+    const { fly } = l;
     const size = s.scale(fly.z) * 0.86;
     const [px, py] = s.at(fly.x, 0.75, fly.z);
-    // Schatten der langen Flächen, schräg wie sie selbst
+    this.planeShadow(s, l, view);
+    drawGlider(s.ctx, px, py, size, { heading: 0, pitch: 0, bank: 0, brakes: 0, flex: -0.35 + Math.sin(clock * 1.7) * 0.02 }, this.bright!, lookOf(view.plane));
+    this.people(s, l, view, clock);
+  }
+
+  /** Schatten der langen Flächen, schräg wie sie selbst */
+  planeShadow(s: Stage, l: Layout, view: BaseView): void {
+    const { fly } = l;
+    const { half } = lookOf(view.plane);
+    const size = s.scale(fly.z) * 0.86;
     s.ctx.save();
     const [gx, gy] = s.at(fly.x - 0.7, 0, fly.z);
     s.ctx.translate(gx, gy);
@@ -186,7 +287,12 @@ export class Airfield {
     s.ctx.ellipse(-size * 0.3, size * 0.1, size * 3.7, size * 0.42, 0.13, 0, Math.PI * 2);
     s.ctx.fill();
     s.ctx.restore();
-    drawGlider(s.ctx, px, py, size, { heading: 0, pitch: 0, bank: 0, brakes: 0, flex: -0.35 + Math.sin(clock * 1.7) * 0.02 }, this.bright!, look);
+  }
+
+  private people(s: Stage, l: Layout, view: BaseView, clock: number): void {
+    const { level, daily, free } = l;
+    drawPerson(s, free.x + 2.5, free.z + 0.4, GUEST, -1, { point: true });
+    drawPerson(s, daily.x + 1.95, daily.z - 0.2, HELPER, -1);
     const wave = Math.sin(clock * 5);
     if (view.level === 'easy') {
       drawPerson(s, level.x - 0.75, level.z, TEACHER, 1, { wave });

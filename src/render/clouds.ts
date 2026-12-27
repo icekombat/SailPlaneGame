@@ -167,9 +167,11 @@ export function drawCloud(ctx: Ctx, cam: Camera, p: Palette, seed: number, base:
   c.used = frame;
   const kx = (look.w * cam.scale) / c.w;
   const ky = (look.h * cam.scale) / c.h;
-  ctx.globalAlpha = look.alpha * (1 - 0.3 * look.fray);
+  // Eine vorgegebene Deckkraft bleibt erhalten.
+  const faded = ctx.globalAlpha;
+  ctx.globalAlpha = faded * look.alpha * (1 - 0.3 * look.fray);
   ctx.drawImage(c.canvas, x - c.ox * kx, y - c.oy * ky, c.canvas.width * kx, c.canvas.height * ky);
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = faded;
 }
 
 /** Frische Wolken sind prall mit glatter Basis, zerfallende lösen sich in Fetzen auf. */
