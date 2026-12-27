@@ -20,8 +20,10 @@ import { loadBadges, loadBest, loadDaily, loadLessons, loadLevel, loadSights, lo
 import { rivalGhost } from './meta/rival';
 import { realGhost, type RealFlight } from './meta/real-flights';
 import { createInstructor } from './school/instructor';
+import { STAGES } from './tour/stages';
 import { CHAPTERS, isFlight, judgeLesson, LESSONS, lessonGame, startLesson, type Lesson, type Outcome } from './school/lessons';
 import type { BaseView } from './render/base/airfield';
+import { NOTHING, TROPHY_POINTS, TUB_BADGES, type Memories } from './render/base/memories';
 import { Renderer } from './render/renderer';
 import { Hud } from './ui/hud';
 import type { Flight } from './ui/profile';
@@ -77,6 +79,7 @@ let surprised = false;
 let inHangar = false;
 /** Anteil der verdienten Abzeichen, so viele Wimpel hängen am Mast. */
 let pennants = 0;
+let memories: Memories = NOTHING;
 
 const randomSeed = () => Math.floor(Math.random() * 1e9);
 const freeRoute = (seed: number): Route => ({ seed, weather: wish.weather ?? weatherFor(seed), region: wish.region, day: null, aircraft });
@@ -289,6 +292,13 @@ function showTitle(today: Date, daily: Route): void {
   const best = bestFlight(level);
   const earned = BADGES.filter((b) => loadBadges().has(b.id)).length;
   pennants = earned / BADGES.length;
+  memories = {
+    sights: [...loadSights()],
+    stages: loadBadges().has('journey') ? STAGES.length : tour.stagesDone,
+    tubs: earned >= TUB_BADGES,
+    trophy: LEVEL_IDS.some((id) => bestFlight(id).points >= TROPHY_POINTS),
+    thistles: loadLessons().has('solo'),
+  };
   fillTitle({
     next: `${next === 'daily' ? 'Tagesstrecke' : 'Freier Flug'} · ${REGIONS[route.region].name}`,
     plane: planeName(aircraft.plane),
@@ -330,6 +340,7 @@ function baseView(): BaseView {
     plane: planeOf(flownWith(route).plane),
     parked: PARKED,
     badges: pennants,
+    memories,
     hot: page ? null : hotPlace(),
   };
 }

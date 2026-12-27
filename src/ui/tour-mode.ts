@@ -28,6 +28,10 @@ export class TourMode {
   flying = false;
   private store: TourSave = parseSave(load(KEY));
   private report: LandingReport | null = null;
+  /** Geschaffte Etappen. Wer einmal angekommen ist, behält alle. */
+  get stagesDone(): number {
+    return Object.keys(this.store.best).length ? STAGES.length : (this.store.trip?.stage ?? 0);
+  }
   private hud: StageHud | null = null;
   /** Was die Leertaste auf der Seite auslöst */
   private primary = 'tour:new';

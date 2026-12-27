@@ -12,7 +12,7 @@ Ziel: sehen, wo jemand ohne Vorwissen hängen bleibt. Drei Personen reichen, um 
 ## Ablauf
 
 1. **Einstieg (1 Minute).** „Wir testen das Spiel, nicht dich. Sag laut, was du denkst. Ich helfe erst, wenn du gar nicht weiterkommst.“ Mehr nicht erklären, auch nicht das Ziel.
-2. **Freies Spielen (10 Minuten).** Titelbild zeigen und schweigen. Bei Fragen zurückfragen: „Was würdest du erwarten?“
+2. **Freies Spielen (10 Minuten).** Den Flugplatz auf dem Startbildschirm zeigen und schweigen. Bei Fragen zurückfragen: „Was würdest du erwarten?“
 3. **Aufgabe (5 Minuten).** Nur falls noch nicht passiert: „Versuch, in einem Aufwind höher zu steigen“, danach „Versuch, auf einem Flugplatz zu landen“.
 4. **Fragen (5 Minuten).** Siehe unten.
 
@@ -20,7 +20,9 @@ Hilf erst nach einer Minute Stillstand und notiere, womit.
 
 ## Worauf achten
 
-- Was wird zuerst angetippt: Tagesstrecke, Freier Flug oder Flugschule?
+- Was wird zuerst angetippt: Losfliegen, Flugschule, Tagesstrecke, Kartentisch, Hangar, Abzeichen, Deutschlandflug?
+- Wird verstanden, dass die Orte auf dem Platz die Knöpfe sind? Wird aufs Schild oder auf das gemalte Ding getippt?
+- Werden die Stufen unten (Flugschüler, Pilot, Nach Gehör) bemerkt und das „i“ gefunden?
 - Klappt das Ausklinken an der Winde beim ersten Mal?
 - Wird der erste Aufwind bemerkt? Woran: Tipp, Nadel, Ton oder Wolke?
 - Wird „Zentrieren“ verstanden oder nur wild getippt? Findet die Person „Weiter“?
@@ -56,6 +58,19 @@ Hilf erst nach einer Minute Stillstand und notiere, womit.
 | Von allein „Nochmal“ (Anzahl) | | | |
 | Größte Hürde | | | |
 | Wörtliches Zitat | | | |
+
+## Auf echten Handys ansehen
+
+Der Rechner zeigt nicht alles. Vor dem Test oder zwischendurch auf mindestens einem iPhone (Safari) und einem Android-Handy (Chrome) prüfen, einmal im Browser und einmal vom Home-Bildschirm aus gestartet.
+
+- **Drehen:** Am Platz und mitten im Flug von hoch auf quer und zurück. Liegt danach jeder Ort und jeder Knopf richtig?
+- **Rand und Aussparung:** Verschwindet etwas hinter Kamera, runden Ecken, Adressleiste oder dem Balken unten? Im Querformat beide Drehrichtungen ansehen.
+- **Knöpfe treffen:** Jeden Ort am Platz mit dem Daumen antippen, dazu die Stufen, „i“ und die Tasten im Flug. Wird etwas Falsches getroffen oder die Seite gezoomt oder verschoben?
+- **Ton:** Kommt er nach dem ersten Antippen? Was passiert bei Stummschalter, Kopfhörern, Anruf und nach dem Wechsel in eine andere App?
+- **Ruckeln:** Läuft der Platz flüssig, auch beim Zurückkommen nach einem Flug? Stockt der Flug bei Schauern oder nach zehn Minuten, wird das Gerät heiß?
+- **Schilder lesbar:** Sind alle Schilder am Platz vollständig, ohne sich zu verdecken, auch in der Sonne und mit größerer Systemschrift?
+
+Zu jedem Fund Gerät, Systemversion, Hoch- oder Querformat und ein Bildschirmfoto notieren.
 
 ## Auswertung
 
