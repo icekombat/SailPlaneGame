@@ -71,7 +71,7 @@ export const LOOKS: Record<Season, SeasonLook> = {
       ...recolour(FAR_LEAF, '#4f8240 #75a84c #b4d468'),
       ...recolour(FAR_BIRCH, '#80ae4c #9cc85a #cbe47e'),
       // Schlehen und Weißdorn blühen
-      ...recolour(BUSH, '#4f8040 #78a84e #aebfa0 #eef2e2'),
+      ...recolour(BUSH, '#4f8040 #78a84e #7fa862 #cbdcae'),
       ...recolour(HEATH, '#93985f #a3a468 #8d9158 #7a8150 #6f7a45 #a4ab66 #66703f #959c5a #a3a86c #7d8652 #b4b97a #6a7048'),
       // Junge Reben
       ...recolour('#4f7a34 #8fb04c', '#7f8a4c #b4cc68'),
