@@ -1,5 +1,6 @@
 import { ALL_SIGHTS, type SightId } from '../../config/sights';
 import { paintSight } from '../sights';
+import type { StageId } from '../../tour/stages';
 import { rnd, Stage, type V2 } from './stage';
 
 /** Was man erlebt hat und dem Platz ansieht */
@@ -7,7 +8,7 @@ export interface Memories {
   /** Entdeckte Wahrzeichen, als Fotos auf der Schautafel */
   sights: readonly string[];
   /** Geschaffte Etappen des Deutschlandflugs, als Aufkleber auf dem Anhänger */
-  stages: number;
+  stages: readonly StageId[];
   /** Erste Abzeichen: Blumenkübel auf der Terrasse */
   tubs: boolean;
   /** Ein großer Flug: Pokal im Fenster */
@@ -16,7 +17,7 @@ export interface Memories {
   thistles: boolean;
 }
 
-export const NOTHING: Memories = { sights: [], stages: 0, tubs: false, trophy: false, thistles: false };
+export const NOTHING: Memories = { sights: [], stages: [], tubs: false, trophy: false, thistles: false };
 
 /** Ab so vielen Abzeichen blüht die Terrasse, ab so vielen Punkten steht der Pokal. */
 export const TUB_BADGES = 3;
@@ -164,25 +165,26 @@ function photo(s: Stage, w: number, h: number, id?: SightId): void {
 }
 
 /** Je Etappe eine Farbe und ein Zeichen, in der Reihenfolge der Reise */
-const STICKERS: ReadonlyArray<readonly [color: string, ...motif: V2[][]]> = [
+const STICKERS: Readonly<Record<StageId, readonly [color: string, ...motif: V2[][]]>> = {
   // Wellen, See, Heide, Hermann, Felsen, Möwe, Burg, Tanne, Berge
-  ['#2f86b8', [[-0.7, 0], [-0.35, -0.3], [0, 0], [0.35, -0.3], [0.7, 0], [0.35, 0.05], [0, 0.35], [-0.35, 0.05]]],
-  ['#1f9e94', [[0, -0.65], [0.45, 0.1], [0.28, 0.5], [-0.28, 0.5], [-0.45, 0.1]]],
-  ['#9a5aa8', [[0, -0.65], [0.2, -0.2], [0.65, 0], [0.2, 0.2], [0, 0.65], [-0.2, 0.2], [-0.65, 0], [-0.2, -0.2]]],
-  ['#4f8a3c', [[-0.12, 0.6], [-0.12, 0], [-0.4, -0.55], [-0.1, -0.2], [0, -0.65], [0.3, -0.2], [0.12, 0], [0.12, 0.6]]],
-  ['#c98a3a', [[-0.55, 0.55], [-0.4, -0.45], [-0.12, -0.35], [-0.08, 0.55]], [[0.08, 0.55], [0.18, -0.65], [0.46, -0.55], [0.55, 0.55]]],
-  ['#e8662d', [[-0.75, 0.05], [-0.3, -0.35], [0, 0], [0.3, -0.35], [0.75, 0.05], [0.3, -0.1], [0, 0.35], [-0.3, -0.1]]],
-  ['#d9402c', [[-0.55, 0.5], [-0.55, -0.55], [-0.25, -0.55], [-0.25, -0.2], [0.25, -0.2], [0.25, -0.55], [0.55, -0.55], [0.55, 0.5]]],
-  ['#2c6650', [[0, -0.7], [0.5, 0.1], [0.2, 0.1], [0.6, 0.55], [-0.6, 0.55], [-0.2, 0.1], [-0.5, 0.1]]],
-  ['#3d5a9c', [[-0.75, 0.45], [-0.25, -0.45], [0, 0], [0.25, -0.6], [0.75, 0.45]]],
-];
+  nordholz: ['#2f86b8', [[-0.7, 0], [-0.35, -0.3], [0, 0], [0.35, -0.3], [0.7, 0], [0.35, 0.05], [0, 0.35], [-0.35, 0.05]]],
+  waren: ['#1f9e94', [[0, -0.65], [0.45, 0.1], [0.28, 0.5], [-0.28, 0.5], [-0.45, 0.1]]],
+  uelzen: ['#9a5aa8', [[0, -0.65], [0.2, -0.2], [0.65, 0], [0.2, 0.2], [0, 0.65], [-0.2, 0.2], [-0.65, 0], [-0.2, -0.2]]],
+  oerlinghausen: ['#4f8a3c', [[-0.12, 0.6], [-0.12, 0], [-0.4, -0.55], [-0.1, -0.2], [0, -0.65], [0.3, -0.2], [0.12, 0], [0.12, 0.6]]],
+  pirna: ['#c98a3a', [[-0.55, 0.55], [-0.4, -0.45], [-0.12, -0.35], [-0.08, 0.55]], [[0.08, 0.55], [0.18, -0.65], [0.46, -0.55], [0.55, 0.55]]],
+  wasserkuppe: ['#e8662d', [[-0.75, 0.05], [-0.3, -0.35], [0, 0], [0.3, -0.35], [0.75, 0.05], [0.3, -0.1], [0, 0.35], [-0.3, -0.1]]],
+  hahnweide: ['#d9402c', [[-0.55, 0.5], [-0.55, -0.55], [-0.25, -0.55], [-0.25, -0.2], [0.25, -0.2], [0.25, -0.55], [0.55, -0.55], [0.55, 0.5]]],
+  winzeln: ['#2c6650', [[0, -0.7], [0.5, 0.1], [0.2, 0.1], [0.6, 0.55], [-0.6, 0.55], [-0.2, 0.1], [-0.5, 0.1]]],
+  unterwoessen: ['#3d5a9c', [[-0.75, 0.45], [-0.25, -0.45], [0, 0], [0.25, -0.6], [0.75, 0.45]]],
+};
 
 /** Aufkleber auf dem Anhänger an derselben Stelle wie `drawTrailer` */
-export function drawStickers(s: Stage, x: number, z: number, count: number): void {
+export function drawStickers(s: Stage, x: number, z: number, stages: readonly StageId[]): void {
   const { ctx } = s;
   const k = s.scale(z);
   const [px, py] = s.at(x, 0, z);
-  STICKERS.slice(0, count).forEach(([color, ...motif], i) => {
+  stages.forEach((id, i) => {
+    const [color, ...motif] = STICKERS[id];
     const along = 0.95 + i * 0.76;
     // Dem Rücken des Anhängers folgend, abwechselnd etwas höher
     const high = 0.99 + 0.3 * Math.min(1, along / 6) + (i % 2 ? 0.05 : -0.04);

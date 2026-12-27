@@ -5,7 +5,7 @@ import { TUNING } from '../src/config/tuning';
 import type { Game } from '../src/core/game';
 import type { LandingKind, RunResult } from '../src/core/state';
 import { weatherOn } from '../src/tour/forecast';
-import { parseSave } from '../src/tour/save';
+import { keepTrip, parseSave } from '../src/tour/save';
 import { STAGES } from '../src/tour/stages';
 import { abort, canFly, isBetter, isDone, land, LAST_START, legsLeft, legsToday, newTrip, nextMorning, passFields, POINTS, score, startsAt, takeOff, tripGame, type Trip } from '../src/tour/trip';
 import { SKILLED } from './bot';
@@ -121,21 +121,53 @@ describe('Vorhersage', () => {
 });
 
 describe('Spielstand', () => {
+  // Wer eine Bestleistung hat, ist alle Etappen angekommen.
+  const ALL = STAGES.map((stage) => stage.id);
   const trip: Trip = { ...touch(start, 'airfield', legs).trip, field: 1, time: 100 };
 
   it('übersteht Speichern und Laden', () => {
-    const saved = { trip, best: { pilot: { days: 12, points: 9000 } } };
+    const saved = { trip, best: { pilot: { days: 12, points: 9000 } }, earned: ALL };
     expect(parseSave(JSON.parse(JSON.stringify(saved)))).toEqual(saved);
   });
 
   it('verträgt kaputte Daten', () => {
-    for (const junk of [null, 7, 'x', [], {}, { trip: 3, best: 4 }, { trip: { ...trip, log: null } }]) expect(parseSave(junk)).toEqual({ trip: null, best: {} });
+    for (const junk of [null, 7, 'x', [], {}, { trip: 3, best: 4, earned: 5 }, { trip: { ...trip, log: null } }]) expect(parseSave(junk)).toEqual({ trip: null, best: {}, earned: [] });
     const broken: Array<Partial<Record<keyof Trip, unknown>>> = [
       { seed: 1.5 }, { level: 'gott' }, { day: 1 }, { day: 'morgen' }, { time: -1 }, { time: null }, { time: 1e9 }, { stage: 10 }, { stage: 3 },
       { field: legs }, { field: -1 }, { since: 1 }, { log: [] }, { log: [{ days: 0, points: 1 }] }, { flight: 'hoch' }, { flight: undefined },
     ];
     for (const part of broken) expect(parseSave({ trip: { ...trip, ...part } }).trip, JSON.stringify(part)).toBeNull();
-    expect(parseSave({ trip, best: { easy: { days: 'x', points: 1 }, pro: { days: 9, points: 1 } } })).toEqual({ trip, best: { pro: { days: 9, points: 1 } } });
+    expect(parseSave({ trip, best: { easy: { days: 'x', points: 1 }, pro: { days: 9, points: 1 } } })).toEqual({ trip, best: { pro: { days: 9, points: 1 } }, earned: ALL });
+  });
+});
+
+describe('Aufkleber', () => {
+  const won = touch(start, 'airfield', legs).trip;
+
+  it('bleiben, wenn die Reise neu beginnt', () => {
+    const store = keepTrip({ trip: won, best: {}, earned: [] }, newTrip(9, 'easy'));
+    expect(store).toEqual({ trip: newTrip(9, 'easy'), best: {}, earned: ['nordholz'] });
+  });
+
+  it('übernimmt ein alter Spielstand ohne das Feld aus laufender Reise und Bestwerten', () => {
+    expect(parseSave({ trip: won }).earned).toEqual(['nordholz']);
+    expect(parseSave({ best: { easy: { days: 9, points: 5000 } } }).earned).toEqual(STAGES.map((stage) => stage.id));
+    expect(parseSave({ trip: newTrip(9, 'easy') }).earned).toEqual([]);
+  });
+
+  it('bleiben über die Reihenfolge der Etappen hinweg an ihrer Kennung', () => {
+    expect(parseSave({ earned: ['waren', 'nordholz'] }).earned).toEqual(['nordholz', 'waren']);
+  });
+
+  it('verträgt kaputte Werte, ohne die übrigen zu verlieren', () => {
+    expect(parseSave({ earned: ['nordholz', 'atlantis', 7, null, { id: 'waren' }] }).earned).toEqual(['nordholz']);
+    expect(parseSave({ earned: 'alle' }).earned).toEqual([]);
+    expect(parseSave({ earned: ['waren'], trip: 'kaputt' }).earned).toEqual(['waren']);
+  });
+
+  it('kennt keine Doppelten', () => {
+    expect(parseSave({ earned: ['waren', 'waren'], trip: won }).earned).toEqual(['nordholz', 'waren']);
+    expect(keepTrip({ trip: won, best: {}, earned: ['nordholz'] }, won).earned).toEqual(['nordholz']);
   });
 });
 
