@@ -26,7 +26,7 @@ const browser = [
 if (!browser) throw new Error('Weder Edge noch Chrome gefunden');
 
 const profile = mkdtempSync(join(tmpdir(), 'endanflug-shot-'));
-const child = spawn(browser, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--mute-audio', '--hide-scrollbars', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const child = spawn(browser, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--mute-audio', '--hide-scrollbars', ...(touch ? [] : ['--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2']), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failed = false;
 // Bleibt der Browser hängen, endet das Skript trotzdem.

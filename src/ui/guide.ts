@@ -25,6 +25,8 @@ let earned = false;
 let praiseTimer = 0;
 let praised = 0;
 let target: HTMLElement | null = null;
+/** Beginnt dieser Schritt auf dem zweiten Platz? */
+let elsewhere = false;
 const upright = matchMedia('(pointer: coarse) and (orientation: portrait)');
 
 /** Woran die Blase zeigt. Am Handy steht das Wasser auf seinem Knopf statt neben dem Instrument. */
@@ -80,6 +82,7 @@ function show(run: LessonRun, step: Step, mistakes: number, fresh: boolean): voi
     cap.classList.toggle('hold', holds(step));
   }
   if (fresh) {
+    el('guide-options').classList.toggle('short', !!step.options?.every((o) => o.length < 4));
     el('guide-options').replaceChildren(...(step.options ?? []).map((text, i) => {
       const button = document.createElement('button');
       button.dataset.menu = `answer:${i}`;
@@ -128,7 +131,7 @@ function connect(): void {
 }
 
 /** Die Blase weicht dem Flugzeug aus: `other` ist ihr zweiter Platz. */
-function place(plane: { x: number; y: number }, still: boolean): void {
+function place(plane: { x: number; y: number }, still: boolean, waiting: boolean): void {
   // In der Pause bleibt alles, wo es ist.
   if (still) return;
   const box = el('guide');
@@ -136,7 +139,9 @@ function place(plane: { x: number; y: number }, still: boolean): void {
     const r = box.getBoundingClientRect();
     return plane.x > r.left - CLEAR && plane.x < r.right + CLEAR && plane.y > r.top - CLEAR / 2 && plane.y < r.bottom + CLEAR / 2;
   };
-  if (!hits()) return;
+  // Steht alles still, kehrt sie auf ihren ersten Platz zurück, sobald er frei ist.
+  const back = waiting && box.classList.contains('other') !== elsewhere;
+  if (!back && !hits()) return;
   box.classList.toggle('other');
   // Passt es auf beiden nicht, bleibt sie, wo sie war, und zappelt nicht hin und her.
   if (hits()) box.classList.toggle('other');
@@ -152,6 +157,7 @@ export function updateGuide(run: LessonRun | null, plane: { x: number; y: number
   const box = el('guide');
   document.body.classList.toggle('guided', step !== null);
   document.body.classList.toggle('waiting', waiting);
+  document.body.classList.toggle('closeup', !!(step?.key || step?.spot));
 
   if (run !== shown.run) el('guide-praise').hidden = true;
   else if (index > shown.index && earned) praise();
@@ -163,13 +169,16 @@ export function updateGuide(run: LessonRun | null, plane: { x: number; y: number
     mark(step);
     box.hidden = !step;
     // Im Hochformat steht die Blase gleich nahe bei den Instrumenten unten.
-    if (fresh) box.classList.toggle('other', upright.matches && !!target?.closest('#panel'));
+    if (fresh) {
+      elsewhere = upright.matches && !!target?.closest('#panel');
+      box.classList.toggle('other', elsewhere);
+    }
     if (step) {
       dots(index, guide!.position.count);
       show(run!, step, mistakes, fresh);
     } else el('guide-live').textContent = '';
   }
-  if (step) place(plane, paused && !waiting);
+  if (step) place(plane, paused && !waiting, waiting);
   // Das Lob steht gleich über der Blase, unter ihr, wenn oben kein Platz ist.
   if (!el('guide-praise').hidden && step) {
     const r = box.getBoundingClientRect();

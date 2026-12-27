@@ -28,6 +28,7 @@ body.waiting #guide-key kbd { animation: key 0.7s ease-in-out infinite alternate
 #guide-ok kbd { margin: 0; padding: 0 7px; font-size: 12px; box-shadow: none; }
 #guide-options { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
 #guide-options:empty { display: none; }
+#guide #guide-options.short button { flex: 1 1 46px; justify-content: center; }
 #guide-options button { flex: 1 1 140px; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px; background: #ffe2bd; font-size: 18px; text-align: left; white-space: nowrap; }
 #guide-options button:hover { background: #ffd197; }
 #guide-options button.picked { background: #e6e2da; opacity: 0.65; }
@@ -42,7 +43,8 @@ body.waiting #guide-key kbd { animation: key 0.7s ease-in-out infinite alternate
 
 /* Wartet das Spiel, wird alles dunkler außer dem Flugzeug. */
 #shade { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.25s; background: radial-gradient(circle at var(--x, 27%) var(--y, 50%), transparent 70px, rgb(6 18 34 / 42%) 170px); }
-body.waiting #shade { opacity: 1; }
+/* Geht es um die Landschaft, bleibt alles hell: Dort sucht man gerade die Antwort. */
+body.waiting.closeup #shade { opacity: 1; }
 body.waiting.pointing :is(#day, #goal, #field, #lesson-live):not(.lit) { opacity: 0.45; }
 body.guided #hint { display: none; }
 
@@ -83,6 +85,11 @@ body.guided #hint { display: none; }
   .pad button.lit.hold::before { content: 'halten'; position: absolute; left: 50%; bottom: -7px; translate: -50% 0; padding: 1px 8px; border-radius: 9px; background: var(--ink); color: #ffd36b; font-size: 11.5px; line-height: 1.35; }
   @keyframes point { to { margin-bottom: 8px; } }
   @keyframes point-side { to { margin-left: 5px; } }
+}
+/* Großer Touch-Bildschirm: unten ist Platz, oben stehen die Wolken. */
+@media (pointer: coarse) and (min-width: 900px) and (min-height: 481px) {
+  #guide { position: fixed; left: 0; right: 0; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 130px); width: fit-content; max-width: 560px; margin: 0 auto; }
+  #guide.other { top: 70px; bottom: auto; left: 0; right: 0; }
 }
 /* Querformat am Handy: links oben neben den Meldungen, `.other` rechts vom Flugzeug. */
 @media (pointer: coarse) and (max-height: 480px) and (orientation: landscape) {
