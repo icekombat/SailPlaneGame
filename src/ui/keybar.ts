@@ -9,7 +9,7 @@ import type { Controls } from '../core/state';
 import { load, save } from '../meta/storage';
 import type { LessonRun } from '../school/run';
 import { KEYS, type Key } from '../school/steps';
-import { down, KEY_ACTS, keyName, overview, touch } from './keys';
+import { actOf, down, keyName, overview, touch } from './keys';
 
 /** So viele eigene Flüge lang bleibt die Leiste in der Stufe „Flugschüler“. */
 const FIRST_FLIGHTS = 5;
@@ -37,13 +37,12 @@ export function pressKeys(c: Controls): void {
 }
 
 let shown = '';
-/** `acts`: wo eine Taste in diesem Flug etwas anderes tut */
-function fill(keys: readonly Key[], acts: Partial<Record<Key, string>>): void {
-  const id = keys.join() + Object.values(acts).join();
+function fill(keys: readonly Key[], act: (key: Key) => string): void {
+  const id = keys.map((key) => key + act(key)).join();
   if (id === shown) return;
   shown = id;
   bar.replaceChildren(...keys.map((key) => {
-    const item = make('span', {}, make('kbd', { textContent: keyName(key) }), make('small', { textContent: acts[key] ?? KEY_ACTS[key] }));
+    const item = make('span', {}, make('kbd', { textContent: keyName(key) }), make('small', { textContent: act(key) }));
     item.dataset.key = key;
     return item;
   }));
@@ -82,7 +81,7 @@ export function updateKeybar({ game, level, run, flight }: KeybarView): void {
   const now = performance.now();
   const lit = (key: Key) => (until[key] ?? 0) > now;
   if (visible) {
-    fill(keys, game.rules.turns && !game.rules.lanes ? { side: 'andersherum' } : {});
+    fill(keys, (key) => actOf(key, game.rules, phase === 'circling'));
     const wanted = run?.guide?.step?.key;
     for (const item of bar.children as HTMLCollectionOf<HTMLElement>) {
       const key = item.dataset.key as Key;

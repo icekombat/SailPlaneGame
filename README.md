@@ -25,7 +25,7 @@ SITE_URL=https://… npm run build   # trägt zusätzlich die Adresse für die L
 - **Leewelle:** Bei starkem Wind steigt es hinter den Alpengipfeln und dem Harz bis weit über die Wolken.
 - **Wahrzeichen:** Jede Region hat drei bekannte Orte, etwa Neuschwanstein, die Basteibrücke oder den Leuchtturm Westerheversand. Wer sie überfliegt, sammelt sie. Liste in `src/config/sights.ts`, Zeichnungen in `src/render/sights.ts`.
 - **Geist:** Der beste Flug auf einer Strecke fliegt beim nächsten Mal mit.
-- **Drei Stufen:** Flugschüler, Pilot und Nach Gehör. Strecke und Wetter sind gleich, aber Hilfen fallen weg (`src/config/levels.ts`), und die Luft wird anspruchsvoller (`src/config/rules.ts`): ab Pilot Strömungsabriss und hohe Wolken vor der Sonne, nach Gehör dazu Seitenwind, träges Vario und enge, böige Bärte. Bestwerte und Geister gelten je Stufe und Region.
+- **Drei Stufen:** Flugschüler, Pilot und Nach Gehör. Strecke und Wetter sind gleich, aber Hilfen fallen weg (`src/config/levels.ts`), und die Luft wird anspruchsvoller (`src/config/rules.ts`): ab Pilot Strömungsabriss, hohe Wolken vor der Sonne, eine zweite Wolkenreihe (Q oder E) und ein verstellbarer Kreis (↑ ↓), nach Gehör dazu Seitenwind, träges Vario, enge, böige Bärte, die Drehrichtung (Q oder E beim Kreisen) und Wölbklappen (F). Vier freiwillige Lektionen „Für Fortgeschrittene“ erklären das. Bestwerte und Geister gelten je Stufe und Region.
 - **Abzeichen:** 29 besondere Flüge.
 
 Bestwerte, Abzeichen und Geister liegen nur im Browser (`localStorage`).

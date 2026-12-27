@@ -1,9 +1,10 @@
+import type { Rules } from '../config/rules';
 import type { Game } from '../core/game';
 import { ADVANCED, CHAPTERS, EXTRAS, isFlight, LESSONS, type Lesson, type LessonId, type Outcome, verdict } from '../school/lessons';
 import { EXAM, examOffered, needs, newKeys, nextLesson, stateOf, type Learned } from '../school/progress';
 import { SCRIPT } from '../school/script';
 import type { Key } from '../school/steps';
-import { KEY_ACTS, keyName, withKeys } from './keys';
+import { actOf, keyName, withKeys } from './keys';
 import { drawLesson, VIEWS } from './lessons';
 import { drawRoute, paintRoom, paintView, thistles } from './school-board';
 import { showScreen } from './screens';
@@ -112,14 +113,14 @@ function station(lesson: Lesson, n: string, learned: Learned, next: LessonId | n
 }
 
 /** Ein Bild der Taste, am Handy sieht es aus wie der Knopf im Flug. */
-function keyCard(key: Key, fresh: boolean): HTMLElement {
+function keyCard(key: Key, fresh: boolean, rules: Rules | undefined): HTMLElement {
   const item = document.createElement('figure');
   item.className = fresh ? 'fresh' : '';
   const cap = document.createElement('kbd');
   cap.dataset.key = key;
   cap.textContent = keyName(key);
   const acts = document.createElement('figcaption');
-  acts.textContent = KEY_ACTS[key];
+  acts.textContent = actOf(key, rules, true);
   item.append(cap, acts);
   if (fresh) {
     const flag = document.createElement('em');
@@ -137,7 +138,7 @@ export function showLesson(lesson: Lesson): void {
   drawLesson(el('lesson-art'), lesson.id);
   set('lesson-idea', lesson.idea);
   const fresh = newKeys(lesson.id);
-  el('lesson-keys').replaceChildren(...(flight ? lesson.keys : []).map((key) => keyCard(key, fresh.includes(key))));
+  el('lesson-keys').replaceChildren(...(flight ? lesson.keys : []).map((key) => keyCard(key, fresh.includes(key), isFlight(lesson) ? lesson.rules : undefined)));
   set('lesson-goal', lesson.goal);
   document.querySelector<HTMLElement>("#lesson [data-menu='demo']")!.hidden = !flight;
   showScreen('lesson');

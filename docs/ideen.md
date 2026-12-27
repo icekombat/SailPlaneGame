@@ -34,7 +34,7 @@ Noch offen:
 
 ## Vorschläge für später
 
-- [ ] **Wetterregler:** Wetter im freien Flug selbst einstellen, fünf Regler mit je drei Stufen. Solche Flüge zählen nicht für Bestwerte.
-- [ ] **Weitere Karten:** Bayerischer Wald und Thüringer Wald.
+- [x] **Wetterregler:** Wetter im freien Flug selbst einstellen, fünf Regler mit je drei Stufen. Solche Flüge zählen nicht für Bestwerte.
+- [x] **Weitere Karten:** Bayerischer Wald und Thüringer Wald.
 - [x] **Flugschule für Neulinge:** Lektionen öffnen sich nacheinander, der Lehrer erklärt die Steuerung Schritt für Schritt, die Technik ist einfacher. Siehe [flugschule-plan.md](flugschule-plan.md) und [flugschule-bauanleitung.md](flugschule-bauanleitung.md).
 - [ ] **Flugschule, Paket 2 und 3:** Inhalt und Reihenfolge stehen in [lehrplan.md](lehrplan.md).

@@ -1,6 +1,6 @@
 # Plan zu deinen eigenen Ideen
 
-Entwurf vom 27. Dezember 2026, noch nichts davon ist gebaut. Grundlage sind deine Notizen in [eigene-ideen.md](eigene-ideen.md).
+Plan vom 27. Dezember 2026. **Umgesetzt am 28. Dezember 2026 auf dem Zweig `ausbau-3`**, dazu der Wetterregler und zwei weitere Karten. Der Text darunter ist der ursprüngliche Vorschlag. Grundlage sind deine Notizen in [eigene-ideen.md](eigene-ideen.md).
 
 ## Kurz gesagt
 

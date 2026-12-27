@@ -1,4 +1,5 @@
 import type { Controls } from '../core/state';
+import type { Rules } from '../config/rules';
 import { KEYS, pressed, type Key, type Step } from '../school/steps';
 
 /** Ohne Browser, etwa im Test, gilt der Rechner. */
@@ -18,6 +19,13 @@ const NAMES: Record<Key, readonly [string, string]> = {
 export const KEY_ACTS: Record<Key, string> = {
   up: 'langsamer', down: 'schneller', action: 'kreisen', exit: 'weiterfliegen', brakes: 'Klappen', dump: 'Wasser ablassen', side: 'Reihe wechseln', flap: 'Wölbklappe',
 };
+
+/** Was die Taste in diesem Flug tut. In den Übungen zu Kreis und Drehrichtung wirken manche beim Kreisen anders. */
+export function actOf(key: Key, rules: Rules | undefined, circling: boolean): string {
+  if (key === 'side' && rules?.turns && (circling || !rules.lanes)) return 'andersherum';
+  if (rules?.widths && circling && (key === 'up' || key === 'down')) return key === 'up' ? 'enger' : 'weiter';
+  return KEY_ACTS[key];
+}
 
 /** Während man kreist, heißen dieselben Knöpfe am Handy anders. */
 export const keyName = (key: Key, circling = false): string =>

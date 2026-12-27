@@ -9,6 +9,6 @@ const ART = `<path class="land" d="M0 170 H520 V200 H0Z"/>
 ${cloud(230, 60, 1, 'ragged')}${cloud(430, 60, 1, 'ragged')}
 ${cloud(320, 122, 0.65)}${cloud(470, 122, 0.65)}
 ${plane(90, 66, 8)}<path class="way" d="M116 72 C190 80 200 126 270 126"/>
-${label(228, 22, 'deine Reihe: zerrupft')}${label(395, 150, 'die andere: prall')}`;
+${label(330, 88, 'deine Reihe: zerrupft')}${label(395, 154, 'die andere: prall')}`;
 
 export const weg: LessonView = { art: ART };
