@@ -2,6 +2,7 @@ import { clamp, smoothstep } from '../core/math';
 import { hash } from '../core/random';
 import type { Camera } from './camera';
 import type { Veil } from './atmosphere';
+import { seasonLook } from './season';
 import { css, mix, type Palette, type RGB } from './palette';
 
 /** 0 am Vormittag, 1 bei Sonnenuntergang */
@@ -9,7 +10,7 @@ const sunPath = (hour: number) => clamp((hour - 11) / 9.3, 0, 1);
 
 export function sunPosition(cam: Camera, hour: number): { x: number; y: number } {
   const t = sunPath(hour);
-  return { x: cam.width * (0.66 + 0.14 * t), y: cam.height * (0.17 + 0.62 * t * t) };
+  return { x: cam.width * (0.66 + 0.14 * t), y: cam.height * (0.17 + 0.09 * seasonLook().warm * (1 - t) + 0.62 * t * t) };
 }
 
 /** Lichtschein, der ohne sichtbaren Rand ausläuft */

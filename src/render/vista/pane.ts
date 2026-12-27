@@ -1,5 +1,6 @@
 import { hash, noise } from '../../core/random';
 import { css, mix, type Palette, type RGB } from '../palette';
+import { seasonHex } from '../season';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -35,7 +36,7 @@ export class Pane {
   /** Farbe dieser Reihe. `extra` legt mehr oder weniger Dunst darüber. */
   tone(hex: string, alpha = 1, extra = 0): string {
     const haze = Math.min(1, Math.max(0, this.haze + extra));
-    return css(mix(mix(parse(hex), this.p.tint, this.p.tintAmount), this.air, haze), alpha);
+    return css(mix(mix(parse(seasonHex(hex)), this.p.tint, this.p.tintAmount), this.air, haze), alpha);
   }
 
   rand(n: number, channel: number): number {
