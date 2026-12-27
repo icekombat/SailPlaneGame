@@ -3,8 +3,8 @@ import { REGIONS } from '../config/regions';
 import { Game } from '../core/game';
 import type { Badge, BadgeId } from '../meta/badges';
 import { load, save } from '../meta/storage';
-import { parseSave, type TourSave } from '../tour/save';
-import { STAGES } from '../tour/stages';
+import { keepTrip, parseSave, type TourSave } from '../tour/save';
+import { STAGES, type StageId } from '../tour/stages';
 import { abort, canFly, isBetter, isDone, land, newTrip, nextMorning, passFields, score, SWIFT_DAYS, takeOff, tripGame, type LandingReport, type Trip } from '../tour/trip';
 import { showScreen } from './screens';
 import { fillTourButton, showStage, showTour, StageHud } from './tour';
@@ -28,9 +28,9 @@ export class TourMode {
   flying = false;
   private store: TourSave = parseSave(load(KEY));
   private report: LandingReport | null = null;
-  /** Geschaffte Etappen. Wer einmal angekommen ist, behält alle. */
-  get stagesDone(): number {
-    return Object.keys(this.store.best).length ? STAGES.length : (this.store.trip?.stage ?? 0);
+  /** Geschaffte Etappen, dauerhaft gespeichert, als Aufkleber am Anhänger */
+  get earnedStages(): readonly StageId[] {
+    return this.store.earned;
   }
   private hud: StageHud | null = null;
   /** Was die Leertaste auf der Seite auslöst */
@@ -39,7 +39,7 @@ export class TourMode {
   constructor(private readonly host: TourHost) {}
 
   private keep(trip: Trip | null): void {
-    this.store = { ...this.store, trip };
+    this.store = keepTrip(this.store, trip);
     save(KEY, this.store);
   }
 

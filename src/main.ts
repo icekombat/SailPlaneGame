@@ -321,7 +321,7 @@ function showTitle(today: Date, daily: Route): void {
   pennants = earned / BADGES.length;
   memories = {
     sights: [...loadSights()],
-    stages: loadBadges().has('journey') ? STAGES.length : tour.stagesDone,
+    stages: loadBadges().has('journey') ? STAGES.map((stage) => stage.id) : tour.earnedStages,
     tubs: earned >= TUB_BADGES,
     trophy: LEVEL_IDS.some((id) => bestFlight(id).points >= TROPHY_POINTS),
     thistles: loadLessons().has('solo'),
