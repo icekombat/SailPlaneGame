@@ -27,7 +27,7 @@ export interface Layout {
 const WIDE: Layout = {
   hangar: { x: 6.5, z: 52 }, school: { x: -26.6, z: 41 }, badges: { x: -9.6, z: 50 }, tour: { x: 19.6, z: 51 },
   daily: { x: 11.8, z: 22.5 }, free: { x: -12.4, z: 23.5 }, fly: { x: 1.6, z: 19 }, level: { x: -5.9, z: 17.8 },
-  radio: { x: 8.4, z: 24 }, sock: { x: -34.6, z: 50 }, photos: { x: -6.6, z: 31 }, runway: { near: 15, far: 22 },
+  radio: { x: 7.9, z: 24 }, sock: { x: -34.6, z: 50 }, photos: { x: -6.6, z: 31 }, runway: { near: 15, far: 22 },
 };
 const TALL: Layout = {
   hangar: { x: 11, z: 68 }, school: { x: -17.4, z: 50 }, badges: { x: -4, z: 62 }, tour: { x: -0.8, z: 39 },
