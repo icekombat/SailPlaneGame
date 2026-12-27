@@ -164,7 +164,8 @@ export class Ambience {
     this.winchTone = new Glide(motor.frequency, 60);
   }
 
-  update(game: Game, now: number): void {
+  /** `wildlife` aus: am Flugplatz rufen die Tiere aus airfield.ts. */
+  update(game: Game, now: number, wildlife = true): void {
     const s = surroundings(game);
     // Böen, am Hang kräftiger; Klappen und Räder rütteln schneller.
     const gust = 1 - (0.2 + 0.3 * s.ridge) * noise(7, now * (0.5 + 0.6 * s.ridge), 1);
@@ -181,7 +182,7 @@ export class Ambience {
 
     this.winch.to(db(LEVEL.winch) * s.winch, now, s.winch ? 0.15 : 0.04);
     this.winchTone.to(60 + 55 * Math.sin(Math.min(game.state.launchAngle, Math.PI / 2)), now, 0.05);
-    this.callAnimals(s.ground, game.state.hour, now);
+    if (wildlife) this.callAnimals(s.ground, game.state.hour, now);
   }
 
   private callAnimals(ground: number, hour: number, now: number): void {
