@@ -122,9 +122,9 @@ export class Renderer {
 
   /** Richtet eine Kamera auf das Flugzeug an dieser Stelle. */
   aim(cam: Camera, x: number, velocity: number, alt: number, hour: number, dt: number): void {
-    const { world, state } = this.game;
+    const { world } = this.game;
     const base = cloudBase(hour, world.regionAt(x));
-    cam.follow(x, velocity, alt, state.weather === 'windy' ? waveCeiling(world, x, base) : base, dt);
+    cam.follow(x, velocity, alt, this.game.air.sky.waves ? waveCeiling(world, x, base) : base, dt);
   }
 
   planeSize(cam: Camera = this.camera): number {
@@ -154,7 +154,8 @@ export class Renderer {
     const circle = s.circle;
     const moving = s.phase === 'flying' || s.phase === 'launch' || s.phase === 'rollout';
     const hour = film?.hour ?? s.hour;
-    const waving = s.weather === 'windy';
+    const { sky } = game.air;
+    const waving = sky.waves;
     if (!film) this.aim(cam, circle ? circle.cx : x, moving ? g.speed * Math.cos(g.pitch) : 0, alt, hour, dt);
 
     const region = game.world.regionAt(circle ? circle.cx : x).id;
@@ -163,13 +164,13 @@ export class Renderer {
     ctx.save();
     ctx.translate(Math.sin(this.clock * 71) * this.shake * 14, Math.cos(this.clock * 83) * this.shake * 14);
     const cover = film ? film.cover(game.air.cover(s.time)) : game.air.cover(s.time);
-    drawSky(ctx, cam, p, hour, s.weather !== 'blue' ? veilOf(region) : null, cover);
-    drawBackdrop(ctx, cam, p, s.seed, hour, this.clock, region, s.weather !== 'blue');
+    drawSky(ctx, cam, p, hour, sky.clouds ? veilOf(region) : null, cover);
+    drawBackdrop(ctx, cam, p, s.seed, hour, this.clock, region, sky.clouds);
     // Was der Platz noch nicht zeigt, kommt während der Fahrt weich dazu.
     ctx.globalAlpha = film?.air ?? 1;
     drawClouds(ctx, cam, p, game.air, s.seed, s.time, hour);
     if (waving) drawWaves(ctx, cam, p, game.world, s.seed, hour, this.clock, this.aids.air);
-    if (s.weather === 'showers') drawShowers(ctx, cam, game.world, p, s.seed, s.time, hour);
+    if (sky.showers) drawShowers(ctx, cam, game.world, p, s.seed, s.time, hour, sky.showers);
     drawThermalHints(ctx, cam, p, game.air, game.world, s.seed, s.time, hour, this.aids.air);
     ctx.globalAlpha = 1;
     drawTerrain(ctx, cam, game.world, p, s.seed, this.clock);

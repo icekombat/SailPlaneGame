@@ -1,5 +1,5 @@
 import { cloudsBetween } from '../air/clouds';
-import { showerOnLeg } from '../air/weather';
+import { showersOnLeg } from '../air/weather';
 import { TUNING } from '../config/tuning';
 import type { Game } from '../core/game';
 import { smoothstep } from '../core/math';
@@ -8,8 +8,9 @@ import type { Palette } from './palette';
 
 /** Wolkenschatten auf dem Boden. Sie liegen genau unter der Wolke und zeigen so, wo der Bart steht. */
 export function drawCloudShadows(ctx: CanvasRenderingContext2D, cam: Camera, _p: Palette, game: Game): void {
-  const { seed, time, hour, weather } = game.state;
-  if (weather === 'blue') return;
+  const { seed, time, hour } = game.state;
+  const { clouds, showers } = game.air.sky;
+  if (!clouds) return;
   // Abends ist das Licht zu flach und zu weich für klare Schatten.
   const sun = (1 - 0.95 * smoothstep(17, 19.4, hour)) * (1 - 0.9 * game.air.cover(time));
   const patch = (x: number, half: number, alpha: number) => {
@@ -39,11 +40,10 @@ export function drawCloudShadows(ctx: CanvasRenderingContext2D, cam: Camera, _p:
     ctx.restore();
   };
   for (const c of cloudsBetween(game.air, seed, time, hour, cam.left - 900, cam.right + 900)) patch(c.x, c.w * 0.98, 0.34 * sun * c.alpha * (1 - 0.65 * c.fray));
-  if (weather !== 'showers') return;
+  if (!showers) return;
   const spacing = TUNING.world.airfieldSpacing;
   const half = TUNING.shower.halfWidth;
   for (let leg = Math.floor((cam.left - half * 2) / spacing); leg <= Math.floor((cam.right + half * 2) / spacing); leg++) {
-    const shower = showerOnLeg(seed, leg, time);
-    if (shower) patch(shower.x, half * 1.35, 0.4 * shower.strength * (0.4 + 0.6 * sun));
+    for (const shower of showersOnLeg(seed, leg, time, showers)) patch(shower.x, half * 1.35, 0.4 * shower.strength * (0.4 + 0.6 * sun));
   }
 }

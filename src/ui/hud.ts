@@ -2,7 +2,8 @@ import { cloudAt } from '../air/clouds';
 import { cloudBase, thermalPower } from '../air/day';
 import { streetAt } from '../air/streets';
 import { crestsBetween, waveTop } from '../air/waves';
-import { showerOnLeg, WEATHER, type WeatherKind } from '../air/weather';
+import type { Sky } from '../air/custom';
+import { showersOnLeg } from '../air/weather';
 import type { Aids } from '../config/levels';
 import type { Region } from '../config/regions';
 import { TUNING } from '../config/tuning';
@@ -32,8 +33,8 @@ const TAP_TEXT: Record<TapQuality, [string, string]> = {
 };
 
 /** Ohne Hänge oder Wolkenstraßen gilt bei Wind ein anderer Rat. */
-const tipFor = (weather: WeatherKind, region: Region) =>
-  weather === 'windy' && !region.ridges ? 'Schwache Bärte, halte dich an die Wolkenstraßen' : WEATHER[weather].tip;
+const tipFor = (sky: Sky, region: Region) =>
+  sky.waves && !sky.showers && !region.ridges ? 'Schwache Bärte, halte dich an die Wolkenstraßen' : sky.tip;
 
 const inCloud = ({ air, state: { seed, time, glider: g } }: Game) => cloudAt(air, seed, g.x, g.alt, time).fog > 0.35;
 
@@ -112,7 +113,7 @@ export class Hud {
     this.el('km').textContent = km(distanceKm(g.x));
     this.el('clock').textContent = clockText(s.hour);
     const { thermals, streets, ridges } = game.world.regionAt(game.state.glider.x);
-    this.el('weather').textContent = thermals || streets || ridges ? WEATHER[s.weather].name : 'Ruhige Luft';
+    this.el('weather').textContent = thermals || streets || ridges ? game.air.sky.name : 'Ruhige Luft';
     const { startHour } = TUNING.day;
     this.el('sun').style.left = `${clamp((s.hour - startHour) / (20 - startHour), 0, 1) * 100}%`;
 
@@ -186,12 +187,12 @@ export class Hud {
       const c = s.circle!;
       if (c.time < 2.1) return 'Hör auf das Vario: Wo steigt es am stärksten?';
       const base = cloudBase(s.hour, game.world.regionAt(s.glider.x));
-      const wave = s.weather === 'windy' && crestsBetween(game.world, g.x - 700, g.x + 700).length > 0;
+      const wave = game.air.sky.waves && crestsBetween(game.world, g.x - 700, g.x + 700).length > 0;
       if (wave && g.lift > 40) return 'Leewelle! Sie trägt dich bis über die Wolken';
       const known = c.samples.filter((v) => v !== null);
       const on = this.touch ? '„Weiter“ fliegen' : '→ weiterfliegen';
       const top = `Höher geht es nicht. ${on}`;
-      const cloudy = s.weather !== 'blue' && Math.max(...known) > 12;
+      const cloudy = game.air.sky.clouds && Math.max(...known) > 12;
       if (g.alt > (wave ? waveTop(base) : base) - 90 && (wave || !cloudy)) return top;
       if (g.alt > base - 90) return inCloud(game) ? `Hier drin steigt es weiter, aber du siehst nichts mehr. ${on}` : `Gleich zieht es dich in die Wolke. ${on} oder drinbleiben`;
       if (Math.max(...known) < 0) return this.touch ? 'Hier steigt nichts. „Weiter“ fliegen' : 'Hier steigt nichts. → weiterfliegen';
@@ -206,7 +207,7 @@ export class Hud {
     if (landing === 'now' || (g.brakes > 0.5 && landing === 'soon'))
       return this.touch ? 'Landen? Jetzt „Klappen“ halten, kurz vor dem Boden ▲' : 'Landen? Jetzt ← halten, kurz vor dem Boden ↑';
     if (landing === 'soon' && before < 1400 && agl < 700) return 'Platz voraus: Gleich kannst du landen';
-    if (s.weather === 'windy' && agl > 450) {
+    if (game.air.sky.waves && agl > 450) {
       if (g.lift > 35 && crestsBetween(game.world, g.x - 600, g.x + 600).length) return `Leewelle! ${act}: einkreisen und bis über die Wolken steigen`;
       if (s.hour < 19.8 && crestsBetween(game.world, g.x + 300, g.x + 2200).length) return 'Linsenwolke voraus: Darunter trägt die Leewelle';
     }
@@ -221,17 +222,16 @@ export class Hud {
     if (ridge && g.x < ridge.to - 1200)
       return g.x < ridge.from + 600 ? 'Höhenrücken voraus: Dicht am Hang trägt der Wind' : agl < 330 ? 'Hangaufwind! Folge dem Gelände, bleib knapp darüber' : 'Tiefer am Hang trägt der Wind besser';
     const street = streetAt(game.world, g.x) ?? streetAt(game.world, g.x + 1500);
-    if (s.weather === 'showers') {
-      const shower = showerOnLeg(s.seed, Math.floor(g.x / TUNING.world.airfieldSpacing), s.time);
-      const d = shower ? shower.x - g.x : -1;
-      if (shower && shower.strength > 0.3 && d > -850 && d < 2600)
+    for (const shower of showersOnLeg(s.seed, Math.floor(g.x / TUNING.world.airfieldSpacing), s.time, game.air.sky.showers)) {
+      const d = shower.x - g.x;
+      if (shower.strength > 0.3 && d > -850 && d < 2600)
         return d < 850 ? 'Regen! Schnell hindurch' : 'Schauer voraus: Davor steigt es. Abwarten oder schnell hindurch?';
     }
-    if (s.weather !== 'blue' && street && g.x < street.to - 900 && thermalPower(s.hour) > 0.3)
+    if (game.air.sky.clouds && street && g.x < street.to - 900 && thermalPower(s.hour) > 0.3)
       return g.alt > cloudBase(s.hour, game.world.regionAt(s.glider.x)) * 0.62 ? 'Wolkenstraße! Einfach geradeaus, das ganze Band trägt' : 'Wolkenstraße: Weiter oben trägt sie';
     if (g.lift > 35) return `Steigen! ${act}: einkreisen`;
     if (agl < 220) return 'Tief! Such dir einen Acker, meide Wald und Häuser';
-    if (s.time < 22) return `${tipFor(s.weather, game.world.regionAt(s.glider.x))}. ${this.touch ? '▼ schneller, ▲ langsamer' : '↓ schneller, ↑ langsamer'}`;
+    if (s.time < 22) return `${tipFor(game.air.sky, game.world.regionAt(s.glider.x))}. ${this.touch ? '▼ schneller, ▲ langsamer' : '↓ schneller, ↑ langsamer'}`;
     return '';
   }
 }
