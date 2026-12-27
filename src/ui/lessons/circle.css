@@ -1,0 +1,4 @@
+#lesson-art .shaft { fill: rgb(255 255 255 / 30%); stroke: var(--ink); stroke-width: 2; }
+#lesson-art .rope { stroke: var(--ink); stroke-width: 2; }
+#lesson-art .cabin { fill: #ffd36b; stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; }
+#lesson-art .glow { fill: rgb(255 205 110 / 55%); }
