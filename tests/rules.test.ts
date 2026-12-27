@@ -64,9 +64,9 @@ describe('Seitenwind', () => {
   it('lässt den Bart unten vor der Wolke stehen und oben unter ihr', () => {
     const air = airWith({ drift: true });
     const base = cloudBase(hourAt(20), REGIONS.rhoen);
-    expect(air.lean(base, 20)).toBeCloseTo(0);
-    expect(air.lean(200, 20)).toBeLessThan(-200);
-    expect(airWith({}).lean(200, 20)).toBe(0);
+    expect(air.lean(0, base, 20)).toBeCloseTo(0);
+    expect(air.lean(0, 200, 20)).toBeLessThan(-200);
+    expect(airWith({}).lean(0, 200, 20)).toBe(0);
   });
 
   it('trägt dort, wo der Kern gerade steht, und findet ihn beim Zentrieren', () => {

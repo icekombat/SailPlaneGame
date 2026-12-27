@@ -3,7 +3,7 @@ import { hash, noise } from '../core/random';
 import { sightsBetween, summitOn } from '../world/sights';
 import type { Surface, World } from '../world/world';
 import type { Sprite } from './decor';
-import { SCENERY } from './scenery';
+import { SCENERY, type Scenery } from './scenery';
 
 const SEG = TUNING.world.segmentSize;
 /** Stützstellen der Geländelinie je Abschnitt */
@@ -60,6 +60,8 @@ export const levelAt = (height: number, d: number) => height * Math.max(0.12, 1 
 
 export interface Segment {
   index: number;
+  /** Aussehen der Gegend, in der das Stück liegt */
+  look: Scenery;
   kind: Exclude<Surface, 'airfield'>;
   heights: Float32Array;
   /** Steigung je Stützstelle, auch an den Rändern stetig */
@@ -94,8 +96,9 @@ const hasRoad = (seed: number, i: number, kind: Segment['kind']) =>
 
 function build(world: World, seed: number, index: number): Segment {
   const kind = world.segmentSurface(index);
-  const look = SCENERY[world.region.id];
   const from = index * SEG;
+  const region = world.regionAt(from + SEG / 2);
+  const look = SCENERY[region.id];
   const heights = new Float32Array(CELLS + 1);
   for (let k = 0; k <= CELLS; k++) heights[k] = world.heightAt(from + k * CELL);
   const slopes = heights.map((_, k) => (world.heightAt(from + k * CELL + 90) - world.heightAt(from + k * CELL - 90)) / 180);
@@ -288,7 +291,7 @@ function build(world: World, seed: number, index: number): Segment {
     }
   }
   if (kind === 'village' && look.landmark) add(from + SEG * 0.965, 1.5, look.landmark.sprite, look.landmark.size);
-  if (look.summit && (kind === 'ridge' || world.region.ridge.peaks)) {
+  if (look.summit && (kind === 'ridge' || region.ridge.peaks)) {
     const leg = Math.floor((from + SEG / 2) / TUNING.world.airfieldSpacing);
     // Auf dem ersten Rücken steht es immer.
     const top = leg < 2 || hash(seed, leg, 615) < look.summit.chance ? summitOn(world, leg) : null;
@@ -305,7 +308,7 @@ function build(world: World, seed: number, index: number): Segment {
   // Die Landebahn bleibt frei.
   const strip = world.nearestAirfield(from + SEG / 2);
   const kept = items.filter((it) => it.d > 24 || Math.abs(it.x - strip.x) > strip.halfLength + 60).sort((a, b) => a.d - b.d);
-  return { index, kind, heights, slopes, highest: Math.max(...heights), lowest: Math.min(...heights), fields, tracks, road, lake, items: kept };
+  return { index, look, kind, heights, slopes, highest: Math.max(...heights), lowest: Math.min(...heights), fields, tracks, road, lake, items: kept };
 }
 
 let owner: World | null = null;

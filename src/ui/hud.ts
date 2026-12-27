@@ -111,7 +111,7 @@ export class Hud {
 
     this.el('km').textContent = km(distanceKm(g.x));
     this.el('clock').textContent = clockText(s.hour);
-    const { thermals, streets, ridges } = game.world.region;
+    const { thermals, streets, ridges } = game.world.regionAt(game.state.glider.x);
     this.el('weather').textContent = thermals || streets || ridges ? WEATHER[s.weather].name : 'Ruhige Luft';
     const { startHour } = TUNING.day;
     this.el('sun').style.left = `${clamp((s.hour - startHour) / (20 - startHour), 0, 1) * 100}%`;
@@ -165,7 +165,7 @@ export class Hud {
     const landing = landingWindow(g, game.world);
     const tooHigh = landing === 'late';
     // Im Gebirge nützt der beste Gleitwinkel nichts, wenn ein Gipfel im Weg steht.
-    const blocked = world.region.ridge.peaks && !over ? missingHeight(g, world, start - g.x, 30) : 0;
+    const blocked = world.regionAt(start).ridge.peaks && !over ? missingHeight(g, world, start - g.x, 30) : 0;
     const arrival = arrivalHeight(g, Math.max(0, start - g.x), world.heightAt(field.x));
     // Neulinge lesen „Platz 1“ sonst wie eine Rangliste.
     const name = this.lesson ? 'Flugplatz' : `Platz ${field.index}`;
@@ -185,7 +185,7 @@ export class Hud {
     if (s.phase === 'circling') {
       const c = s.circle!;
       if (c.time < 2.1) return 'Hör auf das Vario: Wo steigt es am stärksten?';
-      const base = cloudBase(s.hour, game.world.region);
+      const base = cloudBase(s.hour, game.world.regionAt(s.glider.x));
       const wave = s.weather === 'windy' && crestsBetween(game.world, g.x - 700, g.x + 700).length > 0;
       if (wave && g.lift > 40) return 'Leewelle! Sie trägt dich bis über die Wolken';
       const known = c.samples.filter((v) => v !== null);
@@ -211,7 +211,7 @@ export class Hud {
       if (s.hour < 19.8 && crestsBetween(game.world, g.x + 300, g.x + 2200).length) return 'Linsenwolke voraus: Darunter trägt die Leewelle';
     }
     const ridge = ridgeAt(game.world, g.x) ?? ridgeAt(game.world, g.x + 1800);
-    if (game.world.region.ridge.peaks && ridge) {
+    if (game.world.regionAt(s.glider.x).ridge.peaks && ridge) {
       const short = missingHeight(g, game.world, 2400) > 0;
       if (short && g.lift > 30) return `Hangaufwind! ${act}: einkreisen und über den Gipfel steigen`;
       if (short) return 'Zu tief für den Berg! Such Steigen an seiner Vorderseite';
@@ -228,10 +228,10 @@ export class Hud {
         return d < 850 ? 'Regen! Schnell hindurch' : 'Schauer voraus: Davor steigt es. Abwarten oder schnell hindurch?';
     }
     if (s.weather !== 'blue' && street && g.x < street.to - 900 && thermalPower(s.hour) > 0.3)
-      return g.alt > cloudBase(s.hour, game.world.region) * 0.62 ? 'Wolkenstraße! Einfach geradeaus, das ganze Band trägt' : 'Wolkenstraße: Weiter oben trägt sie';
+      return g.alt > cloudBase(s.hour, game.world.regionAt(s.glider.x)) * 0.62 ? 'Wolkenstraße! Einfach geradeaus, das ganze Band trägt' : 'Wolkenstraße: Weiter oben trägt sie';
     if (g.lift > 35) return `Steigen! ${act}: einkreisen`;
     if (agl < 220) return 'Tief! Such dir einen Acker, meide Wald und Häuser';
-    if (s.time < 22) return `${tipFor(s.weather, game.world.region)}. ${this.touch ? '▼ schneller, ▲ langsamer' : '↓ schneller, ↑ langsamer'}`;
+    if (s.time < 22) return `${tipFor(s.weather, game.world.regionAt(s.glider.x))}. ${this.touch ? '▼ schneller, ▲ langsamer' : '↓ schneller, ↑ langsamer'}`;
     return '';
   }
 }

@@ -23,10 +23,11 @@ export function airAt(game: Game): AirKind | null {
   const { x, alt, lift } = s.glider;
   if (lift < CARRIES) return null;
   const hour = hourAt(s.time);
-  const base = cloudBase(hour, world.region);
+  const region = world.regionAt(x);
+  const base = cloudBase(hour, region);
   const agl = alt - world.heightAt(x);
   const { thermals, wind } = WEATHER[s.weather];
-  const power = thermalPower(hour) * thermals * world.region.thermals * air.sunlight(s.time);
+  const power = thermalPower(hour) * thermals * region.thermals * air.sunlight(s.time);
   const parts: Record<AirKind, number> = {
     thermal: 0,
     ridge: ridgeLift(world, x, agl, windPower(hour) * wind),

@@ -12,11 +12,11 @@ import { css, mix, type Palette } from './palette';
 export function drawShowers(ctx: CanvasRenderingContext2D, cam: Camera, world: World, p: Palette, seed: number, time: number, hour: number): void {
   const spacing = TUNING.world.airfieldSpacing;
   const half = TUNING.shower.halfWidth;
-  const base = cloudBase(hour, world.region);
   for (let leg = Math.floor((cam.left - half * 2) / spacing); leg <= Math.floor((cam.right + half * 2) / spacing); leg++) {
     const shower = showerOnLeg(seed, leg, time);
     if (!shower || shower.strength < 0.02) continue;
     const { x, strength } = shower;
+    const base = cloudBase(hour, world.regionAt(x));
     if (x + half * 1.6 < cam.left || x - half * 1.6 > cam.right) continue;
     const dark = mix(p.cloudShade, [62, 74, 92], 0.72);
     const top = cam.sy(base);

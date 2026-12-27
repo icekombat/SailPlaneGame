@@ -97,7 +97,7 @@ export class BadgeWatcher {
     // Am Startplatz gibt es keinen Bonus, dort zählt eine Landung nicht.
     if (result.kind !== 'airfield' || result.multiplier <= 1) return;
     this.earn('airfield');
-    this.earn(this.game.world.region.id);
+    this.earn(this.game.world.regionAt(this.game.state.glider.x).id);
     if (this.level === 'pro') this.earn('pro');
     const { weather } = this.game.state;
     if (weather !== 'cumulus') this.earn(weather);

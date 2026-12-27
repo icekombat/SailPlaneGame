@@ -38,7 +38,7 @@ export function rainAt(game: Game): number {
   if (!shower) return 0;
   const { halfWidth } = TUNING.shower;
   const inside = 1 - smoothstep(halfWidth * 0.7, halfWidth * 1.05, Math.abs(g.x - shower.x));
-  const base = cloudBase(hour, game.world.region);
+  const base = cloudBase(hour, game.world.regionAt(g.x));
   return shower.strength * inside * (1 - smoothstep(base - 60, base + 60, g.alt));
 }
 

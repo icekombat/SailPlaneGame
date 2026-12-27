@@ -67,9 +67,9 @@ export class Air {
   }
 
   /** Versatz eines schräg stehenden Barts in dieser Höhe. Oben trifft er seine Wolke. */
-  lean(alt: number, time: number): number {
+  lean(x: number, alt: number, time: number): number {
     if (!this.rules.drift) return 0;
-    const height = clamp(alt / cloudBase(hourAt(time), this.world.region), 0, 1);
+    const height = clamp(alt / cloudBase(hourAt(time), this.world.regionAt(x)), 0, 1);
     return -TUNING.drift.lean * WEATHER[this.weather].wind * (1 - height);
   }
 
@@ -83,7 +83,7 @@ export class Air {
     const first = i === 1;
     const helper = i === 2 || i === 5;
     // Unter Wolkenstraßen steht nur jeder zweite Bart: genug, um sich von unten hochzuarbeiten.
-    if (i >= 1 && (first || (this.world.surfaceAt(x) !== 'water' && (helper || r(0) >= this.world.region.gaps) && (i % 2 === 0 || this.weather === 'blue' || !streetAt(this.world, x))))) {
+    if (i >= 1 && (first || (this.world.surfaceAt(x) !== 'water' && (helper || r(0) >= this.world.regionAt(x).gaps) && (i % 2 === 0 || this.weather === 'blue' || !streetAt(this.world, x))))) {
       const period = T.minPeriod + r(3) * (T.maxPeriod - T.minPeriod);
       thermal = {
         id: i,
@@ -125,7 +125,7 @@ export class Air {
   core(thermal: Thermal, time: number, alt: number): { x: number; z: number } {
     const a = time * 0.3 + thermal.id * 1.7;
     return {
-      x: thermal.x + this.lean(alt, time) + Math.sin(a) * T.coreDrift,
+      x: thermal.x + this.lean(thermal.x, alt, time) + Math.sin(a) * T.coreDrift,
       z: thermal.z + Math.sin(a * 0.8 + 2) * T.coreDrift,
     };
   }
@@ -135,7 +135,7 @@ export class Air {
     let best: Thermal | null = null;
     let nearest = reach;
     // Schräg im Wind steht der Bart unten weit vor seiner Wolke.
-    const foot = x - this.lean(alt, time);
+    const foot = x - this.lean(x, alt, time);
     for (const t of this.thermalsBetween(foot - reach, foot + reach)) {
       const d = Math.abs(t.x - foot);
       if (d > nearest) continue;
@@ -157,8 +157,9 @@ export class Air {
   liftAt(x: number, alt: number, time: number, z?: number): number {
     const hour = hourAt(time);
     const weather = WEATHER[this.weather];
-    const power = thermalPower(hour) * weather.thermals * this.world.region.thermals * this.sunlight(time);
-    const base = cloudBase(hour, this.world.region);
+    const region = this.world.regionAt(x);
+    const power = thermalPower(hour) * weather.thermals * region.thermals * this.sunlight(time);
+    const base = cloudBase(hour, region);
     const foot = 0.35 + 0.65 * smoothstep(60, 300, alt);
     const { torn } = this.rules;
     const rough = torn ? TUNING.torn : { radius: 1, strength: 1, ringSink: 1 };

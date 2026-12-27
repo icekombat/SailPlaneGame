@@ -3,6 +3,7 @@ import { clamp, smoothstep } from '../core/math';
 import { hash, noise } from '../core/random';
 import { ridgeOnLeg } from '../world/ridges';
 import type { World } from '../world/world';
+import { drawAirfields } from './airfields';
 import type { Camera } from './camera';
 import { drawCliffs } from './cliffs';
 import { drawDecor, drawGlow, prepareDecor } from './decor';
@@ -322,7 +323,7 @@ function openWater(ctx: Ctx, cam: Camera, s: Strip, world: World, p: Palette, se
   outline(0.5);
   ctx.fillStyle = surface;
   outline(0);
-  if (SCENERY[world.region.id].tidal) sandbanks(ctx, cam, s, p, seed);
+  if (s.seg.look.tidal) sandbanks(ctx, cam, s, p, seed);
   // Glitzern und kleine Wellen
   ctx.strokeStyle = css(p.sun, 0.55);
   ctx.lineCap = 'round';
@@ -577,94 +578,6 @@ function items(ctx: Ctx, cam: Camera, s: Strip, p: Palette, unit: number) {
   }
 }
 
-function airfield(ctx: Ctx, cam: Camera, world: World, p: Palette, x: number, half: number, clock: number) {
-  const y = cam.sy(world.heightAt(x));
-  const x0 = cam.sx(x - half);
-  const x1 = cam.sx(x + half);
-  const u = 26 * cam.scale + 5 * cam.ui;
-  const depth = Math.max(7, u * 0.75);
-  ctx.fillStyle = lit('#a5d873', p);
-  ctx.beginPath();
-  ctx.moveTo(x0, y - 1);
-  ctx.lineTo(x1, y - 1);
-  ctx.lineTo(x1 - depth * 0.6, y + depth);
-  ctx.lineTo(x0 - depth * 0.6, y + depth);
-  ctx.fill();
-  // Mähstreifen
-  ctx.fillStyle = lit('#c6ec95', p, 0.4);
-  ctx.beginPath();
-  const stripes = 18;
-  for (let i = 0; i < stripes; i += 2) {
-    const a = x0 + ((x1 - x0) * i) / stripes;
-    const b = x0 + ((x1 - x0) * (i + 1)) / stripes;
-    ctx.moveTo(a, y - 1);
-    ctx.lineTo(b, y - 1);
-    ctx.lineTo(b - depth * 0.6, y + depth);
-    ctx.lineTo(a - depth * 0.6, y + depth);
-  }
-  ctx.fill();
-  ctx.strokeStyle = lit('#5d8b3f', p);
-  ctx.lineWidth = Math.max(1, depth * 0.1);
-  ctx.beginPath();
-  ctx.moveTo(x0 - depth * 0.6, y + depth);
-  ctx.lineTo(x1 - depth * 0.6, y + depth);
-  ctx.stroke();
-  // In der Dämmerung geht die Bahnbefeuerung an.
-  const night = p.tintAmount > 0.42;
-  ctx.fillStyle = night ? '#ffe7a0' : lit('#ffffff', p);
-  const marks = 13;
-  for (let i = 0; i <= marks; i++) {
-    const mx = x0 + ((x1 - x0) * i) / marks - depth * 0.3;
-    if (night) drawGlow(ctx, mx, y + depth * 0.5, u * 0.9, 0.9);
-    ctx.fillRect(mx - u * 0.25, y + depth * 0.42, u * 0.5, Math.max(1.4, depth * 0.14));
-  }
-
-  // Halle
-  const hx = cam.sx(x - half * 0.62);
-  ctx.fillStyle = lit('#c9d2d8', p);
-  ctx.fillRect(hx - u * 1.5, y - u * 1.1, u * 3, u * 1.1);
-  ctx.fillStyle = lit('#7a8c99', p);
-  ctx.beginPath();
-  ctx.ellipse(hx, y - u * 1.1, u * 1.6, u * 0.55, 0, Math.PI, 0);
-  ctx.fill();
-  ctx.fillStyle = lit('#95a5b0', p);
-  ctx.beginPath();
-  ctx.ellipse(hx, y - u * 1.1, u * 1.6, u * 0.55, 0, Math.PI * 1.45, 0);
-  ctx.lineTo(hx + u * 0.4, y - u * 1.1);
-  ctx.fill();
-  ctx.fillStyle = lit('#52636f', p);
-  ctx.fillRect(hx - u * 0.9, y - u * 0.8, u * 1.8, u * 0.8);
-  ctx.strokeStyle = lit('#74858f', p);
-  ctx.lineWidth = Math.max(0.6, u * 0.05);
-  ctx.beginPath();
-  for (let i = -2; i <= 2; i++) {
-    ctx.moveTo(hx + i * u * 0.3, y - u * 0.8);
-    ctx.lineTo(hx + i * u * 0.3, y);
-  }
-  ctx.stroke();
-
-  // Windsack
-  const wx = cam.sx(x + half * 0.55);
-  ctx.strokeStyle = lit('#eef1f2', p);
-  ctx.lineWidth = Math.max(1.2, u * 0.08);
-  ctx.beginPath();
-  ctx.moveTo(wx, y);
-  ctx.lineTo(wx, y - u * 2);
-  ctx.stroke();
-  const flap = Math.sin(clock * 3) * u * 0.14;
-  for (let i = 0; i < 4; i++) {
-    ctx.fillStyle = lit(i % 2 ? '#ffffff' : '#ef6a35', p);
-    const a = i / 4;
-    const b = (i + 1) / 4;
-    ctx.beginPath();
-    ctx.moveTo(wx + a * u * 1.5, y - u * 2 + a * flap);
-    ctx.lineTo(wx + b * u * 1.5, y - u * 1.95 + b * flap);
-    ctx.lineTo(wx + b * u * 1.5, y - u * 1.68 + b * flap);
-    ctx.lineTo(wx + a * u * 1.5, y - u * 1.5 + a * flap);
-    ctx.fill();
-  }
-}
-
 /** Windfahnen dicht über dem Rücken zeigen, wo und wie hoch der Hang trägt. */
 export function drawRidgeWind(ctx: Ctx, cam: Camera, world: World, p: Palette, seed: number, clock: number): void {
   const spacing = TUNING.world.airfieldSpacing;
@@ -701,12 +614,11 @@ export function drawTerrain(ctx: Ctx, cam: Camera, world: World, p: Palette, see
   const strips: Strip[] = [];
   for (let i = from; i <= to; i++) strips.push(stripOf(cam, segmentOf(world, seed, i), i - from));
 
-  const look = SCENERY[world.region.id];
   ctx.lineCap = 'butt';
   ctx.lineJoin = 'round';
   for (const s of strips) {
     if (s.lo >= s.hi) continue;
-    const { kind, fields } = s.seg;
+    const { kind, fields, look } = s.seg;
     if (kind === 'field') {
       for (const f of fields) field(ctx, cam, s, f, p);
       for (const k of s.seg.tracks) track(ctx, cam, s, k, p);
@@ -731,7 +643,8 @@ export function drawTerrain(ctx: Ctx, cam: Camera, world: World, p: Palette, see
     }
     for (const f of fields) field(ctx, cam, s, f, p);
   }
-  if (look.cliffs) drawCliffs(ctx, cam, world, seed, p, look.cliffs, from, to, unit);
+  const { cliffs } = SCENERY[world.regionAt((cam.left + cam.right) / 2).id];
+  if (cliffs) drawCliffs(ctx, cam, world, seed, p, cliffs, from, to, unit);
   for (const s of strips) if (s.seg.lake) lakeSurface(ctx, cam, world, s.seg.lake, p, seed, clock);
   roads(ctx, cam, world, p, seed, strips, clock);
 
@@ -761,11 +674,7 @@ export function drawTerrain(ctx: Ctx, cam: Camera, world: World, p: Palette, see
   skyline();
   ctx.stroke();
 
-  const spacing = TUNING.world.airfieldSpacing;
-  for (let n = Math.max(0, Math.floor(cam.left / spacing) - 1); n <= Math.ceil(cam.right / spacing) + 1; n++) {
-    const f = world.airfield(n);
-    if (f.x + f.halfLength > cam.left - 200 && f.x - f.halfLength < cam.right + 200) airfield(ctx, cam, world, p, f.x, f.halfLength, clock);
-  }
+  drawAirfields(ctx, cam, world, p, clock);
   drawSights(ctx, cam, world, p, unit);
   for (const s of strips) items(ctx, cam, s, p, unit);
 }

@@ -8,8 +8,12 @@ const R = TUNING.ridge;
 /** Die Landschaft ergibt sich allein aus Strecke und Region. */
 export interface Land {
   readonly seed: number;
-  readonly region: Region;
+  /** Die Gegend an dieser Stelle. Auf der Reise wechselt sie unterwegs. */
+  regionAt(x: number): Region;
 }
+
+/** Die Gegend eines ganzen Abschnitts, gemessen in seiner Mitte */
+export const regionOnLeg = (land: Land, leg: number) => land.regionAt((leg + 0.5) * TUNING.world.airfieldSpacing);
 
 /** Ein lang gezogener Höhenrücken, an dem der Wind nach oben abgelenkt wird. */
 export interface Ridge {
@@ -23,7 +27,9 @@ export interface Ridge {
 export type LegFeature = 'ridge' | 'street' | 'none';
 
 /** Hang ist die tiefe, Wolkenstraße die hohe Route. Beide wechseln sich zufällig ab. */
-export function legFeature({ seed, region }: Land, index: number): LegFeature {
+export function legFeature(land: Land, index: number): LegFeature {
+  const { seed } = land;
+  const region = regionOnLeg(land, index);
   if (index < 0 || (!region.ridges && !region.streets)) return 'none';
   if (index < 2 && !region.streets) return 'ridge';
   if (index < 2 && !region.ridges) return 'street';
@@ -37,7 +43,7 @@ export function legFeature({ seed, region }: Land, index: number): LegFeature {
 export function ridgeOnLeg(land: Land, index: number): Ridge | null {
   if (legFeature(land, index) !== 'ridge') return null;
   const { seed } = land;
-  const R = land.region.ridge;
+  const R = regionOnLeg(land, index).ridge;
   const length = R.minLength + (R.maxLength - R.minLength) * hash(seed, index, 231);
   const from = index * TUNING.world.airfieldSpacing + R.offset + hash(seed, index, 232) * 1200;
   return { index, from, to: from + length, height: R.minHeight + (R.maxHeight - R.minHeight) * hash(seed, index, 233) };
@@ -60,7 +66,7 @@ const known = new WeakMap<Land, Map<number, Peak[]>>();
 
 /** Gipfel eines Bergzugs. Sie stehen fest und werden nur einmal ausgewürfelt. */
 export function peaksOf(land: Land, ridge: Ridge): Peak[] {
-  const { peaks } = land.region.ridge;
+  const { peaks } = regionOnLeg(land, ridge.index).ridge;
   if (!peaks) return [];
   let legs = known.get(land);
   if (!legs) known.set(land, (legs = new Map()));
@@ -87,7 +93,7 @@ export function peaksOf(land: Land, ridge: Ridge): Peak[] {
 export function ridgeHeight(land: Land, x: number): number {
   const ridge = ridgeAt(land, x);
   if (!ridge) return 0;
-  const { up, down, waves: w, peaks } = land.region.ridge;
+  const { up, down, waves: w, peaks } = regionOnLeg(land, ridge.index).ridge;
   const shape = smoothstep(ridge.from, ridge.from + up, x) * (1 - smoothstep(ridge.to - down, ridge.to, x));
   if (peaks) {
     let top = 0;
@@ -114,14 +120,15 @@ const steepness = (land: Land, x: number, reach: number) => (ridgeHeight(land, x
 
 /** 0..1: Wie sehr man hinter einem Gipfel im Lee ist. */
 export function leeAt(land: Land, x: number): number {
-  return land.region.ridge.peaks && ridgeAt(land, x) ? smoothstep(0.06, 0.28, -steepness(land, x, 220)) : 0;
+  const ridge = ridgeAt(land, x);
+  return ridge && regionOnLeg(land, ridge.index).ridge.peaks ? smoothstep(0.06, 0.28, -steepness(land, x, 220)) : 0;
 }
 
 /** Aufwind am Hang: am stärksten dicht über dem Boden, weiter oben ist er weg. */
 export function ridgeLift(land: Land, x: number, agl: number, wind: number): number {
   const ridge = ridgeAt(land, x);
   if (!ridge) return 0;
-  const { peaks } = land.region.ridge;
+  const { peaks } = regionOnLeg(land, ridge.index).ridge;
   if (peaks) {
     const P = TUNING.peak;
     const slope = steepness(land, x, 220);

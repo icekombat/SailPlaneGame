@@ -1,7 +1,7 @@
 import { SIGHTS, type Sight } from '../config/sights';
 import { TUNING } from '../config/tuning';
 import { hash } from '../core/random';
-import { ridgeOnLeg } from './ridges';
+import { regionOnLeg, ridgeOnLeg } from './ridges';
 import type { World } from './world';
 
 const W = TUNING.world;
@@ -54,7 +54,7 @@ export function sightsOnLeg(world: World, leg: number): readonly PlacedSight[] {
   let list = legs.get(leg);
   if (!list) {
     list = [];
-    const own = SIGHTS[world.region.id];
+    const own = SIGHTS[regionOnLeg(world, leg).id];
     const pick = (place: Sight['place'], turn: number, x: number | null) => {
       const choice = own.filter((s) => s.place === place);
       if (x !== null && choice.length) list!.push({ x, sight: choice[(turn + Math.floor(hash(world.seed, 0, 701) * choice.length)) % choice.length] });

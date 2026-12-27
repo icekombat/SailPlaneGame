@@ -36,9 +36,8 @@ function lens(ctx: Ctx, p: Palette, x: number, y: number, w: number) {
 /** Linsenwolken über den Wellen und, wenn Hilfen an sind, die schwingende Luft darunter. */
 export function drawWaves(ctx: Ctx, cam: Camera, p: Palette, world: World, seed: number, hour: number, clock: number, shimmer: boolean): void {
   const W = TUNING.wave;
-  const base = cloudBase(hour, world.region);
-  const top = waveTop(base);
   for (const crest of crestsBetween(world, cam.left - W.length, cam.right + W.length)) {
+    const top = waveTop(cloudBase(hour, world.regionAt(crest.x)));
     lens(ctx, p, cam.sx(crest.x + 80), cam.sy(top - 150), W.width * 1.25 * crest.strength ** 0.5 * cam.scale);
     if (!shimmer) continue;
     // Teilchen ziehen mit dem Wind durch die Welle: vor dem Kamm hinauf, dahinter hinab.

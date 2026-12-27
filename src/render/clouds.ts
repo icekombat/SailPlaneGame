@@ -177,6 +177,5 @@ export function drawCloud(ctx: Ctx, cam: Camera, p: Palette, seed: number, base:
 /** Frische Wolken sind prall mit glatter Basis, zerfallende lösen sich in Fetzen auf. */
 export function drawClouds(ctx: Ctx, cam: Camera, p: Palette, air: Air, seed: number, time: number, hour: number): void {
   beginFrame(seed);
-  const base = cloudBase(hour, air.world.region);
-  for (const look of cloudsBetween(air, seed, time, hour, cam.left - 900, cam.right + 900)) drawCloud(ctx, cam, p, seed, base, hour, look);
+  for (const look of cloudsBetween(air, seed, time, hour, cam.left - 900, cam.right + 900)) drawCloud(ctx, cam, p, seed, cloudBase(hour, air.world.regionAt(look.x)), hour, look);
 }

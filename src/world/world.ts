@@ -2,7 +2,7 @@ import { REGIONS, type Region } from '../config/regions';
 import { TUNING } from '../config/tuning';
 import { lerp, smoothstep } from '../core/math';
 import { hash, noise } from '../core/random';
-import { ridgeAt, ridgeHeight, type Land } from './ridges';
+import { regionOnLeg, ridgeAt, ridgeHeight, type Land } from './ridges';
 
 const W = TUNING.world;
 
@@ -16,6 +16,11 @@ export interface Airfield {
 
 export class World implements Land {
   constructor(readonly seed: number, readonly region: Region = REGIONS.rhoen) {}
+
+  /** Die Gegend an dieser Stelle */
+  regionAt(_x: number): Region {
+    return this.region;
+  }
 
   airfield(index: number): Airfield {
     const jitter = index === 0 ? 0 : (hash(this.seed, index, 200) - 0.5) * 2 * W.airfieldJitter;
@@ -35,11 +40,11 @@ export class World implements Land {
 
   /** Geländehöhe, an Flugplätzen eingeebnet. */
   heightAt(x: number): number {
-    const [large, small] = this.region.hills;
+    const { hills: [large, small], plain } = this.regionAt(x);
     const hills = noise(this.seed, x / 2400, 210) * large + noise(this.seed, x / 700, 211) * small;
     const field = this.nearestAirfield(x);
     const away = Math.abs(x - field.x) - field.halfLength;
-    return lerp(this.region.plain, hills, smoothstep(50, 900, away)) + ridgeHeight(this, x);
+    return lerp(plain, hills, smoothstep(50, 900, away)) + ridgeHeight(this, x);
   }
 
   segmentIndex(x: number): number {
@@ -52,7 +57,7 @@ export class World implements Land {
     if (Math.abs(from + W.segmentSize / 2 - field.x) < field.halfLength + W.segmentSize * 0.75) return 'field';
     if (ridgeAt(this, from + W.segmentSize / 2) && !this.isPlateau(from)) return 'ridge';
     const r = hash(this.seed, i, 220);
-    const { field: fields, forest, heath, water } = this.region.ground;
+    const { field: fields, forest, heath, water } = this.regionAt(from).ground;
     if (r < fields) return 'field';
     if (r < fields + forest) return 'forest';
     if (r < fields + forest + heath) return 'heath';
@@ -63,7 +68,7 @@ export class World implements Land {
 
   /** Auf einer weiten Hochfläche liegen Felder und Dörfer wie im Tal. */
   private isPlateau(from: number): boolean {
-    const { peaks } = this.region.ridge;
+    const { peaks } = regionOnLeg(this, Math.floor((from + W.segmentSize / 2) / W.airfieldSpacing)).ridge;
     if (!peaks || peaks.flat < 0.7) return false;
     const rise = (a: number, b: number) => Math.abs(ridgeHeight(this, from + b * W.segmentSize) - ridgeHeight(this, from + a * W.segmentSize));
     return ridgeHeight(this, from + W.segmentSize / 2) > 150 && rise(0, 0.5) < 35 && rise(0.5, 1) < 35;

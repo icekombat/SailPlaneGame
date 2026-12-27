@@ -48,7 +48,7 @@ const lookOf = (id: number, x: number, strength: number, stage: ThermalStage): C
 /** Alle Haufenwolken zwischen zwei Orten, die der Bärte und die der Wolkenstraßen. */
 export function cloudsBetween(air: Air, seed: number, time: number, hour: number, from: number, to: number): CloudLook[] {
   // Bei Blauthermik bleibt der Himmel leer, in Übungen ganz ohne Thermik auch.
-  if (air.weather === 'blue' || air.world.region.thermals <= 0) return [];
+  if (air.weather === 'blue' || air.world.regionAt((from + to) / 2).thermals <= 0) return [];
   const out = air.thermalsBetween(from, to).map((t) => lookOf(t.id, t.x, t.strength, air.stage(t, time)));
   const spacing = TUNING.world.airfieldSpacing;
   const alpha = smoothstep(0.05, 0.45, thermalPower(hour));
@@ -85,7 +85,7 @@ const CLEAR: InCloud = { fog: 0, height: 0, rain: false };
 /** Wie dicht die Wolke an dieser Stelle ist. Sie hat dieselbe Form wie die gemalte. */
 export function cloudAt(air: Air, seed: number, x: number, alt: number, time: number): InCloud {
   const hour = hourAt(time);
-  const up = alt - cloudBase(hour, air.world.region);
+  const up = alt - cloudBase(hour, air.world.regionAt(x));
   if (up <= 0 || air.weather === 'blue') return CLEAR;
   const looks = cloudsBetween(air, seed, time, hour, x - 1000, x + 1000);
   if (air.weather === 'showers') {

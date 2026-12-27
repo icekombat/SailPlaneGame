@@ -1,7 +1,7 @@
 import { TUNING } from '../config/tuning';
 import { smoothstep } from '../core/math';
 import { hash } from '../core/random';
-import { legFeature, type Land } from '../world/ridges';
+import { legFeature, regionOnLeg, type Land } from '../world/ridges';
 
 const S = TUNING.street;
 
@@ -16,7 +16,7 @@ export interface Street {
 export function streetOnLeg(land: Land, index: number): Street | null {
   if (legFeature(land, index) !== 'street') return null;
   const { seed } = land;
-  const { minLength, maxLength } = land.region.street;
+  const { minLength, maxLength } = regionOnLeg(land, index).street;
   const length = minLength + (maxLength - minLength) * hash(seed, index, 241);
   const from = index * TUNING.world.airfieldSpacing + S.legOffset + hash(seed, index, 242) * 1500;
   return { index, from, to: from + length, strength: 0.9 + 0.2 * hash(seed, index, 243) };

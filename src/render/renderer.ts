@@ -123,7 +123,7 @@ export class Renderer {
   /** Richtet eine Kamera auf das Flugzeug an dieser Stelle. */
   aim(cam: Camera, x: number, velocity: number, alt: number, hour: number, dt: number): void {
     const { world, state } = this.game;
-    const base = cloudBase(hour, world.region);
+    const base = cloudBase(hour, world.regionAt(x));
     cam.follow(x, velocity, alt, state.weather === 'windy' ? waveCeiling(world, x, base) : base, dt);
   }
 
@@ -157,13 +157,14 @@ export class Renderer {
     const waving = s.weather === 'windy';
     if (!film) this.aim(cam, circle ? circle.cx : x, moving ? g.speed * Math.cos(g.pitch) : 0, alt, hour, dt);
 
-    const p = airOver(game.world.region.id, paletteAt(hour));
+    const region = game.world.regionAt(circle ? circle.cx : x).id;
+    const p = airOver(region, paletteAt(hour));
     this.shake *= Math.exp(-5 * dt);
     ctx.save();
     ctx.translate(Math.sin(this.clock * 71) * this.shake * 14, Math.cos(this.clock * 83) * this.shake * 14);
     const cover = film ? film.cover(game.air.cover(s.time)) : game.air.cover(s.time);
-    drawSky(ctx, cam, p, hour, s.weather !== 'blue' ? veilOf(game.world.region.id) : null, cover);
-    drawBackdrop(ctx, cam, p, s.seed, hour, this.clock, game.world.region.id, s.weather !== 'blue');
+    drawSky(ctx, cam, p, hour, s.weather !== 'blue' ? veilOf(region) : null, cover);
+    drawBackdrop(ctx, cam, p, s.seed, hour, this.clock, region, s.weather !== 'blue');
     // Was der Platz noch nicht zeigt, kommt während der Fahrt weich dazu.
     ctx.globalAlpha = film?.air ?? 1;
     drawClouds(ctx, cam, p, game.air, s.seed, s.time, hour);

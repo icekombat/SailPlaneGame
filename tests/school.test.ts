@@ -100,7 +100,7 @@ describe('Aufbau der Flugschule', () => {
 describe('Ruhige Luft', () => {
   it('kein Hang und keine Straße, auch nicht auf den ersten Abschnitten', () => {
     for (const region of Object.values(REGIONS)) {
-      for (let leg = 0; leg < 6; leg++) expect(legFeature({ seed: 5, region: calm(region) }, leg)).toBe('none');
+      for (let leg = 0; leg < 6; leg++) expect(legFeature({ seed: 5, regionAt: () => calm(region) }, leg)).toBe('none');
     }
   });
 });

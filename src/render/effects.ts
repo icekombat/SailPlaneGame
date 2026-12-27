@@ -52,12 +52,14 @@ export class Trail {
 
 /** Kreisende Bussarde verraten, wo es wirklich steigt, auf Wunsch auch flimmernde Luft. */
 export function drawThermalHints(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, air: Air, world: World, seed: number, time: number, hour: number, shimmer: boolean): void {
-  const base = cloudBase(hour, world.region);
   // Ohne Wolken sind Bussarde und Flimmern die einzigen Wegweiser.
   const blue = air.weather === 'blue';
   const power = Math.min(1, thermalPower(hour) * air.sunlight(time) * 1.6);
-  if (power < 0.1 || world.region.thermals <= 0) return;
+  if (power < 0.1) return;
   for (const t of air.thermalsBetween(cam.left - 300, cam.right + 300)) {
+    const region = world.regionAt(t.x);
+    if (region.thermals <= 0) continue;
+    const base = cloudBase(hour, region);
     const stage = air.stage(t, time);
     if (stage.lift <= 0.1) continue;
     const ground = world.heightAt(t.x);
@@ -73,7 +75,7 @@ export function drawThermalHints(ctx: CanvasRenderingContext2D, cam: Camera, p: 
       ctx.arc(cam.sx(x), cam.sy(ground + 30 + up * span), Math.max(0.1, r), 0, Math.PI * 2);
       ctx.fill();
     }
-    if ((blue || t.strength > 165) && stage.lift > 0.5 && power > 0.5) birds(ctx, cam, p, t.x + air.lean(base * 0.62, time), base * 0.62, time, t.id);
+    if ((blue || t.strength > 165) && stage.lift > 0.5 && power > 0.5) birds(ctx, cam, p, t.x + air.lean(t.x, base * 0.62, time), base * 0.62, time, t.id);
   }
 }
 
