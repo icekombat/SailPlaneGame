@@ -17,7 +17,7 @@ export const loading: WorkshopLesson = {
 export const PLANE = PLANES.discus;
 export type Load = 'light' | 'heavy';
 export const LOADS: readonly Load[] = ['light', 'heavy'];
-export const performance = (load: Load) => polarOf(PLANE, load === 'heavy' ? waterFor(PLANE) : 0);
+export const polarFor = (load: Load) => polarOf(PLANE, load === 'heavy' ? waterFor(PLANE) : 0);
 
 /** Ein Stück Flug: Strecke und Höhe in Metern, Dauer in Spielsekunden */
 export interface Leg {
@@ -33,11 +33,11 @@ export interface Leg {
 export const HEIGHT = 420;
 
 /** Steigen im Kreis in Metern je Spielsekunde. `lift` ist das Steigen der Luft in m/s. */
-export const climbRate = (load: Load, lift: number) => lift * CLIMB - performance(load).circleSink;
+export const climbRate = (load: Load, lift: number) => lift * CLIMB - polarFor(load).circleSink;
 
 /** Die beste Fahrt zwischen zwei Aufwinden (MacCready), höchstens so schnell, wie man im Spiel drücken kann */
 export function cruise(load: Load, lift: number) {
-  const p = performance(load);
+  const p = polarFor(load);
   const climb = climbRate(load, lift);
   let best = { speed: p.bestSpeed, sink: polarSink(p.bestSpeed, 0, p), average: 0 };
   for (let speed = p.bestSpeed; speed <= p.bestSpeed * p.pushRatio; speed += p.bestSpeed / 200) {
@@ -54,7 +54,7 @@ const glideLeg = (x0: number, x1: number, h0: number, speed: number, sink: numbe
 /** Rennen 1: beide gleiten von derselben Höhe, so weit wie die Höhe reicht */
 export const GLIDE_DISTANCE = 7000;
 export function glideRace(load: Load): Leg[] {
-  const p = performance(load);
+  const p = polarFor(load);
   return [glideLeg(0, GLIDE_DISTANCE, HEIGHT, p.bestSpeed, polarSink(p.bestSpeed, 0, p))];
 }
 

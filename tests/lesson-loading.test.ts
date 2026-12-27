@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  climbRace, cruise, DAYS, dayRace, duration, GLIDE_DISTANCE, glideRace, HEIGHT, loading, LOADS, performance, positionAt, WEAK_LIFT, type Day,
+  climbRace, cruise, DAYS, dayRace, duration, GLIDE_DISTANCE, glideRace, HEIGHT, loading, LOADS, polarFor, positionAt, WEAK_LIFT, type Day,
 } from '../src/school/loading';
 import { checkLesson, plain } from './school-help';
 
@@ -51,7 +51,7 @@ describe('Lektion Leicht oder schwer', () => {
     for (const day of DAYS) {
       for (const load of LOADS) {
         for (const leg of dayRace(load, day)) expect(leg.h1).toBeGreaterThan(HEIGHT * 0.3);
-        const p = performance(load);
+        const p = polarFor(load);
         expect(cruise(load, day.lift).speed).toBeLessThanOrEqual(p.bestSpeed * p.pushRatio);
       }
     }

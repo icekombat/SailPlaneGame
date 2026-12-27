@@ -40,7 +40,7 @@ export const final: FlightLesson = {
   keys: ['up', 'down', 'action', 'exit'],
   pace: 0.85,
   steps: [
-    { say: 'Weit hinten liegt dein Platz. Die Karte oben sagt, ob deine Höhe reicht.', spot: 'field', wait: 'ok' },
+    { say: 'Weit hinten liegt dein Platz. Das Schild oben sagt, ob deine Höhe reicht.', spot: 'field', wait: 'ok' },
     { say: 'Noch steht da „Zu tief“. Die fehlende Höhe holst du unter der Wolke.', spot: 'field', wait: 'ok' },
     {
       say: 'Hier steigt es! Drück {action} und bleib unter der Wolke.',
@@ -99,9 +99,9 @@ export const final: FlightLesson = {
   },
   failures: {
     past: 'Du bist am Aufwind vorbeigeflogen. Drück diesmal {action}, sobald es steigt.',
-    low: 'Du warst am Platz zu tief. Kreise, bis die Karte grün ist.',
+    low: 'Du warst am Platz zu tief. Kreise, bis das Schild grün ist.',
     ground: 'Die Höhe hat nicht bis heim gereicht. Steig erst und lass dann die Nase in Ruhe.',
-    late: 'Die Sonne ist untergegangen. Flieg heim, sobald die Karte grün ist.',
+    late: 'Die Sonne ist untergegangen. Flieg heim, sobald das Schild grün ist.',
   },
   coach: (game, action) => {
     const { glider: g, phase, circle } = game.state;
@@ -111,12 +111,12 @@ export const final: FlightLesson = {
     if (arrived.has(game)) return 'Du bist am Platz! Lass sie ruhig hinuntergleiten';
     if (phase === 'circling') {
       if (!nearBart(game, circle!.cx)) return 'Hier steigt nichts. Flieg mit {exit} weiter';
-      if (arrival >= RESERVE) return 'Die Karte ist grün: Flieg mit {exit} nach Hause';
+      if (arrival >= RESERVE) return 'Das Schild ist grün: Flieg mit {exit} nach Hause';
       if (climbed && Math.max(...circle!.samples.map(Number)) <= 0) return 'Der Aufwind ist vorbei. Flieg mit {exit} weiter';
-      return circle!.time < TUNING.circle.period ? 'Du kreist. Schau, wie die Karte sich ändert' : `Beim höchsten Ton ${action}: So steigst du schneller`;
+      return circle!.time < TUNING.circle.period ? 'Du kreist. Schau, wie das Schild sich ändert' : `Beim höchsten Ton ${action}: So steigst du schneller`;
     }
     if (g.x < x + 250 && arrival < SAFE && g.lift > 35) return `Es steigt! ${action}: einkreisen`;
-    if (g.x < x && arrival < SAFE) return 'Die Karte sagt noch „Zu tief“. Flieg zur Wolke';
+    if (g.x < x && arrival < SAFE) return 'Das Schild sagt noch „Zu tief“. Flieg zur Wolke';
     if (!climbed && arrival < 0) return 'Du bist schon durch den Aufwind hindurch';
     const { bestSpeed } = TUNING.flight;
     if (g.speed > bestSpeed * 1.2) return 'Zu schnell, das kostet Höhe. Lass die Nase in Ruhe';
