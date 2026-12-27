@@ -1,7 +1,7 @@
 import type { Controls } from '../core/state';
 
 type Hold = 'up' | 'down' | 'brakes';
-type Press = 'action' | 'exit' | 'pause' | 'mute' | 'restart' | 'dump' | 'side';
+type Press = 'action' | 'exit' | 'pause' | 'mute' | 'restart' | 'dump' | 'side' | 'tighter' | 'wider';
 
 const HOLD_KEYS: Record<string, Hold> = {
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'brakes', KeyA: 'brakes', KeyB: 'brakes',
@@ -59,6 +59,8 @@ export class Input {
       this.held.add(id);
       // Drücken oder Ziehen heißt beim Kreisen: weiterfliegen.
       if (hold !== 'brakes') this.pressed.add('exit');
+      // Wo sich der Kreis verstellen lässt, gilt stattdessen dies.
+      if (hold !== 'brakes') this.pressed.add(hold === 'up' ? 'tighter' : 'wider');
     } else this.held.delete(id);
   }
 
@@ -74,7 +76,10 @@ export class Input {
 
   /** Einmalige Tastendrücke gelten nur für den ersten Schritt danach. */
   controls(): Controls {
+    const tighter = this.take('tighter');
+    const wider = this.take('wider');
     return {
+      ...(tighter === wider ? {} : { nudge: tighter ? -1 : 1 }),
       stick: Number(this.isHeld('up')) - Number(this.isHeld('down')),
       brakes: this.isHeld('brakes'),
       action: this.take('action'),

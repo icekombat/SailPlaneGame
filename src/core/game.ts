@@ -3,7 +3,7 @@ import { cloudAt } from '../air/clouds';
 import { hourAt } from '../air/day';
 import { weatherFor, type WeatherKind } from '../air/weather';
 import { regionUnder, type Custom } from '../air/custom';
-import { enterCircle, exitCircle, stepCircle, tapCentre } from '../circling/circling';
+import { enterCircle, exitCircle, setWidth, stepCircle, tapCentre } from '../circling/circling';
 import type { Plane } from '../config/planes';
 import { REGIONS, type Region } from '../config/regions';
 import { CALM, type Rules } from '../config/rules';
@@ -165,7 +165,10 @@ export class Game {
 
   private stepCircling(controls: Controls, dt: number): void {
     const s = this.state;
-    if (controls.exit) {
+    // Wo sich der Kreis verstellen lässt, führen ▲ und ▼ nicht mehr hinaus.
+    const nudge = this.rules.widths ? controls.nudge : undefined;
+    if (nudge && setWidth(s, nudge)) this.events.emit('width', { width: s.circle!.width! });
+    if (controls.exit && !nudge) {
       exitCircle(s);
       this.enter('flying');
       this.events.emit('circleEnd', {});

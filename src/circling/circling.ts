@@ -21,10 +21,24 @@ export function enterCircle(s: GameState): void {
     cooldown: 0.25,
     time: 0,
     samples: new Array(SAMPLE_COUNT).fill(null),
+    width: 0,
+    radius: C.radius,
+    period: C.period,
+    sinkFactor: 1,
   };
 }
 
-const planeZ = (c: Circle) => c.cz - C.radius * Math.cos(c.angle);
+const radiusOf = (c: Circle) => c.radius ?? C.radius;
+const planeZ = (c: Circle) => c.cz - radiusOf(c) * Math.cos(c.angle);
+
+/** Stellt den Kreis um eine Stufe enger oder weiter. Die Mitte bleibt, wo sie ist. */
+export function setWidth(s: GameState, by: -1 | 1): boolean {
+  const c = s.circle!;
+  const next = Math.max(-1, Math.min(1, (c.width ?? 0) + by)) as -1 | 0 | 1;
+  if (next === (c.width ?? 0)) return false;
+  c.width = next;
+  return true;
+}
 
 export function stepCircle(s: GameState, air: Air, controls: Controls, dt: number): void {
   const g = s.glider;
@@ -32,14 +46,19 @@ export function stepCircle(s: GameState, air: Air, controls: Controls, dt: numbe
   const { circleSpeed, circleSink } = performanceOf(g);
   c.time += dt;
   c.cooldown = Math.max(0, c.cooldown - dt);
-  c.angle = (c.angle + (2 * Math.PI * dt) / C.period) % (2 * Math.PI);
+  const shape = C.widths[(c.width ?? 0) + 1];
+  const turn = approach(4, dt);
+  c.radius = radiusOf(c) + (shape.radius - radiusOf(c)) * turn;
+  c.period = (c.period ?? C.period) + (shape.period - (c.period ?? C.period)) * turn;
+  c.sinkFactor = (c.sinkFactor ?? 1) + (shape.sink - (c.sinkFactor ?? 1)) * turn;
+  c.angle = (c.angle + (2 * Math.PI * dt) / c.period) % (2 * Math.PI);
   c.cx += (c.targetX - c.cx) * approach(5, dt);
   c.cz += (c.targetZ - c.cz) * approach(5, dt);
 
   g.brakes += (Number(controls.brakes) - g.brakes) * approach(8, dt);
-  g.x = c.cx + C.radius * Math.sin(c.angle);
+  g.x = c.cx + c.radius * Math.sin(c.angle);
   g.heading = c.angle;
-  g.bank += (0.7 - g.bank) * approach(6, dt);
+  g.bank += (0.7 - 0.18 * (c.width ?? 0) - g.bank) * approach(6, dt);
   g.pitch += (0 - g.pitch) * approach(6, dt);
 
   // Überschüssige Fahrt wird beim Eindrehen zu Höhe.
@@ -48,7 +67,7 @@ export function stepCircle(s: GameState, air: Air, controls: Controls, dt: numbe
   g.alt += (before ** 2 - g.speed ** 2) / (2 * TUNING.flight.gravity);
 
   g.lift = air.liftAt(g.x, g.alt, s.time, planeZ(c), g.lane);
-  g.vario = g.lift - circleSink - C.brakeSink * g.brakes;
+  g.vario = g.lift - circleSink * c.sinkFactor - C.brakeSink * g.brakes;
   g.alt += g.vario * dt;
   readVario(g, air.rules.lag, dt);
 

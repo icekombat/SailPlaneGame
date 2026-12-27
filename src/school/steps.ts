@@ -43,6 +43,7 @@ export const allow = (c: Controls, keys: readonly Key[]): Controls => ({
   brakes: c.brakes && keys.includes('brakes'),
   action: c.action && keys.includes('action'),
   exit: c.exit && keys.includes('exit'),
+  ...(c.nudge && keys.includes(c.nudge < 0 ? 'up' : 'down') ? { nudge: c.nudge } : {}),
   dump: !!c.dump && keys.includes('dump'),
   ...(c.side && keys.includes('side') ? { side: true } : {}),
 });

@@ -15,6 +15,7 @@ const AIDS: Record<keyof Aids, Row> = {
 
 const SKILLS = {
   lanes: ['Weg wählen', 'In die andere Wolkenreihe wechseln, mit Q oder „Andere Reihe“'],
+  widths: ['Kreis verstellen', 'Eng steigt kräftig, weit sinkt weniger: ↑ ↓ oder ▲ ▼ beim Kreisen'],
 } as const satisfies Partial<Record<keyof Rules, Row>>;
 
 const RULES: Record<Exclude<keyof Rules, keyof typeof SKILLS>, Row> = {

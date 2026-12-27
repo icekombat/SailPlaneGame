@@ -15,6 +15,8 @@ export interface Controls {
   dump?: boolean;
   /** Zur Seite: geradeaus in die andere Wolkenreihe wechseln */
   side?: boolean;
+  /** Kreis enger (-1) oder weiter (1) stellen */
+  nudge?: -1 | 1;
 }
 
 export const NO_CONTROLS: Controls = { stick: 0, brakes: false, action: false, exit: false };
@@ -62,6 +64,12 @@ export interface Circle {
   time: number;
   /** Zuletzt gemessenes Steigen je Kreisrichtung */
   samples: Array<number | null>;
+  /** Eng (-1), normal oder weit (1) */
+  width?: -1 | 0 | 1;
+  /** Was gerade wirklich geflogen wird, gleitet weich zur gewählten Weite */
+  radius?: number;
+  period?: number;
+  sinkFactor?: number;
 }
 
 export type LandingKind = 'airfield' | 'outlanding' | 'crash';

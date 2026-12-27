@@ -22,6 +22,7 @@ import type { Sight } from '../config/sights';
 import { isFlight, type Lesson } from '../school/lessons';
 import { updateWater } from './planes';
 import { updateLanes } from './lanes';
+import { updateWidths } from './widths';
 import { showGoal, updateGoal } from './school';
 import { clockText, km, signed } from './format';
 import { withKeys } from './keys';
@@ -131,6 +132,7 @@ export class Hud {
 
     updateWater(game);
     updateLanes(game, dt);
+    updateWidths(game);
     // Der Knopf zeigt sich nur, wenn er etwas bewirkt.
     this.el('side-key').hidden = !(game.rules.lanes && s.phase === 'flying' && maySwitch(g, agl));
 

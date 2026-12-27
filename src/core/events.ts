@@ -12,6 +12,7 @@ export interface GameEvents {
   stall: {};
   /** Wechsel zur anderen Wolkenreihe, oder der Versuch dazu */
   lane: { allowed: boolean };
+  width: { width: -1 | 0 | 1 };
   /** Hohe Wolken ziehen auf oder ab */
   veil: { covered: boolean };
   /** Das Flugzeug taucht in eine Wolke ein oder kommt wieder heraus */

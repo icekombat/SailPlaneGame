@@ -53,6 +53,12 @@ export const TUNING = {
     shiftGood: 70,
     shiftBad: 45,
     exitSpeed: 400,
+    /** Eng, normal, weit. `sink` ist das Vielfache des Eigensinkens: steil kostet, flach spart. */
+    widths: [
+      { radius: 70, period: 1.7, sink: 1.75 },
+      { radius: 110, period: 2.1, sink: 1 },
+      { radius: 165, period: 2.8, sink: 0.45 },
+    ],
   },
 
   air: {

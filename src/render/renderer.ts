@@ -220,8 +220,10 @@ export class Renderer {
 
     if (circle) {
       const R = TUNING.circle.radius;
+      // Ein enger Kreis sieht auch enger aus.
+      const wide = (circle.radius ?? R) / R;
       const grow = clamp(circle.time / 0.45, 0, 1);
-      const rx = lerp(R * cam.scale, RING_X * cam.ui, grow * grow * (3 - 2 * grow));
+      const rx = lerp(R * cam.scale, RING_X * cam.ui * wide, grow * grow * (3 - 2 * grow));
       const ry = rx * ELEVATION_SIN;
       const cx = cam.sx(circle.cx);
       const cy = cam.sy(alt) - (circle.cz - R) * cam.scale * ELEVATION_SIN - R * cam.scale * ELEVATION_SIN;

@@ -32,6 +32,8 @@ export interface BotOptions {
   chooses?: boolean;
   /** Fliegt von Anfang an in der hinteren Reihe, ohne je zu wählen: zum Vergleich */
   rear?: boolean;
+  /** Stellt den Kreis eng oder weit, je nachdem, wie stark es steigt */
+  widens?: boolean;
 }
 
 export const SKILLED: BotOptions = { centres: true, minLift: 50, lands: true, leads: true };
@@ -51,6 +53,9 @@ function promise(game: Game, lane: number): number {
  * schwachen Bart, sondern erst ab so viel mehr Steigen.
  */
 const LOOK = { from: 200, to: 6000, small: 150, fade: 12000, ratio: 1.2, extra: 25, pick: 35, lull: 20, wait: 3 };
+
+/** Ab diesem mittleren Steigen kreist der Testpilot eng. Weit nur, wo es schwach und rundum gleich steigt. */
+const WIDTH = { tight: 60, wide: 25, even: 25 };
 
 /** Ein Testpilot. Nutzt nur, was auch ein Spieler sieht und hört. */
 export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Controls {
@@ -117,12 +122,20 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
       const avg = known.reduce((a, b) => a + b, 0) / Math.max(1, known.length);
       const over = game.world.regionAt(s.glider.x).ridge.peaks && g.lift < 90 && game.world.surfaceAt(g.x) === 'ridge' && missingHeight(g, game.world, 2600, 170) < 0;
       if (circle.time > 2.2) {
+        if (opts.widens && game.rules.widths) {
+          const even = Math.max(...known) - Math.min(...known) < WIDTH.even;
+          const want = avg > WIDTH.tight ? -1 : avg < WIDTH.wide && even ? 1 : 0;
+          const now = circle.width ?? 0;
+          if (want !== now) c.nudge = want < now ? -1 : 1;
+        }
         const loudest = Math.max(...known);
         const low = Math.min(...known);
         if (opts.centres && loudest - low > 25 && atBest(circle, g.reading, loudest, low)) c.action = true;
         const top = cloudBase(s.hour, game.world.regionAt(s.glider.x)) - 110;
         if ((opts.clouds ? g.alt > top && avg < 45 : g.alt > top) || (over && avg < 45) || (avg < 15 && circle.time > (opts.centres ? 5 : 2.2))) {
           c.exit = true;
+          // Mit einer Verstellung im selben Schritt ginge es nicht hinaus.
+          delete c.nudge;
           ignoreUntil = s.time + 2.2;
         }
       }

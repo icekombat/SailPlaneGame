@@ -12,6 +12,8 @@ export interface Rules {
   veil: boolean;
   /** Eine zweite Reihe von Bärten liegt hinter der gewohnten, man darf wechseln */
   lanes: boolean;
+  /** Der Kreis lässt sich eng, normal oder weit fliegen */
+  widths: boolean;
 }
 
-export const CALM: Rules = { drift: false, lag: false, torn: false, stall: false, veil: false, lanes: false };
+export const CALM: Rules = { drift: false, lag: false, torn: false, stall: false, veil: false, lanes: false, widths: false };
