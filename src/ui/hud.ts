@@ -38,6 +38,9 @@ const tipFor = (weather: WeatherKind, region: Region) =>
 const inCloud = ({ air, state: { seed, time, glider: g } }: Game) => cloudAt(air, seed, g.x, g.alt, time).fog > 0.35;
 
 /** Zeigt den Spielzustand an, verändert ihn aber nie. */
+/** Auf zehn Meter, knapp daneben ist aber nie null */
+const tens = (v: number) => (Math.max(1, Math.round(v / 10)) * 10).toLocaleString('de-DE');
+
 export class Hud {
   private readonly el = (id: string) => document.getElementById(id)!;
   private aids!: Aids;
@@ -160,12 +163,12 @@ export class Hud {
     this.el('field-arrival').hidden = !this.aids.arrival;
     const over = g.x >= start;
     const landing = landingWindow(g, game.world);
-    const tooHigh = over && landing === 'late';
+    const tooHigh = landing === 'late';
     // Im Gebirge nützt der beste Gleitwinkel nichts, wenn ein Gipfel im Weg steht.
     const blocked = world.region.ridge.peaks && !over ? missingHeight(g, world, start - g.x, 30) : 0;
     const arrival = arrivalHeight(g, Math.max(0, start - g.x), world.heightAt(field.x));
     this.el('field-name').textContent = over ? `Platz ${field.index}` : `Platz ${field.index} in ${km(Math.max(0, start - g.x) / 1000)} km`;
-    this.el('field-arrival').textContent = landing === 'now' ? 'Jetzt landen?' : tooHigh ? 'Zu hoch zum Landen' : over ? 'Über der Bahn' : blocked > 0 ? `Berg im Weg, ${signed(-Math.ceil(blocked / 10) * 10)} m` : arrival >= 0 ? `Reicht, ${signed(Math.round(arrival / 10) * 10)} m` : `Zu tief, ${signed(Math.round(arrival / 10) * 10)} m`;
+    this.el('field-arrival').textContent = landing === 'now' ? 'Jetzt landen?' : tooHigh ? 'Zu hoch zum Landen' : over ? 'Über der Bahn' : blocked > 0 ? `Berg im Weg, ${signed(-Math.ceil(blocked / 10) * 10)} m` : arrival >= 0 ? `Reicht, ${tens(arrival)} m übrig` : `Es fehlen ${tens(-arrival)} m`;
     const state = !this.aids.arrival ? '' : tooHigh ? 'tight' : over || (arrival > 120 && blocked <= 0) ? 'ok' : arrival > -50 && blocked < 80 ? 'tight' : 'short';
     // Einzeln umschalten: Der Fluglehrer hängt hier seine eigene Klasse an.
     for (const name of ['ok', 'tight', 'short']) this.el('field').classList.toggle(name, name === state);

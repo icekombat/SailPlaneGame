@@ -14,6 +14,8 @@ const HEIGHT = 340;
 const PLENTY = 250;
 /** So viel Höhe mehr als beim Start heißt: Der Aufwind wurde genutzt */
 const GAINED = 120;
+/** Wer so nah am Platz scheitert, übt nur den Anflug noch einmal */
+const APPROACH = 3500;
 const FAST = 480;
 /** Mit so viel Fahrt war die Nase beim Aufsetzen unten */
 const DIVED = 520;
@@ -76,6 +78,10 @@ export const solo: FlightLesson = {
     const { x, from } = landingPlan(game);
     const start = startX(game);
     return game.state.result?.kind === 'airfield' ? 1 : 0.9 * Math.min(1, Math.max(0, (x - start) / (from - start)));
+  },
+  resume: (game) => {
+    const { x, from } = landingPlan(game);
+    return game.state.phase === 'flying' && x > from - APPROACH && spare(game) > 0;
   },
   end: (game) => landingPlan(game).to,
   judge: (game) => {

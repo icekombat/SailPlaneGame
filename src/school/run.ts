@@ -17,6 +17,8 @@ export class LessonRun {
   private readonly log: Controls[] = [];
   /** An diesen Stellen im Protokoll begann ein Schritt. Von dort geht es nach einem Fehler weiter. */
   private readonly marks: number[] = [];
+  /** Stelle, die die Lektion selbst als Wiedereinstieg nennt. Von dort darf man beliebig oft üben. */
+  private checkpoint: number | null = null;
 
   constructor(readonly lesson: FlightLesson, readonly demo = false, replay: readonly Controls[] = [], private readonly failed: readonly number[] = []) {
     this.game = lessonGame(lesson);
@@ -50,6 +52,10 @@ export class LessonRun {
     this.game.step(c);
     this.guide?.advance(TUNING.step);
     this.release();
+    if (this.checkpoint === null && this.lesson.resume?.(this.game)) {
+      this.mark();
+      this.checkpoint = this.log.length;
+    }
     const outcome = judgeLesson(this.lesson, this.game);
     // Solange der Lehrer noch etwas zu sagen hat, ist die Übung nicht geschafft, außer man steht schon am Boden.
     if (outcome !== 'done' || !this.guide || this.guide.finished || this.game.state.phase === 'rollout') this.outcome = outcome;
@@ -83,7 +89,7 @@ export class LessonRun {
 
   rewind(): LessonRun {
     const to = this.target;
-    return new LessonRun(this.lesson, false, this.log.slice(0, to), [...this.failed, to]);
+    return new LessonRun(this.lesson, false, this.log.slice(0, to), to === this.checkpoint ? this.failed : [...this.failed, to]);
   }
 }
 

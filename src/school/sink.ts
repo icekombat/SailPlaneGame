@@ -98,6 +98,6 @@ export const sink: FlightLesson = {
     const fast = g.speed / performanceOf(g).bestSpeed;
     if (fast > 1.3) return 'Lass {down} los: Dann sinkst du viel langsamer';
     if (fast < 0.8) return 'Lass {up} los: So fliegst du am ruhigsten';
-    return g.reading > 4 ? 'Es piept: Du steigst!' : 'Kein Piepen: Du sinkst ein wenig';
+    return g.reading > 4 ? 'Es piept: Du steigst!' : g.reading > -10 ? 'Fast still: Du hältst gerade deine Höhe' : 'Kein Piepen: Du sinkst ein wenig';
   },
 };

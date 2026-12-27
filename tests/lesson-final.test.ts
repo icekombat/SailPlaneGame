@@ -50,7 +50,7 @@ const seconds = (run: LessonRun) => run.game.state.time - final.time;
 describe('Lektion Nach Hause', () => {
   it('ist verständlich, und wer mitmacht, schafft sie', () => checkLesson(final));
 
-  it('anfangs zeigt die Karte „Zu tief“, und ohne Aufwind bleibt es dabei', () => {
+  it('anfangs zeigt das Schild „Es fehlen“, und ohne Aufwind bleibt es dabei', () => {
     const game = lessonGame(final);
     startLesson(final, game);
     expect(homeward(game).arrival).toBeLessThan(-100);

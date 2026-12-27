@@ -1,8 +1,8 @@
 import { REGIONS } from '../config/regions';
 import { TUNING } from '../config/tuning';
 import type { Game } from '../core/game';
-import { clamp } from '../core/math';
 import { NO_CONTROLS } from '../core/state';
+import { stepFlight } from '../flight/flight';
 import { performanceOf, SPEED } from '../flight/polar';
 import { above, aloneSince, calm, told, type FlightLesson } from './lesson';
 
@@ -11,10 +11,19 @@ const kmh = (game: Game) => game.state.glider.speed / SPEED;
 const RADIUS = 95;
 const CATCH = 120;
 export const RINGS = 3;
+/** Abstand zum nächsten Ring */
+const DOWN = 1500;
+const UP = 1100;
+/** So viel Höhe muss der Schwung noch hergeben */
+const SWING = 60;
+/** Diesen Teil der Strecke darf man zögern */
+const LATE = 0.15;
 
 export interface Ring {
   x: number;
   alt: number;
+  /** 1: hoch, -1: runter */
+  dir: 1 | -1;
   hit: boolean | null;
 }
 interface Course {
@@ -23,13 +32,31 @@ interface Course {
 }
 const courses = new WeakMap<Game, Course>();
 
-/** Abwechselnd ein tiefer Ring zum Beschleunigen und ein hoher, für den man den Schwung braucht */
-function nextRing(game: Game, hits: number): Ring {
-  const { glider: g } = game.state;
+/** Höhe an der Stelle `x`, wenn man nach kurzem Zögern durchgehend zieht (1), drückt (-1) oder loslässt (0) */
+function altitudeAt(game: Game, x: number, stick: number): number {
+  const g = { ...game.state.glider };
   const { bestSpeed } = performanceOf(g);
-  if (hits % 2 === 0) return { x: g.x + 1900, alt: g.alt - 420, hit: null };
-  const swing = Math.max(0, g.speed ** 2 - (0.9 * bestSpeed) ** 2) / (2 * TUNING.flight.gravity);
-  return { x: g.x + 1250, alt: g.alt + 0.55 * swing, hit: null };
+  const far = x - g.x;
+  for (let t = 0; g.x < x && t < 20; t += TUNING.step) {
+    stepFlight(g, { ...NO_CONTROLS, stick: t * bestSpeed < far * LATE ? 0 : stick }, 0, TUNING.step);
+  }
+  return g.alt;
+}
+
+/**
+ * Der Ring liegt immer dort, wo man mit der gehaltenen Taste wirklich ankommt: erst tief, dann mit dem Schwung hoch.
+ * Ist der Schwung schon weg, kommt noch einmal ein tiefer.
+ */
+function nextRing(game: Game, hits: number): Ring {
+  const { x, alt } = game.state.glider;
+  if (hits % 2 === 1) {
+    const top = altitudeAt(game, x + UP, 1);
+    if (top - alt > SWING) return { x: x + UP, alt: top, dir: 1, hit: null };
+  }
+  const at = x + DOWN;
+  const idle = altitudeAt(game, at, 0);
+  const pushed = altitudeAt(game, at, -1);
+  return { x: at, alt: pushed + 0.2 * (idle - pushed), dir: -1, hit: null };
 }
 
 /** Ringe bis hierher. Wer einen verfehlt, bekommt einfach den nächsten. */
@@ -67,7 +94,7 @@ export const steer: FlightLesson = {
     { say: 'Prima! Lass los, dann wird das Flugzeug von selbst wieder ruhig.', spot: 'speed', until: (game, s) => s > 1.2 && kmh(game) < 108 },
     { say: 'Jetzt {up} halten. Die Nase geht hoch, und du wirst langsamer.', key: 'up', spot: 'speed', wait: 'key', wrong: 'Fast! Diesmal brauchst du {up}.', until: (game, s) => s > 1 && kmh(game) < 72 },
     { say: 'Genau so. Loslassen genügt, und es fliegt wieder von allein.', until: (game, s) => s > 1.2 && kmh(game) > 80 },
-    { say: 'Jetzt du: Flieg durch die Ringe! Für den tiefen Ring geht die Nase runter.', wait: 'ok' },
+    { say: 'Jetzt kommen Ringe! Für tiefe hältst du {down}, für hohe {up}.', wait: 'ok' },
   ],
   marks: (game) => {
     const { rings } = courseOf(game);
@@ -77,26 +104,20 @@ export const steer: FlightLesson = {
   end: () => Infinity,
   longest: 60,
   failures: {
-    ground: 'Unten angekommen! Nase hoch und Nase runter kosten beide Höhe. Lass zwischendurch los.',
+    ground: 'Unten angekommen! Nach einem tiefen Ring kommt ein hoher: Halte dann {up}.',
     late: 'Das hat etwas lange gedauert. Nimm den nächsten Ring gleich, sobald du ihn siehst.',
   },
   coach: (game) => {
     const { rings } = courseOf(game);
     const ring = rings.at(-1);
     if (!ring || ring.hit !== null) return 'Lass los und schau, wie ruhig es von allein fliegt';
-    const { glider: g } = game.state;
-    const ahead = ring.x - g.x;
-    const there = g.alt + ahead * Math.tan(g.pitch);
-    const missed = rings.at(-2)?.hit === false && ahead > 900 ? 'Daneben, macht nichts! ' : '';
-    if (there > ring.alt + RADIUS * 0.7) return `${missed}Der Ring liegt tiefer: {down} halten`;
-    if (there < ring.alt - RADIUS * 0.7) return `${missed}Der Ring liegt höher: {up} halten`;
-    return `${missed}Das passt! Loslassen und hindurch`;
+    // Eine Ansage je Ring, die bis zum Ring gilt. Alles andere verwirrt.
+    if (rings.at(-2)?.hit === false && game.state.glider.x < rings.at(-2)!.x + 350) return 'Daneben, macht nichts! Da kommt schon der nächste';
+    return ring.dir === -1 ? 'Der Ring liegt tief: {down} halten, bis du durch bist' : 'Der Ring liegt hoch: {up} halten, bis du durch bist';
   },
   pilot: (game) => () => {
     const ring = courseOf(game).rings.at(-1);
     if (!ring || ring.hit !== null) return NO_CONTROLS;
-    const { glider: g } = game.state;
-    const slope = Math.atan2(ring.alt - g.alt, Math.max(60, ring.x - g.x));
-    return { ...NO_CONTROLS, stick: clamp((slope - g.pitch) * 8, -1, 1) };
+    return { ...NO_CONTROLS, stick: ring.dir };
   },
 };

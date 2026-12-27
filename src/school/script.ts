@@ -58,7 +58,7 @@ export const SCRIPT: Record<LessonId, Script> = {
     name: 'Dein erster Alleinflug',
     idea: 'Dein Lehrer steigt aus und bleibt am Platz stehen. Alles, was du brauchst, kannst du schon.',
     goal: 'Hol dir Höhe und lande auf dem Platz',
-    rule: 'Du kannst fliegen! Im Verein bekommst du dafür einen Strauß Disteln.',
+    rule: 'Du kannst fliegen! Zur Feier des ersten Alleinflugs gibt es im Verein Disteln.',
     words: [],
   },
   // --- Aufwinde finden ---

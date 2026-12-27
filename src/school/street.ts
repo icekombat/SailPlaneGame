@@ -65,7 +65,7 @@ export const street: FlightLesson = {
     const { glider: g, phase } = game.state;
     if (phase === 'circling') return 'Kreisen brauchst du hier nicht. Drück {exit} und flieg geradeaus.';
     if (g.alt < base(game) * TUNING.street.fullFrom) return 'Du wirst tief: Lass {down} los oder halte {up}.';
-    if (g.alt > base(game) - 90) return 'Ganz oben, gleich siehst du nichts mehr. Halte kurz {down}.';
+    if (g.alt > base(game) - 90) return 'Ganz oben! Gleich steckst du in der Wolke. Halte kurz {down}.';
     if (g.vario < -10) return 'Du sinkst. Lass los, dann trägt die Straße wieder.';
     return 'Bleib einfach geradeaus unter den Wolken.';
   },

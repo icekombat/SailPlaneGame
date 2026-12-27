@@ -86,7 +86,20 @@ describe('Lektion Alleinflug', () => {
     expect(run.outcome).toBe('low');
   });
 
-  it('nach dem Fehlversuch beginnt der Flug von vorn, ohne Sackgasse', () => {
+  it('wer erst beim Anflug scheitert, übt nur den Anflug, so oft nötig', () => {
+    let run = fly({ brakes: 'never' }).run;
+    for (let i = 0; i < 2; i++) {
+      expect(run.canRewind).toBe(true);
+      run = run.rewind();
+      expect(run.game.state.phase).toBe('flying');
+      if (i === 0) while (!run.outcome) run.tick(NO_CONTROLS);
+    }
+    const student = createStudent(run);
+    while (!run.outcome) run.tick(student());
+    expect(run.outcome).toBe('done');
+  });
+
+  it('nach dem Fehlversuch ohne Höhe beginnt der Flug von vorn, ohne Sackgasse', () => {
     const lost = fly({ circle: null }).run;
     expect(lost.canRewind).toBe(false);
     const again = new LessonRun(solo);

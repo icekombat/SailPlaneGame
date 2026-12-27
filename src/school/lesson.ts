@@ -58,6 +58,8 @@ export interface FlightLesson extends Basics {
   floor?(game: Game): number;
   /** Eigenes Urteil, wo die üblichen Regeln nicht passen, etwa weil gelandet werden soll. Ersetzt sie ganz. */
   judge?(game: Game): Outcome | null;
+  /** Ab hier darf man nach einem Fehler weiterüben, statt ganz von vorn zu beginnen */
+  resume?(game: Game): boolean;
   /** Texte, wenn es nicht geklappt hat */
   failures?: Partial<Record<Exclude<Outcome, 'done'>, string>>;
   /** Nach so vielen Sekunden allein ist Schluss */

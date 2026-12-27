@@ -41,7 +41,7 @@ export const final: FlightLesson = {
   pace: 0.85,
   steps: [
     { say: 'Weit hinten liegt dein Platz. Das Schild oben sagt, ob deine Höhe reicht.', spot: 'field', wait: 'ok' },
-    { say: 'Noch steht da „Zu tief“. Die fehlende Höhe holst du unter der Wolke.', spot: 'field', wait: 'ok' },
+    { say: 'Noch steht da „Es fehlen“. Die fehlende Höhe holst du unter der Wolke.', spot: 'field', wait: 'ok' },
     {
       say: 'Hier steigt es! Drück {action} und bleib unter der Wolke.',
       key: 'action',
@@ -116,7 +116,7 @@ export const final: FlightLesson = {
       return circle!.time < TUNING.circle.period ? 'Du kreist. Schau, wie das Schild sich ändert' : `Beim höchsten Ton ${action}: So steigst du schneller`;
     }
     if (g.x < x + 250 && arrival < SAFE && g.lift > 35) return `Es steigt! ${action}: einkreisen`;
-    if (g.x < x && arrival < SAFE) return 'Das Schild sagt noch „Zu tief“. Flieg zur Wolke';
+    if (g.x < x && arrival < SAFE) return 'Das Schild sagt noch „Es fehlen“. Flieg zur Wolke';
     if (!climbed && arrival < 0) return 'Du bist schon durch den Aufwind hindurch';
     const { bestSpeed } = TUNING.flight;
     if (g.speed > bestSpeed * 1.2) return 'Zu schnell, das kostet Höhe. Lass die Nase in Ruhe';
