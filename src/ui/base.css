@@ -3,6 +3,8 @@
  * base.ts rechnet die Lage aus. Zu sehen ist davon nur das kleine Schild.
  */
 #title { display: block; padding: 0; overflow: hidden; touch-action: manipulation; background: linear-gradient(rgb(14 32 54 / 26%), transparent 30%); }
+/* Beim Start blendet alles aus und nimmt nichts mehr an. */
+#title.leaving, #title.leaving * { pointer-events: none !important; }
 #title header { position: absolute; left: max(34px, env(safe-area-inset-left)); top: max(26px, env(safe-area-inset-top)); text-align: left; text-shadow: 0 2px 18px rgb(14 32 54 / 45%); pointer-events: none; }
 #title h1 { margin-left: -3px; font-size: clamp(44px, 6.4vw, 82px); }
 #title header p { margin-top: 6px; font-size: 18px; }

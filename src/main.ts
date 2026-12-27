@@ -22,6 +22,7 @@ import { realGhost, type RealFlight } from './meta/real-flights';
 import { createInstructor } from './school/instructor';
 import { CHAPTERS, isFlight, judgeLesson, LESSONS, lessonGame, startLesson, type Lesson, type Outcome } from './school/lessons';
 import type { BaseView } from './render/base/airfield';
+import { Takeoff } from './render/base/takeoff';
 import { Renderer } from './render/renderer';
 import { Hud } from './ui/hud';
 import type { Flight } from './ui/profile';
@@ -42,6 +43,8 @@ const renderer = new Renderer(document.getElementById('view') as HTMLCanvasEleme
 const sound = new Sound();
 const hud = new Hud();
 const imports = new ImportPage();
+// Muss vor den eigenen Zuhörern für Fokus und Sichtbarkeit entstehen.
+const takeoff = new Takeoff(renderer, document.getElementById('view') as HTMLCanvasElement, document.getElementById('title')!);
 
 interface Route {
   seed: number;
@@ -239,6 +242,9 @@ function endLesson(done: Lesson, outcome: Outcome): void {
 }
 
 function start(next: Route): void {
+  // Nur vom Platz aus rollt das Flugzeug erst an.
+  const fromBase = !page && atBase();
+  takeoff.cancel();
   showScreen(null);
   page = null;
   setPaused(false);
@@ -249,7 +255,12 @@ function start(next: Route): void {
   flown = null;
   ghost = route.rival ? realGhost(route.rival, route.seed, route.weather, REGIONS[route.region], LEVELS[level].rules) : loadGhost(routeKey(route));
   renderer.setGhost(ghost);
-  game.start();
+  const launch = () => {
+    game.start();
+    input.clear();
+  };
+  if (fromBase) takeoff.begin(game, baseView(), launch);
+  else launch();
   input.clear();
 }
 
@@ -511,6 +522,7 @@ function frame(now: number): void {
   last = now;
   // Zuerst einplanen: ein Fehler in einem Bild darf das Spiel nicht anhalten.
   requestAnimationFrame(frame);
+  if (takeoff.tick(dt)) return;
   handleMenuKeys();
   if (!paused) {
     rest += dt;

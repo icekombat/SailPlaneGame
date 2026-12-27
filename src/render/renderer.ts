@@ -9,6 +9,7 @@ import { buffet } from '../flight/stall';
 import { airOver, veilOf } from './atmosphere';
 import { drawBackdrop } from './backdrop';
 import { Airfield, type BaseView } from './base/airfield';
+import type { Film } from './base/takeoff';
 import { Camera } from './camera';
 import { drawClouds } from './clouds';
 import { drawThermalHints, drawThermalRing, Dust, Trail } from './effects';
@@ -29,13 +30,14 @@ import { drawWaves, waveCeiling } from './waves';
 const RING_X = 78;
 
 export class Renderer {
-  readonly camera = new Camera();
+  camera = new Camera();
+  private film: Film | null = null;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly trail = new Trail();
   private readonly dust = new Dust();
   private readonly ghost = new GhostPlane(RING_X);
   private readonly fog = new Fog();
-  private readonly airfield = new Airfield();
+  readonly airfield = new Airfield();
   private readonly quality = new Quality();
   private game!: Game;
   private aids!: Aids;
@@ -105,8 +107,34 @@ export class Renderer {
     this.airfield.draw(this.ctx, innerWidth, innerHeight, view, this.clock, dt);
   }
 
+  /** Uhr aller Bewegungen im Bild */
+  get time(): number {
+    return this.clock;
+  }
+
+  /** Richtet eine Kamera auf das Flugzeug an dieser Stelle. */
+  aim(cam: Camera, x: number, velocity: number, alt: number, hour: number, dt: number): void {
+    const { world, state } = this.game;
+    const base = cloudBase(hour, world.region);
+    cam.follow(x, velocity, alt, state.weather === 'windy' ? waveCeiling(world, x, base) : base, dt);
+  }
+
+  planeSize(cam: Camera = this.camera): number {
+    return 9.5 * cam.ui * clamp(0.75 + cam.scale * 0.65, 0.85, 1.15);
+  }
+
+  /** Ein Bild der Fahrt vom Platz in die Flugansicht. Das Spiel ruht dabei noch. */
+  drawFilm(film: Film, dt: number): void {
+    const own = this.camera;
+    this.camera = film.camera;
+    this.film = film;
+    this.draw(dt, 0);
+    this.camera = own;
+    this.film = null;
+  }
+
   draw(dt: number, alpha: number): void {
-    const { ctx, camera: cam, game } = this;
+    const { ctx, camera: cam, game, film } = this;
     const s = game.state;
     const g = s.glider;
     this.clock += dt;
@@ -117,29 +145,33 @@ export class Renderer {
     const alt = lerp(this.previous.alt, g.alt, alpha);
     const circle = s.circle;
     const moving = s.phase === 'flying' || s.phase === 'launch' || s.phase === 'rollout';
-    const base = cloudBase(s.hour, game.world.region);
+    const hour = film?.hour ?? s.hour;
     const waving = s.weather === 'windy';
-    cam.follow(circle ? circle.cx : x, moving ? g.speed * Math.cos(g.pitch) : 0, alt, waving ? waveCeiling(game.world, x, base) : base, dt);
+    if (!film) this.aim(cam, circle ? circle.cx : x, moving ? g.speed * Math.cos(g.pitch) : 0, alt, hour, dt);
 
-    const p = airOver(game.world.region.id, paletteAt(s.hour));
+    const p = airOver(game.world.region.id, paletteAt(hour));
     this.shake *= Math.exp(-5 * dt);
     ctx.save();
     ctx.translate(Math.sin(this.clock * 71) * this.shake * 14, Math.cos(this.clock * 83) * this.shake * 14);
-    const cover = game.air.cover(s.time);
-    drawSky(ctx, cam, p, s.hour, s.weather !== 'blue' ? veilOf(game.world.region.id) : null, cover);
-    drawBackdrop(ctx, cam, p, s.seed, s.hour, this.clock, game.world.region.id, s.weather !== 'blue');
-    drawClouds(ctx, cam, p, game.air, s.seed, s.time, s.hour);
-    if (waving) drawWaves(ctx, cam, p, game.world, s.seed, s.hour, this.clock, this.aids.air);
-    if (s.weather === 'showers') drawShowers(ctx, cam, game.world, p, s.seed, s.time, s.hour);
-    drawThermalHints(ctx, cam, p, game.air, game.world, s.seed, s.time, s.hour, this.aids.air);
+    const cover = film ? film.cover(game.air.cover(s.time)) : game.air.cover(s.time);
+    drawSky(ctx, cam, p, hour, s.weather !== 'blue' ? veilOf(game.world.region.id) : null, cover);
+    drawBackdrop(ctx, cam, p, s.seed, hour, this.clock, game.world.region.id, s.weather !== 'blue');
+    // Was der Platz noch nicht zeigt, kommt während der Fahrt weich dazu.
+    ctx.globalAlpha = film?.air ?? 1;
+    drawClouds(ctx, cam, p, game.air, s.seed, s.time, hour);
+    if (waving) drawWaves(ctx, cam, p, game.world, s.seed, hour, this.clock, this.aids.air);
+    if (s.weather === 'showers') drawShowers(ctx, cam, game.world, p, s.seed, s.time, hour);
+    drawThermalHints(ctx, cam, p, game.air, game.world, s.seed, s.time, hour, this.aids.air);
+    ctx.globalAlpha = 1;
     drawTerrain(ctx, cam, game.world, p, s.seed, this.clock);
     drawCloudShadows(ctx, cam, p, game);
     if (this.aids.air) drawRidgeWind(ctx, cam, game.world, p, s.seed, this.clock);
     // Ohne direkte Sonne liegt alles in mattem Licht.
     if (cover > 0) {
-      ctx.fillStyle = `rgba(58,72,92,${0.2 * cover})`;
+      ctx.fillStyle = `rgba(58,72,92,${0.2 * cover * (film?.air ?? 1)})`;
       ctx.fillRect(-20, -20, cam.width + 40, cam.height + 40);
     }
+    film?.ground(ctx, p);
     if (s.phase === 'launch') this.drawCable(p, x, alt);
     if (this.ghost.active) this.drawGhost(p, x, alt, alpha, dt);
     const cloud = cloudAt(game.air, s.seed, x, alt, s.time);
@@ -163,11 +195,6 @@ export class Renderer {
       size: this.planeSize(),
       look: this.ghostLook,
     }, dt);
-  }
-
-  private planeSize(): number {
-    const { ui, scale } = this.camera;
-    return 9.5 * ui * clamp(0.75 + scale * 0.65, 0.85, 1.15);
   }
 
   private drawPlane(p: Palette, x: number, alt: number, dt: number): void {
@@ -198,27 +225,29 @@ export class Renderer {
 
     // Vor dem Strömungsabriss schüttelt sich das Flugzeug.
     const rattle = game.rules.stall && s.phase === 'flying' ? buffet(g) * 2.2 * cam.ui : 0;
-    const px = cam.sx(x) + this.offset.x + Math.sin(this.clock * 83) * rattle;
-    const size = this.planeSize();
+    const film = this.film?.plane;
+    const px = film?.x ?? cam.sx(x) + this.offset.x + Math.sin(this.clock * 83) * rattle;
+    const size = film?.size ?? this.planeSize();
     const grounded = s.phase === 'ready' || s.phase === 'rollout' || s.phase === 'finished';
-    const py = cam.sy(alt) + this.offset.y - (grounded || s.phase === 'launch' ? size * 0.45 : 0) + Math.sin(this.clock * 97) * rattle;
+    const py = film?.y ?? cam.sy(alt) + this.offset.y - (grounded || s.phase === 'launch' ? size * 0.45 : 0) + Math.sin(this.clock * 97) * rattle;
 
     if (s.phase === 'flying' || s.phase === 'circling') this.trail.add(cam.toWorldX(px), cam.toAlt(py), this.aids.trail ? g.reading : 0, this.clock);
     this.trail.draw(ctx, cam, this.clock);
 
     // Der Schatten am Boden macht die Höhe greifbar.
     const agl = Math.max(0, alt - game.world.heightAt(x));
-    ctx.fillStyle = `rgba(20,30,40,${0.3 * (1 - clamp(agl / 700, 0, 1))})`;
+    ctx.fillStyle = `rgba(20,30,40,${0.3 * (1 - clamp(agl / 700, 0, 1)) * (this.film?.air ?? 1)})`;
     ctx.beginPath();
     // Am Hang liegt er schräg, sonst schwebt eine Seite in der Luft.
     const reach = (size * 3) / cam.scale;
     const [behind, ahead] = [game.world.heightAt(x - reach), game.world.heightAt(x + reach)];
     const tilt = Math.atan2(behind - ahead, reach * 2);
-    ctx.ellipse(px, cam.sy(Math.min(game.world.heightAt(x), (behind + ahead) / 2)) + 4 * cam.ui, size * 4 * (this.look.half / 9), size * 0.55, tilt, 0, Math.PI * 2);
+    ctx.ellipse(px, (film?.ground ?? cam.sy(Math.min(game.world.heightAt(x), (behind + ahead) / 2))) + 4 * cam.ui, size * 4 * (this.look.half / 9), size * 0.55, tilt, 0, Math.PI * 2);
     ctx.fill();
 
-    this.flex += (clamp(g.lift / 140, -0.4, 1.1) - this.flex) * approach(6, dt);
-    drawGlider(ctx, px, py, size, { heading: g.heading, pitch: g.pitch, bank: g.bank, brakes: g.brakes, flex: grounded ? -0.3 : this.flex }, this.brighter(p), this.look);
+    // Während der Fahrt hängen die Flächen wie am Boden. Von dort biegen sie sich beim Start nach oben.
+    this.flex = film ? -0.3 : this.flex + (clamp(g.lift / 140, -0.4, 1.1) - this.flex) * approach(6, dt);
+    drawGlider(ctx, px, py, size, { heading: g.heading, pitch: g.pitch, bank: g.bank, brakes: g.brakes, flex: film?.flex ?? (grounded ? -0.3 : this.flex) }, this.brighter(p), this.look);
   }
 
   private bright: { from: Palette; to: Palette } | null = null;
