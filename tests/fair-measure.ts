@@ -14,13 +14,13 @@ import { flyBot, SKILLED } from './bot';
 const OTHERS = [25, 35, 42, 60, 75, 95];
 const SEEDS = Array.from({ length: 40 }, (_, i) => 3000 + i);
 /**
- * Größte erlaubte Zahl von Fallen je Drittel (je 160 Flüge). Zusammen höchstens 4 von 480
- * (unter 1 %), bei Nach Gehör 14 (unter 3 %). Das mittlere Drittel mit Teutoburger Wald und Harz ist das schwerste.
+ * Größte erlaubte Zahl von Fallen je Drittel (je 160 bis 200 Flüge). Zusammen höchstens 4 von 560
+ * (unter 1 %), bei Nach Gehör 14 (unter 3 %). Das mittlere Drittel mit dem Harz ist das schwerste.
  */
-const ALLOWED: Record<Level, readonly [number, number, number]> = { easy: [0, 3, 1], pilot: [0, 3, 1], pro: [4, 7, 3] };
+const ALLOWED: Record<Level, readonly [number, number, number]> = { easy: [1, 2, 1], pilot: [1, 2, 1], pro: [5, 6, 3] };
 
 export function measure(level: Level, third: 0 | 1 | 2): void {
-  const ids = REGION_IDS.slice(third * 4, third * 4 + 4);
+  const ids = REGION_IDS.filter((_, i) => Math.floor((i * 3) / REGION_IDS.length) === third);
   it(`${LEVELS[level].name}: kaum Fallen in ${ids.join(', ')}`, () => {
     const trapped = (seed: number, region: Region, minLift: number) => {
       const { result } = flyBot(seed, { ...SKILLED, minLift }, 'cumulus', 1 / 60, LEVELS[level].rules, region);
