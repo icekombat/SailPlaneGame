@@ -9,6 +9,8 @@ const angle = (a: number, b: number) => Math.abs(a - b - TURN * Math.round((a - 
 
 function fly(seed: number, dt: number = TUNING.step) {
   const game = new Game(seed, 'cumulus');
+  // Geprüft wird die Aufzeichnung, nicht der Tag: derselbe Flug wie vor der Umstellung.
+  game.air.plain = true;
   const s = game.state;
   const recorder = new GhostRecorder(game);
   const pilot = createPilot(game);
@@ -165,7 +167,7 @@ describe('Speicher', () => {
       expect(saveGhost('a', short(1)), text).toBe(true);
     }
     for (const index of ['{kaputt', '5', '[1,null]']) {
-      store.map.set('sailplane.ghosts', index);
+      store.map.set('sailplane.ghosts2', index);
       expect(loadGhost('a')).toEqual(short(1));
     }
     expect(sampleGhost({ points: 1, data: [] }, 0)).toBeNull();

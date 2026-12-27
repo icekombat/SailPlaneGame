@@ -120,7 +120,8 @@ describe('Vereinsflugzeug', () => {
 
   it('kommt mit denselben Eingaben auf die Stelle genau so weit wie früher', () => {
     // Ohne Wolken, denn der Bart reicht inzwischen in sie hinein und nur dieser Flug ist mit früher vergleichbar.
-    const { result, time } = flyBot(1003, SKILLED, 'blue');
+    // Und in der Luft von früher: Verglichen wird das Flugzeug, nicht der Tag.
+    const { result, time } = flyBot(1003, { ...SKILLED, plain: true }, 'blue');
     expect([result!.kind, result!.points, result!.km, time]).toEqual(['airfield', 1373, 66.1362286610475, 218.05000000006567]);
   });
 });
@@ -189,7 +190,7 @@ describe('Bestwerte und Auswahl', () => {
   it('führt jedes Muster getrennt, das Vereinsflugzeug unter den alten Schlüsseln', () => {
     saveBest(500, 'easy', 'rhoen');
     saveBest(700, 'pilot', 'alpen');
-    expect([...data.keys()]).toEqual(['sailplane.best', 'sailplane.best:pilot:alpen']);
+    expect([...data.keys()]).toEqual(['sailplane.best2', 'sailplane.best2:pilot:alpen']);
     expect(saveBest(900, 'easy', 'rhoen', 'eta')).toBe(true);
     expect([loadBest('easy', 'rhoen'), loadBest('easy', 'rhoen', 'eta'), loadBest('easy', 'rhoen', 'ls4')]).toEqual([500, 900, 0]);
     expect(bestFlight('easy')).toEqual({ points: 900, plane: 'eta' });

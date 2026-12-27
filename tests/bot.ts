@@ -24,6 +24,8 @@ export interface BotOptions {
   leads?: boolean;
   /** Steigt bis in die Wolke, solange es dort noch lohnt */
   clouds?: boolean;
+  /** Fliegt in der Luft ohne Ersatzbärte und Rettung, für Vergleiche mit früheren Flügen */
+  plain?: boolean;
 }
 
 export const SKILLED: BotOptions = { centres: true, minLift: 50, lands: true, leads: true };
@@ -100,6 +102,7 @@ export function flyBot(seed: number, opts: BotOptions, weather?: WeatherKind, dt
   const game = new Game(seed, weather, rules, region, plane, wet);
   const s = game.state;
   const pilot = createPilot(game, opts);
+  game.air.plain = !!opts.plain;
   const stats = { circles: 0, circleTime: 0 };
   game.events.on('circleStart', () => stats.circles++);
   game.start();
