@@ -17,20 +17,24 @@ Noch nicht gebaut. Unter „Gewünscht“ steht, was fest auf die Liste soll. De
 
 ## Vorschläge zum Flugplatz
 
-Den Platz als Startbildschirm gibt es schon. Hinter den Orten öffnen sich noch die alten Seiten.
+Den Platz als Startbildschirm gibt es schon. Diese Ideen sind umgesetzt:
 
-- [ ] **Halle von innen:** Die Flugzeuge stehen nebeneinander, man geht an ihnen entlang. Zum gewählten Muster zeigt ein Schild am Flugzeug die Leistung, daneben füllt man das Wasser ein.
-- [ ] **Kartentisch aus der Nähe:** Die Deutschlandkarte liegt groß auf dem Tisch, Regionen sind Fähnchen, das Wetter liegt als Karten daneben. Auch „Echter Flug“ gehört hierher.
-- [ ] **Flugschule im Vereinsheim:** Die Lektionen stehen auf der Schultafel, geschaffte sind abgehakt.
-- [ ] **Start ohne Schnitt:** Nach „Losfliegen“ rollt das Flugzeug aus diesem Bild heraus an, statt dass die Ansicht springt.
-- [ ] **Der Platz wächst mit:** Verdiente Abzeichen färben schon die Wimpel. Dazu kommen Fotos gesehener Wahrzeichen am Vereinsheim und Etappen-Aufkleber auf dem Anhänger.
-- [ ] **Flugtasten wieder zeigen:** Die Übersicht der Tasten stand auf dem alten Startbildschirm und fehlt jetzt. Sie könnte als Schild neben dem Flugzeug stehen.
-- [ ] **Geräusche am Platz:** Wind, Vögel, eine ferne Winde, dazu ein leises Geräusch, wenn man auf einen Ort zeigt.
-- [ ] **Auf echten Handys ansehen:** Bisher nur in nachgestellten Bildschirmgrößen geprüft. Der [Spieltest](spieltest.md) fragt noch nach den alten Knöpfen und muss dann angepasst werden.
+- [x] **Halle von innen:** Man geht an allen Flugzeugen entlang, ein Schild zeigt Leistung und Wasser.
+- [x] **Kartentisch aus der Nähe:** Deutschlandkarte mit Fähnchen, Wetterkarten und Flugbuch für „Echter Flug“.
+- [x] **Flugschule im Vereinsheim:** Der Lernweg steht mit Kreide auf der Schultafel, geschaffte Lektionen sind abgehakt.
+- [x] **Start ohne Schnitt:** Nach „Losfliegen“ rollt das Flugzeug an, die Kamera fährt in die Flugansicht.
+- [x] **Der Platz wächst mit:** Schautafel mit Fotos der Wahrzeichen, Aufkleber am Anhänger, Pokal, Blumen und Disteln.
+- [x] **Flugtasten wieder zeigen:** „?“ auf dem Startbildschirm, Übersicht in der Pause, Tastenleiste in den ersten Flügen.
+- [x] **Geräusche am Platz:** Wind, Vögel, Grillen, ferne Winde und ein leiser Laut je Ort.
+
+Noch offen:
+
+- [ ] **Auf echten Handys ansehen und anhören:** Bisher nur in nachgestellten Bildschirmgrößen und ohne Ton geprüft. Fragen dazu stehen im [Spieltest](spieltest.md).
+- [ ] **Aufkleber behalten:** Wer einen unfertigen Deutschlandflug neu beginnt, verliert die Aufkleber am Anhänger.
 
 ## Vorschläge für später
 
 - [ ] **Wetterregler:** Wetter im freien Flug selbst einstellen, fünf Regler mit je drei Stufen. Solche Flüge zählen nicht für Bestwerte.
 - [ ] **Weitere Karten:** Bayerischer Wald und Thüringer Wald.
-- [ ] **Flugschule für Neulinge:** Lektionen nacheinander freischalten, Steuerung erklären, Technik einfacher. Der Plan steht in [flugschule-plan.md](flugschule-plan.md).
+- [x] **Flugschule für Neulinge:** Lektionen öffnen sich nacheinander, der Lehrer erklärt die Steuerung Schritt für Schritt, die Technik ist einfacher. Siehe [flugschule-plan.md](flugschule-plan.md) und [flugschule-bauanleitung.md](flugschule-bauanleitung.md).
 - [ ] **Flugschule, Paket 2 und 3:** Inhalt und Reihenfolge stehen in [lehrplan.md](lehrplan.md).

@@ -77,3 +77,21 @@ Zu jedem Fund Gerät, Systemversion, Hoch- oder Querformat und ein Bildschirmfot
 - Zwei oder drei Personen hängen an derselben Stelle: zuerst beheben.
 - Nur eine Person: notieren und beim nächsten Test beobachten.
 - Höchstens drei Dinge ändern, dann mit drei neuen Personen wiederholen.
+
+## Extra: die Flugschule mit Neulingen
+
+Für Personen, die vom Segelfliegen gar nichts wissen. Dauer etwa 20 Minuten. Sag nur: „Lern hier fliegen.“ Dann schweigen.
+
+- Findet die Person die Flugschule von allein?
+- Liest sie, was der Lehrer sagt, oder tippt sie weiter? Bei welcher Ansage drückt sie falsch?
+- Schafft sie die Lektionen 1 bis 5 ohne Hilfe? Notiere je Lektion Versuche und Minuten.
+- Hört sie, wann es steigt? Trifft sie beim Kreisen den höchsten Ton?
+- Wo legt sie das Handy weg oder seufzt?
+
+Nach jeder Lektion eine einzige Frage: „Was hast du gerade gelernt?“ Passt die Antwort zum Merksatz auf der Tafel, ist die Lektion verständlich. Sonst notiere die Antwort wörtlich.
+
+Zum Schluss:
+
+- Welches Wort hast du nicht verstanden?
+- Leicht oder schwer: Wann würdest du wie packen? (Lektion 14 und 15)
+- Traust du dich jetzt an einen freien Flug?
