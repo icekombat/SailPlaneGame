@@ -32,4 +32,5 @@ Den Platz als Startbildschirm gibt es schon. Hinter den Orten öffnen sich noch 
 
 - [ ] **Wetterregler:** Wetter im freien Flug selbst einstellen, fünf Regler mit je drei Stufen. Solche Flüge zählen nicht für Bestwerte.
 - [ ] **Weitere Karten:** Bayerischer Wald und Thüringer Wald.
+- [ ] **Flugschule für Neulinge:** Lektionen nacheinander freischalten, Steuerung erklären, Technik einfacher. Der Plan steht in [flugschule-plan.md](flugschule-plan.md).
 - [ ] **Flugschule, Paket 2 und 3:** Inhalt und Reihenfolge stehen in [lehrplan.md](lehrplan.md).
