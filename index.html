@@ -46,11 +46,45 @@
       </div>
       <div id="lesson-live" hidden></div>
       <div id="notes">
-        <div id="guide" role="status" hidden>
-          <p id="guide-say"></p>
-          <div id="guide-options"></div>
-          <button id="guide-ok" data-press="action" tabindex="-1">Verstanden</button>
+        <!-- Der Fluglehrer. Vorgelesen wird nur #guide-live, sonst käme jede Ansage doppelt. -->
+        <div id="guide" role="group" aria-label="Fluglehrer" data-mood="explain" hidden>
+          <svg id="guide-face" viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="32" r="31" fill="#bfe0f4" />
+            <path d="M8 58 Q11 43 24 42 L40 42 Q53 43 56 58 Q46 63 32 63 Q18 63 8 58Z" fill="#e8662d" />
+            <path d="M25 42 L32 50 L39 42Z" fill="#e2ae84" />
+            <circle cx="32" cy="30" r="14" fill="#e2ae84" />
+            <path d="M18 29 Q17 21 22 19 L21 34 Q18 33 18 29Z M46 29 Q47 21 42 19 L43 34 Q46 33 46 29Z" fill="#8b8078" />
+            <path d="M20 20 Q20 6 32 6 Q44 6 44 20Z" fill="#f2e6c4" />
+            <path d="M20 16.5 L44 16.5 L44 20 L20 20Z" fill="#c9a45c" />
+            <ellipse cx="32" cy="20.5" rx="21" ry="3.6" fill="#f2e6c4" />
+            <g fill="none" stroke="#3b2a20" stroke-width="1.8" stroke-linecap="round">
+              <g class="mood-explain">
+                <path d="M24 26 L29 25.5 M35 25.5 L40 26" />
+                <path d="M26.5 30.2 v0.4 M37.5 30.2 v0.4" stroke-width="3.4" />
+                <path d="M26 36 Q32 41 38 36" />
+              </g>
+              <g class="mood-praise">
+                <path d="M24 25 Q26.5 23.5 29 25 M35 25 Q37.5 23.5 40 25" />
+                <path d="M24 31 Q26.5 27.5 29 31 M35 31 Q37.5 27.5 40 31" />
+                <path d="M25 35 Q32 45 39 35Z" fill="#fff" />
+              </g>
+              <g class="mood-help">
+                <path d="M24 26.5 L29 23.5 M35 23.5 L40 26.5" />
+                <path d="M26.5 30.2 v0.4 M37.5 30.2 v0.4" stroke-width="3.4" />
+                <path d="M27 38 Q32 36 37 38" />
+              </g>
+            </g>
+          </svg>
+          <div id="guide-body">
+            <ol id="guide-dots" aria-hidden="true"></ol>
+            <p id="guide-say"></p>
+            <p id="guide-key" aria-hidden="true"><kbd></kbd><span></span></p>
+            <div id="guide-options" role="group" aria-label="Antworten"></div>
+            <button id="guide-ok" data-press="action" tabindex="-1">Verstanden <kbd aria-hidden="true">Leertaste</kbd></button>
+          </div>
         </div>
+        <p id="guide-praise" aria-hidden="true" hidden></p>
+        <p id="guide-live" aria-live="polite"></p>
         <div id="hint"></div>
         <div id="sight" aria-live="polite">
           <em id="sight-new" hidden>Neu entdeckt</em>
@@ -250,7 +284,8 @@
         <button data-press="action">Weiterfliegen</button>
         <button data-menu="leave" class="second">Flug beenden</button>
       </div>
-      <p class="quiet keys-only">P Pause · M Ton · R Neustart</p>
+      <!-- Alle Tasten auf einen Blick, gefüllt von ui/keybar.ts -->
+      <div id="pause-keys"></div>
     </section>
 
     <section id="result" class="screen" hidden>

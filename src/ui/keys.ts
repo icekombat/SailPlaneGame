@@ -1,6 +1,8 @@
-import type { Key } from '../school/steps';
+import type { Controls } from '../core/state';
+import { KEYS, pressed, type Key, type Step } from '../school/steps';
 
-export const touch = matchMedia('(pointer: coarse)').matches;
+/** Ohne Browser, etwa im Test, gilt der Rechner. */
+export const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
 /** So heißen die Tasten am Rechner und am Handy. */
 const NAMES: Record<Key, readonly [string, string]> = {
@@ -23,6 +25,11 @@ const SLOT = /\{(up|down|action|exit|brakes|dump)\}/g;
 /** Setzt für `{down}` und so weiter den Namen der Taste ein. */
 export const withKeys = (text: string, circling = false): string => text.replace(SLOT, (_, key: Key) => (touch && !'▲▼'.includes(keyName(key)) ? `„${keyName(key, circling)}“` : keyName(key, circling)));
 
+/** Zum Vorlesen: Pfeile werden nicht überall gesprochen. */
+const SPOKEN: Partial<Record<Key, string>> = { up: 'Pfeil hoch', down: 'Pfeil runter', exit: 'Pfeil rechts', brakes: 'Pfeil links' };
+export const spoken = (text: string, circling = false): string =>
+  text.replace(SLOT, (_, key: Key) => (touch ? `„${key === 'up' ? 'Nase hoch' : key === 'down' ? 'Nase runter' : keyName(key, circling)}“` : SPOKEN[key] ?? keyName(key)));
+
 /** Dasselbe als Bausteine, die Tasten sehen darin wie Tasten aus. */
 export function keyNodes(text: string, circling = false): Node[] {
   return text.split(/(\{\w+\})/).filter(Boolean).map((part) => {
@@ -33,3 +40,38 @@ export function keyNodes(text: string, circling = false): Node[] {
     return cap;
   });
 }
+
+/** Muss man die Taste dieses Schritts gedrückt halten? */
+export const holds = (step: Step): boolean => !!step.until && (step.key === 'up' || step.key === 'down' || step.key === 'brakes');
+
+/** Welche Tasten gerade gedrückt sind. Am Handy meldet ▲ oder ▼ nebenbei „weiter“, das soll nicht leuchten. */
+export const down = (c: Controls): Key[] => KEYS.filter((key) => pressed(c, key) && !(key === 'exit' && c.stick !== 0));
+
+export interface KeyHelp {
+  keys: readonly string[];
+  text: string;
+}
+
+/** Alle Tasten für die Übersicht auf der Pause und am Flugplatz */
+export const overview = (onTouch = touch): readonly KeyHelp[] =>
+  onTouch
+    ? [
+        { keys: ['▲'], text: 'Nase hoch: langsamer' },
+        { keys: ['▼'], text: 'Nase runter: schneller' },
+        { keys: ['Kreisen'], text: 'kreisen, im Kreis zentrieren, an der Winde ausklinken' },
+        { keys: ['Weiter'], text: 'aus dem Kreis weiterfliegen' },
+        { keys: ['Klappen'], text: 'halten: steiler sinken, zum Landen' },
+        { keys: ['Wasser'], text: 'Wasser ablassen, wenn du welches dabeihast' },
+        { keys: ['❚❚'], text: 'Pause' },
+      ]
+    : [
+        { keys: ['↑', 'W'], text: 'Nase hoch: langsamer' },
+        { keys: ['↓', 'S'], text: 'Nase runter: schneller' },
+        { keys: ['Leertaste'], text: 'kreisen, im Kreis zentrieren, an der Winde ausklinken' },
+        { keys: ['→', 'D'], text: 'aus dem Kreis weiterfliegen' },
+        { keys: ['←', 'A'], text: 'halten: Bremsklappen, zum Landen' },
+        { keys: ['L'], text: 'Wasser ablassen, wenn du welches dabeihast' },
+        { keys: ['P', 'Esc'], text: 'Pause' },
+        { keys: ['M'], text: 'Ton an und aus' },
+        { keys: ['R'], text: 'Neustart' },
+      ];
