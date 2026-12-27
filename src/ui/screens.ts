@@ -1,5 +1,5 @@
 import { WEATHER, type WeatherKind } from '../air/weather';
-import { REGION_IDS, REGIONS, type RegionId } from '../config/regions';
+import { REGIONS, type RegionId } from '../config/regions';
 import { LEVEL_IDS, LEVELS, type Level } from '../config/levels';
 import type { RunResult } from '../core/state';
 import { BADGES, type Badge } from '../meta/badges';
@@ -7,7 +7,7 @@ import { LESSONS, type LessonId } from '../school/lessons';
 import type { Wish } from '../meta/storage';
 import type { Surface } from '../world/world';
 import { clockText, km } from './format';
-import { drawGermany } from './germany';
+import { fillTable } from './table';
 import { fillLevelInfo } from './level-info';
 
 const TITLES = { airfield: 'Am Platz gelandet', outlanding: 'Außenlandung', crash: 'Bruchlandung' } as const;
@@ -111,33 +111,11 @@ export function fillTitle(info: TitleInfo): void {
 
 export const focusTitle = (choice: 'takeoff' | 'hangar' | 'free' | 'badges' | 'info' | 'school' | 'tour') => focus(button(choice, 'title'));
 
-function option(choice: MenuChoice, on: boolean, name: string, text = ''): HTMLButtonElement {
-  const item = document.createElement('button');
-  item.dataset.menu = choice;
-  item.setAttribute('aria-pressed', String(on));
-  const label = document.createElement('b');
-  label.textContent = name;
-  item.append(label);
-  if (text) {
-    const more = document.createElement('span');
-    more.textContent = text;
-    item.append(more);
-  }
-  return item;
-}
-
-/** Auswahl für den freien Flug. `picked` behält den Tastaturfokus, wenn sich die Liste neu aufbaut. */
+/** Auswahl für den freien Flug am Kartentisch. `picked` behält den Tastaturfokus. */
 export function showFree(wish: Wish, best: number, seen: number, picked: MenuChoice = 'go'): void {
-  drawGermany(el('germany'), wish.region);
-  el('region-list').replaceChildren(...REGION_IDS.map((id) => option(`region:${id}`, id === wish.region, REGIONS[id].name)));
-  set('region-text', REGIONS[wish.region].text);
-  const kinds = Object.values(WEATHER);
-  el('weather-list').replaceChildren(
-    option('weather:any', !wish.weather, 'Zufälliges Wetter'),
-    ...kinds.map((w) => option(`weather:${w.kind}`, w.kind === wish.weather, w.name)),
-  );
-  set('free-best', `${best ? `Bestleistung: ${best} Punkte` : 'Noch nicht geflogen'} · Wahrzeichen: ${seen} von 3`);
   showScreen('free');
+  // Erst sichtbar hat der Tisch Maße.
+  fillTable(wish, best, seen);
   focus(el('free').querySelector<HTMLElement>(`button[data-menu='${picked}']`)!);
 }
 
