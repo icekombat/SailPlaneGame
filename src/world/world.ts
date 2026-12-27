@@ -3,6 +3,7 @@ import { TUNING } from '../config/tuning';
 import { lerp, smoothstep } from '../core/math';
 import { hash, noise } from '../core/random';
 import { regionOnLeg, ridgeAt, ridgeHeight, type Land } from './ridges';
+import { Blend, type Crossing, type Route } from './route';
 
 const W = TUNING.world;
 
@@ -15,11 +16,25 @@ export interface Airfield {
 }
 
 export class World implements Land {
-  constructor(readonly seed: number, readonly region: Region = REGIONS.rhoen) {}
+  /** Die Gegend am Start. Unterwegs immer `regionAt` fragen. */
+  readonly region: Region;
+  /** Nur auf einer Strecke durch mehrere Gegenden */
+  private readonly blend: Blend | null;
 
-  /** Die Gegend an dieser Stelle */
-  regionAt(_x: number): Region {
-    return this.region;
+  constructor(readonly seed: number, route: Region | Route = REGIONS.rhoen) {
+    const parts = Array.isArray(route) ? (route as Route) : null;
+    this.blend = parts && parts.length > 1 ? new Blend(parts) : null;
+    this.region = this.blend ? this.blend.regionAt(W.startX) : parts ? parts[0].region : (route as Region);
+  }
+
+  /** Die Gegend an dieser Stelle. Auf der Reise wechselt sie unterwegs. */
+  regionAt(x: number): Region {
+    return this.blend ? this.blend.regionAt(x) : this.region;
+  }
+
+  /** Übergang zwischen zwei Gegenden in der Nähe, für das Bild */
+  crossing(x: number, reach: number): Crossing | null {
+    return this.blend?.crossing(x, reach) ?? null;
   }
 
   airfield(index: number): Airfield {
@@ -40,9 +55,14 @@ export class World implements Land {
 
   /** Geländehöhe, an Flugplätzen eingeebnet. */
   heightAt(x: number): number {
-    const { hills: [large, small], plain } = this.regionAt(x);
-    const hills = noise(this.seed, x / 2400, 210) * large + noise(this.seed, x / 700, 211) * small;
+    let large: number, small: number, plain: number;
     const field = this.nearestAirfield(x);
+    if (this.blend) {
+      ({ large, small } = this.blend.terrain(x));
+      // Jeder Platz bleibt eben, auch wenn um ihn her das Land ansteigt.
+      plain = this.blend.terrain(field.x).plain;
+    } else ({ hills: [large, small], plain } = this.region);
+    const hills = noise(this.seed, x / 2400, 210) * large + noise(this.seed, x / 700, 211) * small;
     const away = Math.abs(x - field.x) - field.halfLength;
     return lerp(plain, hills, smoothstep(50, 900, away)) + ridgeHeight(this, x);
   }

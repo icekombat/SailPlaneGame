@@ -1,4 +1,4 @@
-import { clamp, smoothstep } from '../../core/math';
+import { smoothstep } from '../../core/math';
 import { hash } from '../../core/random';
 import { css, mix } from '../palette';
 import { drawTables, type TableRange } from '../tables';
@@ -17,7 +17,10 @@ function memo(t: Pane, crest: Crest): Crest {
   const list = new Float32Array(size + 1).fill(NaN);
   const at = (i: number) => (Number.isNaN(list[i]) ? (list[i] = crest(from + i)) : list[i]);
   return (x) => {
-    const k = clamp(x - from, 0, size - 1);
+    const k = x - from;
+    // Weit draußen wird frisch gerechnet: Ein Gipfelbau sucht seinen Platz über viele Streifen hinweg,
+    // und jeder Streifen muss dieselbe Stelle finden, sonst steht er zweimal im Bild.
+    if (k < 0 || k >= size - 1) return crest(x);
     const i = Math.floor(k);
     return at(i) + (at(i + 1) - at(i)) * (k - i);
   };

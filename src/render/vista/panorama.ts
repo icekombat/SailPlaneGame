@@ -1,5 +1,6 @@
 import type { Camera } from '../camera';
 import type { Palette, RGB } from '../palette';
+import { season } from '../season';
 import { Pane } from './pane';
 
 type Ctx = CanvasRenderingContext2D;
@@ -33,7 +34,7 @@ export interface Layer {
 const WIDE = 140;
 /** Überstand, damit an den Nähten nichts durchscheint */
 const EDGE = 2;
-const MOST = 140;
+const MOST = 200;
 /** Ab diesem Farbabstand hat sich das Licht nicht verändert, es ist ein anderer Flug. */
 const JUMP = 24;
 
@@ -51,7 +52,7 @@ let painted = 0;
 /** Größter Farbabstand zweier Lichtstimmungen */
 function drift(a: Palette, b: Palette): number {
   if (a === b) return 0;
-  let most = Math.abs(a.tintAmount - b.tintAmount) * 160;
+  let most = Math.max(Math.abs(a.tintAmount - b.tintAmount) * 160, Math.abs(a.mist - b.mist) * 60);
   for (const k of ['skyLow', 'hillFar', 'tint', 'sun'] as const) {
     const [u, v]: [RGB, RGB] = [a[k], b[k]];
     most = Math.max(most, Math.abs(u[0] - v[0]), Math.abs(u[1] - v[1]), Math.abs(u[2] - v[2]));
@@ -79,7 +80,8 @@ export function beginPanorama(): void {
   painted = 0;
 }
 
-export function drawLayer(ctx: Ctx, cam: Camera, region: string, seed: number, p: Palette, layer: Layer): void {
+/** Mit `ahead` wird nichts gezeigt, nur höchstens so viele fehlende Streifen im Voraus gemalt. */
+export function drawLayer(ctx: Ctx, cam: Camera, region: string, seed: number, p: Palette, layer: Layer, ahead?: { left: number }): void {
   const zoom = zoomOf(cam);
   const offset = shiftOf(cam, layer.parallax);
   const base = cam.groundLine - liftOf(cam, layer.base);
@@ -90,7 +92,7 @@ export function drawLayer(ctx: Ctx, cam: Camera, region: string, seed: number, p
   const first = Math.floor(offset / WIDE);
   const last = Math.floor((offset + cam.width / zoom) / WIDE);
   const tileOf = (n: number): Tile => {
-    const key = `${region}:${seed}:${layer.id}:${n}:${fine}`;
+    const key = `${region}:${seed}:${layer.id}:${n}:${fine}:${season()}`;
     let tile = tiles.get(key);
     if (!tile) {
       if (tiles.size >= MOST) {
@@ -120,6 +122,14 @@ export function drawLayer(ctx: Ctx, cam: Camera, region: string, seed: number, p
   const px = (n: number) => Math.round((n * WIDE - offset) * zoom * ratio) / ratio;
   const show = Math.min(layer.up + layer.down, (cam.groundLine + 3 - top) / zoom);
   if (show <= 0) return;
+  if (ahead) {
+    for (let n = first; n <= last && ahead.left > 0; n++) {
+      if (tiles.has(`${region}:${seed}:${layer.id}:${n}:${fine}`)) continue;
+      tileOf(n);
+      ahead.left--;
+    }
+    return;
+  }
   for (let n = first; n <= last; n++) {
     const { canvas } = tileOf(n);
     const x = px(n);

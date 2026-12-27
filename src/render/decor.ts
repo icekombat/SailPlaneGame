@@ -1,7 +1,9 @@
 import { smoothstep } from '../core/math';
 import { hash } from '../core/random';
 import { lowSun } from './paint';
+import { REGION_BOUNDS, REGION_PAINTERS } from './decor-regions';
 import { lit, type Palette } from './palette';
+import { season } from './season';
 
 type Ctx = CanvasRenderingContext2D;
 export type Painter = (ctx: Ctx, color: (hex: string) => string) => void;
@@ -343,6 +345,7 @@ const shade: Painter = (ctx) => {
 };
 
 const PAINTERS = {
+  ...REGION_PAINTERS,
   shade,
   oak0: oak(1, ['#31593a', '#4a7a42', '#72a052']),
   oak1: oak(2, ['#3d6236', '#5d8540', '#8bae55']),
@@ -396,6 +399,7 @@ export type Sprite = keyof typeof PAINTERS;
  * kostet genauso viel wie volle. Wer hier fehlt, bekommt die ganze Zelle.
  */
 const BOUNDS: Partial<Record<Sprite, readonly [number, number, number, number]>> = {
+  ...REGION_BOUNDS,
   fir0: [-0.33, -1.02, 0.26, 0.08], fir1: [-0.37, -1.02, 0.29, 0.08], fir2: [-0.29, -1.02, 0.23, 0.07],
   leaf0: [-0.5, -1, 0.39, 0.11], leaf1: [-0.5, -1, 0.39, 0.11], leaf2: [-0.5, -1, 0.39, 0.11],
   bush0: [-0.7, -0.72, 0.56, 0.06], bush1: [-0.7, -0.72, 0.56, 0.06],
@@ -414,7 +418,7 @@ const BOUNDS: Partial<Record<Sprite, readonly [number, number, number, number]>>
 };
 
 const NAMES = Object.keys(PAINTERS) as Sprite[];
-const COLUMNS = 6;
+const COLUMNS = 8;
 /** Anteil der Zelle, den eine Einheit einnimmt, und wo der Boden liegt */
 const UNIT = 0.56;
 const FLOOR = 0.86;
@@ -441,9 +445,10 @@ interface Sheet {
   /** So viele Bilder sind schon gemalt */
   done: number;
   tint: number;
+  season: string;
 }
 
-const newSheet = (): Sheet => ({ canvas: document.createElement('canvas'), key: '', cell: 0, cuts: {}, done: 0, tint: 0 });
+const newSheet = (): Sheet => ({ canvas: document.createElement('canvas'), key: '', cell: 0, cuts: {}, done: 0, tint: 0, season: '' });
 /** Aus dem vorderen Bogen wird gezeichnet, der hintere entsteht nebenbei. */
 let front: Sheet | null = null;
 let back: Sheet | null = null;
@@ -451,6 +456,7 @@ let back: Sheet | null = null;
 function begin(sheet: Sheet, key: string, cell: number, p: Palette): void {
   sheet.key = key;
   sheet.tint = p.tintAmount;
+  sheet.season = season();
   sheet.done = 0;
   sheet.canvas.width = cell * COLUMNS;
   sheet.canvas.height = cell * Math.ceil(NAMES.length / COLUMNS);
@@ -505,8 +511,8 @@ function light(ctx: Ctx, p: Palette): void {
 /** Malt alle Bilder neu, sobald sich Licht oder Vergrößerung merklich geändert haben. */
 export function prepareDecor(p: Palette, pixels: number): void {
   const cell = Math.max(24, Math.ceil((pixels * 1.25) / UNIT / 16) * 16);
-  const key = `${cell}:${Math.round(p.tintAmount * 90)}:${p.tint.map((v) => v >> 3)}`;
-  if (!front || cell > front.cell * 1.5 || cell < front.cell / 1.5 || Math.abs(front.tint - p.tintAmount) > 0.06) {
+  const key = `${season()}:${cell}:${Math.round(p.tintAmount * 90)}:${p.tint.map((v) => v >> 3)}`;
+  if (!front || front.season !== season() || cell > front.cell * 1.5 || cell < front.cell / 1.5 || Math.abs(front.tint - p.tintAmount) > 0.06) {
     // Beim ersten Mal, nach einem Sprung des Fensters oder der Tageszeit gibt es nichts Brauchbares.
     if (back) back.done = 0;
     front ??= newSheet();

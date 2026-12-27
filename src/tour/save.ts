@@ -1,6 +1,6 @@
 import { isLevel, LEVEL_IDS, type Level } from '../config/levels';
 import { TUNING } from '../config/tuning';
-import { STAGES, type StageId } from './stages';
+import { ALL_STAGES, FORKS, isStageId, routeOf, STAGES, type StageId } from './stages';
 import { isDone, TURNAROUND, type StageLog, type Trip, type TripScore } from './trip';
 
 export interface TourSave {
@@ -22,15 +22,13 @@ function parseScore(value: unknown): TripScore | null {
   return count(days, 1) && count(points, 0) ? { days, points } : null;
 }
 
-const isStageId = (v: unknown): v is StageId => STAGES.some((stage) => stage.id === v);
-
 /** Die Etappen, die eine Reise bisher geschafft hat */
-const doneStages = (trip: Trip | null): StageId[] => (trip ? STAGES.slice(0, trip.stage).map((stage) => stage.id) : []);
+const doneStages = (trip: Trip | null): StageId[] => (trip ? routeOf(trip.way).slice(0, trip.stage).map((stage) => stage.id) : []);
 
 /** Vereinigt die verdienten Etappen mit denen aus den Reisen, ohne Doppelte und in Routenreihenfolge. */
 export function withEarned(earned: readonly StageId[], ...trips: Array<Trip | null>): StageId[] {
   const ids = new Set<StageId>([...earned, ...trips.flatMap(doneStages)]);
-  return STAGES.map((stage) => stage.id).filter((id) => ids.has(id));
+  return ALL_STAGES.map((stage) => stage.id).filter((id) => ids.has(id));
 }
 
 /** Speichert eine Reise, ohne schon verdiente Etappen zu verlieren, auch wenn die alte Reise verworfen wird. */
@@ -40,16 +38,22 @@ export function keepTrip(store: TourSave, trip: Trip | null): TourSave {
 
 /** Nimmt nur eine Reise an, die in sich stimmt. */
 function parseTrip(value: unknown): Trip | null {
-  const { seed, level, day, time, stage, field, since, log, flight } = fields(value);
+  const { seed, level, day, time, stage, field, since, log, flight, counted, way } = fields(value);
   if (!count(seed, 0, 1e9) || !isLevel(level) || !Array.isArray(log) || !count(stage, 0, STAGES.length) || log.length !== stage) return null;
   const done = log.map(parseScore);
   if (done.some((entry) => !entry)) return null;
   const stages = done as StageLog[];
-  if (!count(since, 1) || since !== 1 + stages.reduce((sum, s) => sum + s.days, 0) || !count(day, since)) return null;
+  // Wer mitten im Flug ein Ziel erreicht hat, zählt den laufenden Tag schon als verbraucht.
+  if (!count(since, 1) || since !== 1 + stages.reduce((sum, s) => sum + s.days, 0) || !count(day, flight === null ? since : Math.max(1, since - 1))) return null;
   if (typeof time !== 'number' || !(time >= 0 && time <= LATEST) || !count(field, 0, (STAGES[stage]?.legs ?? 1) - 1)) return null;
   if (flight !== null && !count(flight, 0, 100)) return null;
+  if (counted !== undefined && !count(counted, 0, flight ?? 0)) return null;
+  if (way !== undefined && !(Array.isArray(way) && way.every((id) => FORKS.some((f) => f.other.id === id)))) return null;
   const trip: Trip = { seed, level, day, time, stage, field, since, log: stages, flight };
-  return isDone(trip) ? { ...trip, flight: null } : trip;
+  if (way?.length) trip.way = [...new Set(way as StageId[])];
+  if (isDone(trip)) return { ...trip, day: Math.max(day, since), flight: null };
+  if (counted !== undefined && flight !== null) trip.counted = counted;
+  return trip;
 }
 
 /** Aus allem, was im Speicher stehen könnte, wird ein brauchbarer Spielstand. */
@@ -62,7 +66,7 @@ export function parseSave(value: unknown): TourSave {
   }
   const parsed = parseTrip(trip);
   // Frühere Spielstände kennen die Aufkleber noch nicht: Wer eine Bestleistung hat, ist angekommen.
-  const arrived = Object.keys(known).length ? STAGES.map((stage) => stage.id) : [];
+  const arrived = !Array.isArray(earned) && Object.keys(known).length ? STAGES.map((stage) => stage.id) : [];
   const saved: StageId[] = Array.isArray(earned) ? earned.filter(isStageId) : [];
   return { trip: parsed, best: known, earned: withEarned([...saved, ...arrived], parsed) };
 }

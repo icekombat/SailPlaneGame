@@ -7,11 +7,13 @@ import { drawAirfields } from './airfields';
 import type { Camera } from './camera';
 import { drawCliffs } from './cliffs';
 import { drawDecor, drawGlow, drawShadow, prepareDecor, type Sprite } from './decor';
+import { drawBounds, drawHill, fringe, gullies } from './dress';
 import { paintField, sandPath } from './ground';
 import { grainFill, lowSun } from './paint';
+import { seasonLook, seasonRGB } from './season';
 import { CELL, CELLS, levelAt, nearer, ROAD, segmentOf, type Field, type House, type Lake, type Segment } from './landscape';
 import { drawSights } from './sights';
-import { SCENERY } from './scenery';
+import { legScenery } from './mixed-land';
 import { css, lit, mix, type Palette } from './palette';
 import { band, bandPath, floorAt, layers, px, py, side, SLANT, stripOf, trace, type Layer, type Strip } from './strip';
 
@@ -108,6 +110,11 @@ function crop(ctx: Ctx, cam: Camera, s: Strip, f: Field, p: Palette) {
     case 'pasture':
       rows(ctx, cam, s, f, 5, 9, 1.4, lit('#6c9a45', p), 0.5, [9, 52]);
       break;
+    case 'vines':
+      // Rebzeilen laufen den Hang hinab.
+      furrows(ctx, cam, s, f, 24, 0.34, lit('#4f7a34', p), 0.9);
+      furrows(ctx, cam, s, f, 24, 0.1, lit('#8fb04c', p), 0.9);
+      break;
   }
 }
 
@@ -165,7 +172,7 @@ function alpineColor(level: number, shade: number, p: Palette): string {
   const [low, from] = ALPINE[i - 1];
   const [high, to] = ALPINE[i];
   // Die Sonne steht rechts: Linke Flanken liegen im bläulichen Schatten.
-  const ground = mix(mix(from, to, smoothstep(low, high, level)), [52, 66, 98], shade);
+  const ground = mix(seasonRGB(...(mix(from, to, smoothstep(low, high, level)).map(Math.round) as [number, number, number])), [52, 66, 98], shade);
   return css(mix(ground, p.tint, p.tintAmount));
 }
 
@@ -474,7 +481,7 @@ function farmhouse(ctx: Ctx, h: House, x: number, y: number, u: number, p: Palet
   const w = u * h.wide;
   const tall = u * h.tall;
   const x0 = x - w / 2;
-  const brick = h.style === 'brick';
+  const brick = h.style === 'brick' || h.style === 'reet';
   const poly = (color: string, points: ReadonlyArray<readonly [number, number]>, alpha = 1) => {
     ctx.fillStyle = lit(color, p, alpha);
     ctx.beginPath();
@@ -483,16 +490,31 @@ function farmhouse(ctx: Ctx, h: House, x: number, y: number, u: number, p: Palet
   };
   const barn = h.form === 'barn';
   const wall = barn ? ['#8a5e42', '#77513a', '#9a6b48'][h.tone] : brick ? ['#b4604a', '#a5543f', '#c17f62'][h.tone] : ['#f3ead8', '#e6d5bb', '#dfe0da'][h.tone];
-  if (h.form === 'gable') {
-    const top = tall + u * 0.62;
+  if (h.form === 'forest') {
+    // Schwarzwaldhof: ein riesiges Walmdach, das tief über die Wände reicht
+    poly('#e9e0cc', [[0.1, 0], [0.1, tall * 0.34], [0.9, tall * 0.34], [0.9, 0]]);
+    poly('#7a5236', [[0.1, tall * 0.34], [0.1, tall * 0.72], [0.9, tall * 0.72], [0.9, tall * 0.34]]);
+    const ridge = tall + u * 0.6;
+    poly('#5d4a3c', [[-0.1, tall * 0.5], [0.2, ridge], [0.8, ridge], [1.1, tall * 0.5]]);
+    poly('#47382e', [[-0.1, tall * 0.5], [0.2, ridge], [0.34, tall * 0.56]]);
+    poly('#75604c', [[0.62, tall * 0.62], [0.8, ridge], [1.1, tall * 0.5]]);
+    ctx.fillStyle = lit('#3d2a1e', p);
+    ctx.fillRect(x0 + 0.12 * w, y - tall * 0.5, 0.76 * w, Math.max(0.7, u * 0.05));
+  } else if (h.form === 'gable') {
+    const top = tall + u * 0.44;
     poly(wall, [[0.08, 0], [0.08, tall], [0.5, top], [0.92, tall], [0.92, 0]]);
-    poly('#7a6f68', [[0.08, 0], [0.08, tall], [0.28, tall + u * 0.3], [0.28, 0]], 0.3);
+    poly('#7a6f68', [[0.08, 0], [0.08, tall], [0.28, tall + u * 0.21], [0.28, 0]], 0.3);
     const roof = h.roof ? '#8b4236' : '#5f5a58';
-    poly(roof, [[-0.04, tall * 0.92], [0.5, top + u * 0.14], [0.5, top], [0.08, tall]]);
-    poly(h.roof ? '#b05a46' : '#77716c', [[0.5, top + u * 0.14], [1.04, tall * 0.92], [0.92, tall], [0.5, top]]);
+    poly(roof, [[-0.05, tall * 0.86], [0.5, top + u * 0.15], [0.5, top], [0.08, tall]]);
+    poly(h.roof ? '#b05a46' : '#77716c', [[0.5, top + u * 0.15], [1.05, tall * 0.86], [0.92, tall], [0.5, top]]);
+    // Schornstein und Fensterchen im Giebel
+    ctx.fillStyle = lit('#7a5548', p);
+    ctx.fillRect(x0 + 0.68 * w, y - top - u * 0.12, u * 0.11, u * 0.24);
+    ctx.fillStyle = lit('#55646f', p);
+    ctx.fillRect(x0 + 0.46 * w, y - tall - u * 0.2, u * 0.1, u * 0.12);
   } else {
     // Langes Haus: das Dach reicht tief und ist an den Enden abgewalmt.
-    const rise = u * (h.form === 'hall' ? 0.9 : 0.55);
+    const rise = u * (h.form === 'hall' ? 0.66 : 0.46);
     poly(wall, [[0.04, 0], [0.04, tall], [0.96, tall], [0.96, 0]]);
     poly('#4d4a50', [[0.04, 0], [0.04, tall], [0.26, tall], [0.26, 0]], 0.3);
     const thatch = h.form === 'hall' && h.roof === 1;
@@ -509,7 +531,10 @@ function farmhouse(ctx: Ctx, h: House, x: number, y: number, u: number, p: Palet
   const size = u * 0.16;
   h.lamps.forEach((dusk, n) => {
     const wx = x0 + w * (n ? 0.82 : 0.36) - size / 2;
-    const wy = y - tall * 0.62;
+    const wy = y - tall * (h.form === 'forest' ? 0.3 : 0.62);
+    // Weiße Laibung, sonst ist das Fenster nur ein Loch.
+    ctx.fillStyle = lit('#f4efe2', p);
+    ctx.fillRect(wx - size * 0.18, wy - size * 0.18, size * 1.36, size * 1.56);
     const on = smoothstep(dusk, dusk + 0.02, p.tintAmount);
     ctx.fillStyle = lit('#5b6b78', p);
     ctx.fillRect(wx, wy, size, size * 1.2);
@@ -525,8 +550,9 @@ function house(ctx: Ctx, h: House, x: number, y: number, u: number, p: Palette) 
   const w = u * h.wide;
   const tall = u * h.tall;
   const x0 = x - w / 2;
-  const brick = h.style === 'brick';
-  const chalet = h.style === 'chalet';
+  const reet = h.style === 'reet';
+  const brick = h.style === 'brick' || reet;
+  const chalet = h.style === 'chalet' || h.style === 'forest';
   // In Thüringen sind Dächer und oft auch Wände mit Schiefer gedeckt.
   const slate = h.style === 'slate';
   const walls = brick ? ['#b4604a', '#a5543f', '#c17f62'] : slate ? ['#f3ead8', '#76828f', '#e6e2d6'] : ['#f3ead8', '#e6d5bb', '#dfe0da'];
@@ -560,13 +586,13 @@ function house(ctx: Ctx, h: House, x: number, y: number, u: number, p: Palette) 
     ctx.stroke();
   }
   const onion = chalet && h.church;
-  const rise = u * (h.church ? (onion ? 0.5 : 1.7) : chalet ? 0.42 : 0.62);
-  const eave = chalet && !h.church ? 0.72 : 0.62;
+  const rise = u * (h.church ? (onion ? 0.5 : 1.7) : chalet ? 0.42 : 0.5);
+  const eave = chalet && !h.church ? 0.72 : h.church ? 0.62 : 0.68;
   if (!h.church) {
     ctx.fillStyle = lit('#8a7263', p);
     ctx.fillRect(x + w * 0.2, y - tall - rise * 0.92, u * 0.13, rise * 0.6);
   }
-  const roof = onion ? ['#4d7a6c', '#6b9c8b'] : h.church ? ['#5d6670', '#76818c'] : slate ? ['#3d4753', '#596573'] : brick && h.roof ? ['#6b5a47', '#8f7a5e'] : chalet ? ['#5a4436', '#7a6250'] : h.roof ? ['#8b4236', '#a55243'] : ['#a34c36', '#c4654a'];
+  const roof = onion ? ['#4d7a6c', '#6b9c8b'] : h.church ? ['#5d6670', '#76818c'] : reet && h.roof ? ['#6f6346', '#8f8058'] : slate ? ['#3d4753', '#596573'] : brick && h.roof ? ['#6b5a47', '#8f7a5e'] : chalet ? ['#5a4436', '#7a6250'] : h.roof ? ['#8b4236', '#a55243'] : ['#a34c36', '#c4654a'];
   ctx.fillStyle = lit(roof[1], p);
   ctx.beginPath();
   ctx.moveTo(x - w * eave, y - tall + 0.5);
@@ -592,6 +618,12 @@ function house(ctx: Ctx, h: House, x: number, y: number, u: number, p: Palette) 
   }
   const side = u * 0.17;
   const wy = y - tall * (h.church ? 0.82 : 0.68);
+  if (!h.church) {
+    ctx.fillStyle = lit('#4a3326', p);
+    ctx.fillRect(x - u * 0.07, y - tall * 0.44, u * 0.15, tall * 0.44);
+    ctx.fillStyle = lit('#f4efe2', p);
+    for (let n = 0; n < h.lamps.length; n++) ctx.fillRect(x0 + w * (n ? 0.66 : 0.32) - side * 0.68, wy - side * 0.18, side * 1.36, side * 1.61);
+  }
   h.lamps.forEach((dusk, n) => {
     const wx = h.church ? x - side / 2 : x0 + w * (n ? 0.66 : 0.32) - side / 2;
     if (h.church && n) return;
@@ -707,7 +739,7 @@ export function drawTerrain(ctx: Ctx, cam: Camera, world: World, p: Palette, see
       if (look.heath === 'green') zones(ctx, s, seed, p, '#93a95f', 'greenHeath');
       else zones(ctx, s, seed, p, '#9a86a0', 'purpleHeath');
       const { bloom } = look.heathland;
-      if (bloom && bandPath(ctx, s, 0, CELLS, 2, Infinity)) grainFill(ctx, 'bloom', cam.sx(0), cam.sy(0), cam.scale, cam.ui, SLANT, bloom * (1 - 0.5 * p.tintAmount));
+      if (bloom && bandPath(ctx, s, 0, CELLS, 2, Infinity)) grainFill(ctx, 'bloom', cam.sx(0), cam.sy(0), cam.scale, cam.ui, SLANT, Math.min(1, bloom * seasonLook().bloom) * (1 - 0.5 * p.tintAmount));
       for (const way of s.seg.paths) sandPath(ctx, cam, s, p, ...way);
     }
     else if (kind === 'village') zones(ctx, s, seed, p, '#9cba69', 'village');
@@ -723,9 +755,17 @@ export function drawTerrain(ctx: Ctx, cam: Camera, world: World, p: Palette, see
       rows(ctx, cam, s, meadow, 10, 13, 1.5, lit('#3f5c38', p), 0.3, [8, 83]);
     }
     for (const f of fields) field(ctx, cam, s, f, p);
+    if (kind === 'ridge' || kind === 'forest') {
+      drawHill(ctx, cam, s, p, clock);
+      const { hill } = look;
+      if (hill?.path) for (const way of s.seg.paths) sandPath(ctx, cam, s, p, ...way, hill.path);
+    }
   }
+  fringe(ctx, cam, p, strips);
   texture(ctx, cam, p, strips);
-  const { cliffs } = SCENERY[world.regionAt((cam.left + cam.right) / 2).id];
+  strips.forEach((s, i) => drawBounds(ctx, cam, s, p, strips[i - 1]?.seg, strips[i + 1]?.seg));
+  // Felswände gehören zu den Bergen und damit zu ihrem Abschnitt, auch kurz vor der nächsten Gegend.
+  const cliffs = legScenery(world, cam.left).cliffs ?? legScenery(world, cam.right).cliffs;
   if (cliffs) drawCliffs(ctx, cam, world, seed, p, cliffs, from, to, unit);
   for (const s of strips) if (s.seg.lake) lakeSurface(ctx, cam, world, s.seg.lake, p, seed, clock);
   roads(ctx, cam, world, p, seed, strips, clock);
@@ -741,8 +781,8 @@ export function drawTerrain(ctx: Ctx, cam: Camera, world: World, p: Palette, see
     }
   };
   const depth = ctx.createLinearGradient(0, cam.groundLine - 40 * cam.ui, 0, cam.height);
-  depth.addColorStop(0, css(p.skyLow, 0.16));
-  depth.addColorStop(0.45, css(p.skyLow, 0));
+  depth.addColorStop(0, css(p.skyLow, 0.16 + 0.34 * p.mist));
+  depth.addColorStop(0.45, css(p.skyLow, 0.08 * p.mist));
   depth.addColorStop(0.55, 'rgba(18,40,44,0)');
   depth.addColorStop(1, 'rgba(18,40,44,0.2)');
   ctx.fillStyle = depth;
@@ -759,4 +799,5 @@ export function drawTerrain(ctx: Ctx, cam: Camera, world: World, p: Palette, see
   drawAirfields(ctx, cam, world, p, clock);
   drawSights(ctx, cam, world, p, unit);
   for (const s of strips) items(ctx, cam, s, p, unit);
+  for (const s of strips) gullies(ctx, cam, p, s);
 }

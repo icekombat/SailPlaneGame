@@ -2,6 +2,7 @@ import { clamp, smoothstep } from '../core/math';
 import { hash } from '../core/random';
 import type { Camera } from './camera';
 import type { Veil } from './atmosphere';
+import { seasonLook } from './season';
 import { css, mix, type Palette, type RGB } from './palette';
 
 /** 0 am Vormittag, 1 bei Sonnenuntergang */
@@ -9,7 +10,7 @@ const sunPath = (hour: number) => clamp((hour - 11) / 9.3, 0, 1);
 
 export function sunPosition(cam: Camera, hour: number): { x: number; y: number } {
   const t = sunPath(hour);
-  return { x: cam.width * (0.66 + 0.14 * t), y: cam.height * (0.17 + 0.62 * t * t) };
+  return { x: cam.width * (0.66 + 0.14 * t), y: cam.height * (0.17 + 0.09 * seasonLook().warm * (1 - t) + 0.62 * t * t) };
 }
 
 /** Lichtschein, der ohne sichtbaren Rand ausläuft */
@@ -96,15 +97,20 @@ function stars(ctx: CanvasRenderingContext2D, cam: Camera, hour: number) {
 
 const VEIL_W = 1024;
 const VEIL_H = 200;
-let cirrus: HTMLCanvasElement | null = null;
-let cirrusKey = '';
+/** Je Muster ein Bild, beim Übergang zwischen zwei Gegenden sind zwei zu sehen. */
+const cirri = new Map<number, { canvas: HTMLCanvasElement; key: number }>();
 
 /** Hohe Schleierwolken: einmal gemalt, danach nur noch als Bild verschoben. */
 function drawCirrus(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, { seed, alpha, y }: Veil, hour: number) {
-  const key = `${seed}:${Math.round(hour * 6)}`;
-  if (key !== cirrusKey) {
-    cirrusKey = key;
-    cirrus ??= document.createElement('canvas');
+  const key = Math.round(hour * 6);
+  let known = cirri.get(seed);
+  if (!known) {
+    if (cirri.size >= 3) cirri.delete(cirri.keys().next().value!);
+    cirri.set(seed, (known = { canvas: document.createElement('canvas'), key: -1 }));
+  }
+  const cirrus = known.canvas;
+  if (key !== known.key) {
+    known.key = key;
     // Klein gemalt und groß gezeigt wirken die Striche weich.
     cirrus.width = VEIL_W / 2;
     cirrus.height = VEIL_H / 2;
@@ -135,14 +141,14 @@ function drawCirrus(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, { se
   const h = VEIL_H * 1.35 * cam.ui;
   const shift = (((cam.centre * 0.012 * cam.ui) % w) + w) % w;
   ctx.globalAlpha = alpha * (1 - 0.4 * smoothstep(19.6, 20.4, hour));
-  for (let x = -shift; x < cam.width; x += w) ctx.drawImage(cirrus!, x, cam.height * y, w, h);
+  for (let x = -shift; x < cam.width; x += w) ctx.drawImage(cirrus, x, cam.height * y, w, h);
   ctx.globalAlpha = 1;
 }
 
-export function drawSky(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, hour: number, veil: Veil | null, cover: number): void {
+export function drawSky(ctx: CanvasRenderingContext2D, cam: Camera, p: Palette, hour: number, veil: Veil | readonly Veil[] | null, cover: number): void {
   drawGlow(ctx, cam, p, hour, cover);
   stars(ctx, cam, hour);
-  if (veil) drawCirrus(ctx, cam, p, veil, hour);
+  if (veil) for (const one of 'seed' in veil ? [veil] : veil) drawCirrus(ctx, cam, p, one, hour);
   const { x, y } = sunPosition(cam, hour);
   const r = Math.min(cam.width, cam.height) * (0.035 + 0.03 * sunPath(hour));
   drawCorona(ctx, x, y, r * 7, p, hour, cover);

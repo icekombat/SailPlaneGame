@@ -16,6 +16,7 @@ import { performanceOf } from '../flight/polar';
 import { stepWithStall } from '../flight/stall';
 import { judgeLanding } from '../scoring/scoring';
 import { World } from '../world/world';
+import type { Route } from '../world/route';
 import { EventBus } from './events';
 import { approach } from './math';
 import type { Controls, GameState, Phase } from './state';
@@ -31,10 +32,12 @@ export class Game {
 
   /** Ohne `plane` fliegt das Vereinsflugzeug. `wet`: mit vollen Wassertanks. `custom`: eigenes Wetter */
   constructor(
-    seed: number, weather: WeatherKind = weatherFor(seed), readonly rules: Rules = CALM, region: Region = REGIONS.rhoen,
+    seed: number, weather: WeatherKind = weatherFor(seed), readonly rules: Rules = CALM, region: Region | Route = REGIONS.rhoen,
     readonly plane: Plane | null = null, wet = false, custom: Custom | null = null,
   ) {
-    this.world = new World(seed, regionUnder(region, custom));
+    this.world = new World(seed, Array.isArray(region)
+      ? (region as Route).map((part) => ({ ...part, region: regionUnder(part.region, custom) }))
+      : regionUnder(region as Region, custom));
     this.air = new Air(seed, this.world, weather, rules, custom);
     const x = TUNING.world.startX;
     this.state = {

@@ -1,0 +1,23 @@
+/* Am Rechner unter der Strecke links, am Handy am rechten Rand, wo nichts anderes steht. */
+#tour-minimap { position: absolute; left: max(22px, env(safe-area-inset-left)); top: 112px; }
+#tour-minimap button { display: block; min-width: 44px; min-height: 44px; padding: 5px; border: 0; border-radius: 12px; background: var(--glass); color: #fff; font: inherit; font-size: 13px; font-weight: 650; pointer-events: auto; touch-action: none; cursor: pointer; }
+#tour-minimap svg { display: block; width: 92px; height: 121px; }
+#tour-minimap span, #tour-minimap.closed svg { display: none; }
+#tour-minimap.closed span { display: block; }
+#tour-minimap .land { fill: rgb(150 190 120 / 55%); stroke: #fff; stroke-width: 5; stroke-linejoin: round; }
+#tour-minimap .river { display: none; }
+#tour-minimap polyline { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+#tour-minimap .ahead { stroke: #fff; stroke-width: 6; stroke-dasharray: 3 11; }
+#tour-minimap .flown { stroke: var(--sun); stroke-width: 9; }
+#tour-minimap .goal { fill: none; stroke: #ffd36b; stroke-width: 7; }
+#tour-minimap .me { fill: #fff; stroke: var(--ink); stroke-width: 5; }
+body[data-phase='ready'] #tour-minimap, body[data-phase='finished'] #tour-minimap { visibility: hidden; }
+
+/* Rechts über den Bremsen, unter allem, was oben steht. */
+@media (pointer: coarse), (max-width: 760px), (max-height: 480px) {
+  #tour-minimap { left: auto; right: max(8px, env(safe-area-inset-right)); top: auto; bottom: 212px; }
+  #tour-minimap svg { width: 62px; height: 81px; }
+}
+@media (max-height: 480px) {
+  #tour-minimap { top: 66px; bottom: auto; }
+}

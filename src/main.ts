@@ -48,6 +48,8 @@ import { showLesson, showLessonEnd, showSchool, showWorkshop } from './ui/school
 import { keepAwake } from './webapp/awake';
 import { registerOffline } from './webapp/offline';
 import { TourMode } from './ui/tour-mode';
+import { fixedSeason, pickedSeason, pickSeason } from './ui/season-pick';
+import { setSeason } from './render/season';
 import { fillTitle, focusTitle, onMenu, showBadges, showFree, showLevelInfo, showPause, showResult, showScreen, type MenuChoice } from './ui/screens';
 
 const input = new Input(document.body);
@@ -85,7 +87,7 @@ const fixedCustom = decodeCustom(params.get('custom'));
 const regionParam = params.get('region');
 const fixedRegion = isRegion(regionParam) ? regionParam : null;
 /** Was das startbereite Flugzeug fliegt. Wer eine Strecke in der Adresse nennt, will auch genau die fliegen. */
-let next: 'daily' | 'free' = fixedSeed !== null || fixedWeather || fixedRegion || fixedCustom ? 'free' : 'daily';
+let next: 'daily' | 'free' = fixedSeed !== null || fixedWeather || fixedRegion || fixedCustom || fixedSeason ? 'free' : 'daily';
 
 const saved = loadWish();
 let wish: Wish = {
@@ -152,6 +154,8 @@ function prepare(next: Route): void {
   run = null;
   const { plane, wet } = flownWith(route);
   attach(new Game(route.seed, route.weather, LEVELS[level].rules, REGIONS[route.region], planeOf(plane), wet, route.custom), level);
+  // Die Jahreszeit gibt es nur im freien Flug, attach stellt sonst den Sommer ein.
+  if (!route.day && !route.rival) setSeason(pickedSeason());
   game.events.on('finished', ({ result }) => finish(result));
 }
 
@@ -164,6 +168,7 @@ function attach(next: Game, assistance: Level): void {
   sights = null;
   const { aids } = LEVELS[assistance];
   renderer.attach(game, aids);
+  setSeason('summer');
   // Neulinge lesen „Platz 1“ sonst wie eine Rangliste.
   if (lesson) nameFields(game.world, () => 'Flugplatz');
   renderer.setGhost(null);
@@ -185,7 +190,7 @@ function watch(by: Level, records = true): void {
     hud.sight(sight, fresh);
     if (!fresh) return;
     const seen = loadSights();
-    if (allSeenIn(game.world.region.id, seen) && saveBadge('sights')) newBadges.push('sights');
+    if (allSeenIn(game.world.regionAt(game.state.glider.x).id, seen) && saveBadge('sights')) newBadges.push('sights');
     if (allSeen(seen) && saveBadge('atlas')) newBadges.push('atlas');
   });
 }
@@ -202,7 +207,7 @@ const tour = new TourMode({
     page = next;
     if (next === 'tour-stage' && flightRecorder) {
       const log = flightRecorder.finish();
-      staged = { flight: { log, analysis: analyse(log) }, info: ['Deutschlandflug', game.world.region.name, WEATHER[game.state.weather].name, LEVELS[stagedLevel].name].join(' · ') };
+      staged = { flight: { log, analysis: analyse(log) }, info: ['Deutschlandflug', game.world.regionAt(game.state.glider.x).name, WEATHER[game.state.weather].name, LEVELS[stagedLevel].name].join(' · ') };
     }
     setPaused(false);
     lesson = null;
@@ -446,6 +451,7 @@ function pick(choice: MenuChoice): void {
   if (kind === 'region' && isRegion(name)) wish = { ...wish, region: name };
   if (kind === 'weather') wish = { ...wish, weather: isWeather(name) ? name : null, custom: null };
   if (kind === 'custom') wish = { ...wish, ...adjust({ weather: wish.weather, custom: wish.custom ?? null }, choice.slice(7), Math.random) };
+  if (kind === 'season') pickSeason(name);
   saveWish(wish);
   openFree(choice);
 }

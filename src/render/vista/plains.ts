@@ -17,7 +17,7 @@ export interface Row {
   groves: { kind: Tree; second?: Tree; share: number; size: number; tall: number };
   villages?: { style: Style; every: number; chance: number; size: number };
   lakes?: { every: number; chance: number; half: number };
-  extra?(t: Pane): void;
+  extra?(t: Pane, crest: Crest): void;
 }
 
 /** Ein Gehöft: Scheune, Wohnhaus und ein paar alte Bäume */
@@ -82,7 +82,7 @@ export function row(r: Row): Layer {
         const at = x + v.every * 0.4 * t.rand(n, 55);
         if (t.rand(n, 54) < v.chance && !wet.some(([a, b]) => at > a - 12 && at < b + 12)) village(t, v.style, n, at, (hx) => 1.5 - crest(hx), v.size, 11);
       });
-      r.extra?.(t);
+      r.extra?.(t, crest);
       // Über dem flachen Land flimmert die Luft am hellsten ganz hinten.
       mist(t, 7 + tall, 0.12 + 0.2 * r.haze);
     },

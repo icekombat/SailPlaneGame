@@ -6,6 +6,7 @@ import type { Wish } from '../meta/storage';
 import { paintLogbook, paintSky, paintStation, paintStep, paintTable, paintWeather } from '../render/base/map-table';
 import { flagSize, nameBox, placeNames, projection, spreadFlags, type Box } from './flags';
 import type { MenuChoice } from './screens';
+import { seasonRow } from './season-pick';
 
 const el = <T extends Element = HTMLElement>(selector: string) => document.querySelector<T & HTMLElement>(selector)!;
 const top = el('#free .table-top');
@@ -94,6 +95,8 @@ station.innerHTML = `<div class="station-box">
   </div>
 </div>`;
 el('#free').append(station);
+const seasons = seasonRow();
+el('#free .clipboard').append(seasons.row);
 const preview = station.querySelector('canvas')!;
 
 const dials = SLIDERS.map(({ key, name, hint, steps }) => {
@@ -204,6 +207,7 @@ export function fillTable(wish: Wish, best: number, seen: number, open = false):
   flags.forEach((f, i) => f.setAttribute('aria-pressed', String(REGION_IDS[i] === wish.region)));
   for (const card of cards) card.setAttribute('aria-pressed', String(!wish.custom && card.dataset.menu === `weather:${wish.weather ?? 'any'}`));
   own.setAttribute('aria-pressed', String(!!wish.custom));
+  seasons.mark();
   own.querySelector('b')!.textContent = wish.custom ? 'Eigenes Wetter' : 'Eigenes';
   fillStation(wish, open);
   el('#region-name').textContent = REGIONS[wish.region].name;

@@ -197,7 +197,7 @@ export function mist(t: Pane, height: number, amount: number): void {
   const [r, g, b] = p.skyLow;
   const fade = ctx.createLinearGradient(0, -height, 0, 0);
   fade.addColorStop(0, `rgba(${r | 0},${g | 0},${b | 0},0)`);
-  fade.addColorStop(1, `rgba(${r | 0},${g | 0},${b | 0},${amount})`);
+  fade.addColorStop(1, `rgba(${r | 0},${g | 0},${b | 0},${Math.min(0.85, amount * (1 + 1.6 * p.mist) + 0.2 * p.mist)})`);
   ctx.save();
   // Nur wo schon etwas steht, der Himmel dahinter bleibt frei.
   ctx.globalCompositeOperation = 'source-atop';

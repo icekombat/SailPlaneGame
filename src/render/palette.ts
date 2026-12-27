@@ -1,4 +1,5 @@
-import { clamp, lerp } from '../core/math';
+import { clamp, lerp, smoothstep } from '../core/math';
+import { season, seasonHex, seasonLook } from './season';
 
 export type RGB = readonly [number, number, number];
 
@@ -22,9 +23,11 @@ export interface Palette {
   /** Lichtfarbe, die sich über alles am Boden legt */
   tint: RGB;
   tintAmount: number;
+  /** Dunst am Herbstmorgen, 0..1 */
+  mist: number;
 }
 
-type Key = { hour: number; tintAmount: number } & Record<Exclude<keyof Palette, 'tintAmount'>, RGB>;
+type Key = { hour: number; tintAmount: number } & Record<Exclude<keyof Palette, 'tintAmount' | 'mist'>, RGB>;
 
 const key = (hour: number, tintAmount: number, colors: string): Key => {
   const [skyTop, skyMid, skyLow, sun, hillFar, hillMid, hillNear, cloudLight, cloudShade, tint] = colors.split(' ').map(hex);
@@ -43,6 +46,7 @@ const KEYS: Key[] = [
 
 let current: Palette | null = null;
 let currentHour = NaN;
+let currentSeason = season();
 
 /**
  * Licht zur Stunde. Es ändert sich in so feinen Stufen, dass man sie nicht sieht. Dazwischen
@@ -50,9 +54,10 @@ let currentHour = NaN;
  */
 export function paletteAt(hour: number): Palette {
   const step = Math.round(hour * 200);
-  if (!current || step !== currentHour) {
+  if (!current || step !== currentHour || season() !== currentSeason) {
     currentHour = step;
-    current = mixPalette(step / 200);
+    currentSeason = season();
+    current = seasonLight(mixPalette(step / 200), step / 200);
   }
   return current;
 }
@@ -64,12 +69,33 @@ function mixPalette(hour: number): Palette {
   const a = KEYS[i - 1];
   const b = KEYS[i];
   const t = (h - a.hour) / (b.hour - a.hour);
-  const m = (k: Exclude<keyof Palette, 'tintAmount'>) => mix(a[k], b[k], t);
+  const m = (k: Exclude<keyof Palette, 'tintAmount' | 'mist'>) => mix(a[k], b[k], t);
   return {
     skyTop: m('skyTop'), skyMid: m('skyMid'), skyLow: m('skyLow'), sun: m('sun'),
     hillFar: m('hillFar'), hillMid: m('hillMid'), hillNear: m('hillNear'),
     cloudLight: m('cloudLight'), cloudShade: m('cloudShade'), tint: m('tint'),
     tintAmount: lerp(a.tintAmount, b.tintAmount, t),
+    mist: 0,
+  };
+}
+
+/** Im Herbst steht die Sonne tiefer und wärmer, morgens liegt Dunst. */
+function seasonLight(p: Palette, hour: number): Palette {
+  const { warm, mist } = seasonLook();
+  if (!warm && !mist) return p;
+  // Am Abend ist ohnehin alles warm.
+  const day = 1 - smoothstep(17.5, 19.5, hour);
+  const morning = 1 - smoothstep(11.5, 14.5, hour);
+  const haze = mist * (0.35 + 0.65 * morning) * day;
+  return {
+    ...p,
+    skyMid: mix(p.skyMid, [206, 208, 206], 0.3 * haze),
+    skyLow: mix(mix(p.skyLow, [250, 222, 180], 0.3 * warm * day), [228, 228, 222], 0.45 * haze),
+    hillFar: mix(p.hillFar, [214, 200, 188], 0.3 * warm * day),
+    sun: mix(p.sun, [255, 214, 140], 0.5 * warm * day),
+    tint: mix(p.tint, [255, 178, 92], 0.55 * warm * day),
+    tintAmount: p.tintAmount + 0.07 * warm * day,
+    mist: haze,
   };
 }
 
@@ -83,8 +109,9 @@ export function lit(color: string, p: Palette, alpha = 1): string {
   const key = alpha === 1 ? color : `${color}${alpha}`;
   let out = known.get(key);
   if (!out) {
-    let c = parsed.get(color);
-    if (!c) parsed.set(color, (c = hex(color)));
+    let c: RGB | undefined;
+    const painted = seasonHex(color);
+    if (!(c = parsed.get(painted))) parsed.set(painted, (c = hex(painted)));
     // Stufenlos wechselnde Deckkraft soll den Speicher nicht füllen.
     if (known.size > 400) known.clear();
     known.set(key, (out = css(mix(c, p.tint, p.tintAmount), alpha)));
