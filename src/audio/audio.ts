@@ -1,4 +1,6 @@
 import type { Game } from '../core/game';
+import type { Place } from '../render/base/layout';
+import { AirfieldSound, type Where } from './airfield';
 import { Ambience } from './ambience';
 import { db, LEVEL, LIMITER, LIMITER_MAKEUP } from './levels';
 import { Music } from './music';
@@ -21,6 +23,7 @@ interface Graph {
   music: Music;
   signals: Signals;
   effects: Voices;
+  airfield: AirfieldSound;
 }
 
 /** Der ganze Ton des Spiels, direkt im Browser erzeugt. */
@@ -29,6 +32,8 @@ export class Sound {
   private game: Game | null = null;
   private audible = false;
   muted = false;
+  /** Zuletzt gemeldeter Stand am Flugplatz */
+  private field: { where: Where; hour: number; hot: Place | null } = { where: 'away', hour: 12, hot: null };
 
   /** Browser erlauben Ton erst nach einer Eingabe. */
   unlock(): void {
@@ -69,6 +74,7 @@ export class Sound {
       music,
       signals: new Signals(ctx, open, effects),
       effects,
+      airfield: new AirfieldSound(ctx, open, noise),
     };
   }
 
@@ -90,9 +96,14 @@ export class Sound {
     return this.muted;
   }
 
+  /** Vor `update` aufrufen: ob man den Flugplatz sieht, wie spät es dort ist und worauf man zeigt. */
+  base(where: Where, hour: number, hot: Place | null): void {
+    this.field = { where, hour, hot };
+  }
+
   update(game: Game, dt: number, running: boolean): void {
     if (!this.graph) return;
-    const { ctx, vario, ambience, music } = this.graph;
+    const { ctx, vario, ambience, music, airfield } = this.graph;
     const now = ctx.currentTime;
     const audible = running && !document.hidden;
     if (audible !== this.audible) this.setAudible(audible, now);
@@ -101,19 +112,22 @@ export class Sound {
     vario.update(g.reading, audible && airborne, now, dt);
     if (!audible) return;
 
-    ambience.update(game, now);
+    const { where, hour: fieldHour, hot } = this.field;
+    airfield.update(where, fieldHour, hot, now);
+    ambience.update(game, now, where === 'away');
     // Im Kreis und bei starkem Sinken zählt das Vario, die Musik macht Platz.
     const duck = phase === 'circling' ? 0.6 : airborne ? 1 - 0.4 * sinkAmount(g.reading) : 1;
     music.update(hour, duck, now);
   }
 
   private setAudible(audible: boolean, now: number): void {
-    const { ctx, open, music, effects } = this.graph!;
+    const { ctx, open, music, effects, airfield } = this.graph!;
     this.audible = audible;
     open.to(audible ? 1 : 0, now, PAUSE_FADE);
     if (audible) return this.resume();
     music.halt(now, PAUSE_FADE);
     effects.stopAll(now, PAUSE_FADE);
+    airfield.halt(now, PAUSE_FADE);
     // Nach dem Ausblenden ganz anhalten, das spart Strom im Hintergrund.
     setTimeout(() => {
       if (!this.audible && ctx.state === 'running') ctx.suspend().catch(() => {});

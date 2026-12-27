@@ -23,6 +23,9 @@ export interface Syllable {
   to: number;
 }
 
+/** Verlauf eines Werts als Schritte [Versatz in Sekunden, Ziel, Zeitkonstante] */
+export type Course = ReadonlyArray<readonly [number, number, number]>;
+
 interface Voice {
   env: GainNode;
   sources: AudioScheduledSourceNode[];
@@ -39,7 +42,12 @@ const SILENT = 7;
 export class Voices {
   private live = new Set<Voice>();
 
-  constructor(private readonly ctx: AudioContext, private readonly noise: AudioBuffer) {}
+  constructor(private readonly ctx: BaseAudioContext, private readonly noise: AudioBuffer) {}
+
+  /** Stimmen, die noch nicht abgebaut sind */
+  get count(): number {
+    return this.live.size;
+  }
 
   private open(out: AudioNode, sources: AudioScheduledSourceNode[]): Voice {
     const voice = { env: gainNode(this.ctx, out), sources };
@@ -87,6 +95,24 @@ export class Voices {
     osc.connect(env);
     osc.start(syllables[0].at);
     osc.stop(end);
+  }
+
+  /** Länger laufender Klang hinter einem Tiefpass, `ratios` sind gegeneinander verstimmte Stimmen. */
+  drone(out: AudioNode, at: number, ratios: readonly number[], pitch: Course, loud: Course, cutoff: number): void {
+    const oscs = ratios.map(() => this.ctx.createOscillator());
+    const { env } = this.open(out, oscs);
+    const filter = filterNode(this.ctx, env, 'lowpass', cutoff, FLAT_Q);
+    for (const [t, level, tau] of loud) env.gain.setTargetAtTime(level / ratios.length, at + t, tau);
+    const [last, , fade] = loud[loud.length - 1];
+    ratios.forEach((ratio, i) => {
+      const osc = oscs[i];
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(pitch[0][1] * ratio, at);
+      for (const [t, freq, tau] of pitch.slice(1)) osc.frequency.setTargetAtTime(freq * ratio, at + t, tau);
+      osc.connect(filter);
+      osc.start(at);
+      osc.stop(at + last + fade * SILENT);
+    });
   }
 
   /** Kurzer Rauschstoß, `rms` ist der Effektivwert am Anfang. */

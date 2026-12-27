@@ -535,6 +535,10 @@ function frame(now: number): void {
   }
   if (atBase()) renderer.drawBase(baseView(), dt);
   else renderer.draw(paused ? 0 : dt, rest / TUNING.step);
+  const onField = !page && atBase();
+  // In Menüseiten vor der Landschaft klingt der Platz leiser weiter.
+  const behind = page && (lesson || game.state.phase === 'ready');
+  sound.base(onField ? 'front' : behind ? 'behind' : 'away', baseHour(new Date()), onField ? hotPlace() : null);
   sound.update(game, dt, !paused);
   hud.update(game, dt, sound.muted);
   keepAwake(!paused && !page && game.state.phase !== 'ready' && game.state.phase !== 'finished');

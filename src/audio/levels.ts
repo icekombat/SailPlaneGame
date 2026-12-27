@@ -4,7 +4,8 @@ export const db = (level: number) => 10 ** (level / 20);
  * Pegel je Schicht in dBFS: Töne als Spitze je Stimme, Rauschen (R) als Effektivwert.
  * Vario -16 · Sinkton -27 · Signale -21 · Musik: Flächen -31, Zupftöne -26 · Bodenschlag -11
  * R: Fahrtwind -41 bei bestem Gleiten bis -30, Zischen -49 bis -32, Klappen -32, Regen -33, Rollen -28
- * Winde -24 · Vögel und Grillen -35. Alles zugleich bleibt unter 0 dBFS, noch vor dem Begrenzer.
+ * Winde -24 · Vögel und Grillen -35.
+ * Am Platz, unter der Musik: R: Gras -53, Wimpel -59 · Lerche -38, andere Vögel -37, Grillen -45 · ferne Winde und Schlepp -34 · Hinweis am Ort -31 Alles zugleich bleibt unter 0 dBFS, noch vor dem Begrenzer.
  */
 export const LEVEL = {
   master: -1,
@@ -21,6 +22,13 @@ export const LEVEL = {
   roll: -28,
   winch: -24,
   nature: -35,
+  meadow: -53,
+  flag: -59,
+  lark: -38,
+  birds: -37,
+  cricket: -45,
+  far: -34,
+  hover: -31,
 } as const;
 
 export const LIMITER = { threshold: -8, ratio: 10, attack: 0.003, release: 0.15 } as const;
