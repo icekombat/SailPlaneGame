@@ -6,7 +6,7 @@ type V3 = readonly [number, number, number];
 type P2 = [number, number];
 
 /** Blick leicht von hinten oben, damit man die Flächen sieht. */
-const AZIMUTH = 0.42;
+export const AZIMUTH = 0.42;
 export const ELEVATION_SIN = 0.34;
 const ELEVATION_COS = Math.sqrt(1 - ELEVATION_SIN ** 2);
 

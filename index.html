@@ -186,14 +186,34 @@
       </div>
     </section>
 
-    <!-- Auswahl des Flugzeugs für den freien Flug -->
+    <!-- Die Halle von innen: hier wählt man das Flugzeug -->
     <section id="planes" class="screen" hidden>
-      <div>
-        <h2>Flugzeug</h2>
-        <p class="quiet">Echte Muster mit ihren echten Leistungen. Jedes hat eigene Bestwerte.</p>
+      <canvas id="hall-view" aria-hidden="true"></canvas>
+      <div id="hall-stage" aria-hidden="true"></div>
+      <div id="hall-head">
+        <h2>Hangar</h2>
+        <p class="quiet">Echte Muster mit ihren echten Leistungen. <span id="hall-count"></span></p>
+        <button id="hall-back" data-menu="back" class="second">Zurück</button>
       </div>
-      <div id="hangar" role="group" aria-label="Muster"></div>
-      <button data-menu="back">Zurück</button>
+      <button id="hall-prev" class="hall-step" type="button">‹</button>
+      <button id="hall-next" class="hall-step" type="button">›</button>
+      <div id="hangar" role="group" aria-label="Muster">
+        <div id="hall-row" role="group" aria-label="Stellplätze"></div>
+        <div class="hall-head-text" aria-live="polite">
+          <h3 id="hall-name"></h3><span id="hall-chosen" hidden>Gewählt</span>
+          <p id="hall-about"></p>
+          <p id="hall-text"></p>
+        </div>
+        <div class="hall-power">
+          <p>Aus 1.000 m Höhe kommt es<br><b id="hall-km"></b> weit</p>
+          <p>und sinkt in ruhiger Luft <b id="hall-sink"></b> je Sekunde.</p>
+        </div>
+        <div class="hall-act">
+          <div id="hall-water"></div>
+          <button id="hall-pick">Damit fliegen</button>
+        </div>
+        <ul id="hall-exact"></ul>
+      </div>
     </section>
 
     <!-- Deutschlandflug: Übersicht und Zwischenstand nach einer Etappe -->
