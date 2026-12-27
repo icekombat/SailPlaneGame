@@ -1,5 +1,6 @@
 import { smoothstep } from '../../core/math';
 import { lake } from './brush';
+import { combine, glades, outcrops, trails } from './details';
 import type { Crest, Pane } from './pane';
 import { castle, STYLES, village } from './places';
 import { row } from './plains';
@@ -42,8 +43,8 @@ function highest(crest: Crest, from: number, wide: number): number {
 }
 
 /** Zwei weiße Radarkuppeln und das Gipfelkreuz, so kennt man den Arber schon von Weitem. */
-const arber = (t: Pane, crest: Crest) => t.each(1500, 100, (n) => {
-  const top = highest(crest, n * 1500 + 200, 900);
+const arber = (t: Pane, crest: Crest) => t.each(4800, 100, (n) => {
+  const top = highest(crest, n * 4800 + 200, 900);
   const foot = -crest(top) + 6;
   t.box(t.tone('#cfcabd', 1, -0.15), top - 22, foot - 9, 44, 11);
   for (const [dx, s] of [[-13, 1.5], [12, 1.3]] as const) {
@@ -91,8 +92,8 @@ export const BAYERWALD: Vista = [
   // Kamm hinter Kamm, je weiter desto blauer: das Waldmeer bis nach Böhmen
   hills({ id: 1, parallax: 0.02, base: 62, up: 250, haze: 0.82, shape: swells(320, 200), land: 'meadow', field: [40, 8], trees: { kind: 'fir', size: 4 }, woods: 1, mist: 0.3 }),
   hills({ id: 2, parallax: 0.042, base: 49, up: 250, haze: 0.64, shape: swells(400, 200), land: 'meadow', field: [40, 8], trees: { kind: 'fir', size: 4.5 }, woods: 0.97, mist: 0.34, extra: arber }),
-  hills({ id: 3, parallax: 0.072, base: 37, up: 200, haze: 0.45, shape: swells(350, 158), land: 'meadow', field: [40, 8], trees: { kind: 'fir', second: 'dead', share: 0.22, size: 5.5 }, woods: 0.95, mist: 0.36, extra: boulders }),
-  hills({ id: 4, parallax: 0.12, base: 25, up: 144, haze: 0.28, shape: swells(300, 112), land: 'meadow', field: [40, 9], trees: { kind: 'fir', second: 'dead', share: 0.28, size: 7 }, woods: 0.92, mist: 0.3 }),
+  hills({ id: 3, parallax: 0.072, base: 37, up: 200, haze: 0.45, shape: swells(350, 158), land: 'meadow', field: [40, 8], trees: { kind: 'fir', second: 'dead', share: 0.22, size: 5.5 }, woods: 0.95, mist: 0.36, extra: combine(boulders, glades(210, 0.45, 18, '#a8a880')) }),
+  hills({ id: 4, parallax: 0.12, base: 25, up: 144, haze: 0.28, shape: swells(300, 112), land: 'meadow', field: [40, 9], trees: { kind: 'fir', second: 'dead', share: 0.28, size: 7 }, woods: 0.92, mist: 0.3, extra: combine(glades(190, 0.55, 20), outcrops(360, 0.4, '#cbc7b8', '#6f6e70', 3.4), trails(340, 0.5)) }),
   hills({
     id: 5, parallax: 0.19, base: 12, up: 88, haze: 0.15, shape: swells(270, 62), land: 'meadow', field: [44, 9], trees: { kind: 'fir', second: 'leaf', share: 0.2, size: 9 }, woods: 0.72, mist: 0.2,
     // Rodungsinseln mit Glasmacherdörfern
@@ -110,13 +111,13 @@ export const BAYERWALD: Vista = [
   hills({
     id: 6, parallax: 0.29, base: 1, up: 54, haze: 0.04, shape: swells(240, 32), land: 'meadow', field: [80, 10], trees: { kind: 'fir', size: 11 }, woods: 0.62, mist: 0,
     // Dunkle Waldseen wie der Rachelsee
-    extra: (t, crest) => t.each(700, 120, (n, x) => { if (t.rand(n, 62) < 0.6) lake(t, x + 200 * t.rand(n, 63), -crest(x + 200 * t.rand(n, 63)) + 24, 58, 6, n); }),
+    extra: combine(glades(260, 0.6, 30), outcrops(320, 0.4, '#c3c0b4', '#5f6064', 4.6, 10), (t, crest) => t.each(700, 120, (n, x) => { if (t.rand(n, 62) < 0.6) lake(t, x + 200 * t.rand(n, 63), -crest(x + 200 * t.rand(n, 63)) + 24, 58, 6, n); })),
   }),
 ];
 
 /** Sendemasten und Turm auf dem Inselsberg */
-const masts = (t: Pane, crest: Crest) => t.each(1300, 80, (n) => {
-  const top = highest(crest, n * 1300 + 200, 800);
+const masts = (t: Pane, crest: Crest) => t.each(4800, 80, (n) => {
+  const top = highest(crest, n * 4800 + 200, 800);
   for (const [dx, h] of [[-11, 56], [10, 42]] as const) {
     const y = -crest(top + dx) + 3;
     t.box(t.tone('#e9e6de', 1, -0.15), top + dx - 1.5, y - h, 3, h);
@@ -139,12 +140,12 @@ export const THUERINGEN: Vista = [
   hills({
     id: 3, parallax: 0.09, base: 34, up: 130, haze: 0.33, shape: spurs(380, 100), land: 'meadow', field: [40, 8], trees: { kind: 'fir', second: 'leaf', share: 0.34, size: 6 }, woods: 0.92, mist: 0.4,
     // Die Wartburg steht vorn auf einer Rippe über dem Tal.
-    extra: (t, crest) => t.each(1100, 60, (n) => {
-      const at = highest(crest, n * 1100 + 420, 300);
+    extra: (t, crest) => t.each(4400, 60, (n) => {
+      const at = highest(crest, n * 4400 + 420, 300);
       castle(t, at, -crest(at) + 6, 6.6);
     }),
   }),
-  hills({ id: 4, parallax: 0.14, base: 25, up: 80, haze: 0.2, shape: spurs(430, 56), land: 'mixed', field: [50, 8], trees: { kind: 'leaf', second: 'fir', share: 0.5, size: 7 }, woods: 0.66, villages: { style: STYLES.slate, every: 300, chance: 0.85, size: 6.2 }, mist: 0.18 }),
+  hills({ id: 4, parallax: 0.14, base: 25, up: 80, haze: 0.2, shape: spurs(430, 56), land: 'mixed', field: [50, 8], trees: { kind: 'leaf', second: 'fir', share: 0.5, size: 7 }, woods: 0.66, villages: { style: STYLES.slate, every: 300, chance: 0.85, size: 6.2 }, mist: 0.18, extra: combine(glades(240, 0.45, 18), trails(300, 0.6, '#efe6cc')) }),
   // Davor das Becken: flach, weit, ein Feld am anderen
   row({ id: 5, parallax: 0.19, base: 15, haze: 0.1, land: 'mixed', field: [96, 7], groves: { kind: 'leaf', share: 0.16, size: 6, tall: 8 }, villages: { style: STYLES.slate, every: 420, chance: 0.65, size: 6 } }),
   row({ id: 6, parallax: 0.28, base: 4, haze: 0.03, land: 'mixed', field: [130, 10], groves: { kind: 'leaf', share: 0.14, size: 9, tall: 9 } }),

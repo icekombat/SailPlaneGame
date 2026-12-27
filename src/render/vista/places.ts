@@ -13,6 +13,8 @@ export const STYLES = {
   south: { walls: ['#f4eee0', '#ecdcc2', '#e6e0d2'], roofs: ['#b05a40', '#9a4b38', '#8a5644'], church: 'saddle' },
   // Thüringer Wald: Wände und Dächer mit Schiefer verkleidet
   slate: { walls: ['#f0ebdf', '#6f7a86', '#e2ddd0'], roofs: ['#3f4a58', '#4a5563', '#353e4a'], church: 'spire' },
+  // Küste: Backstein unter Reet
+  reet: { walls: ['#b2614a', '#a5553f', '#f0e8d8'], roofs: ['#8f7d55', '#7b6c4a', '#9a8a60'], church: 'brick' },
   alpine: { walls: ['#f6f1e6', '#8a603f', '#efe4d0'], roofs: ['#6b4c3b', '#7c5a45', '#5b4438'], church: 'onion' },
 } as const satisfies Record<string, Style>;
 

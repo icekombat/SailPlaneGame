@@ -1,5 +1,6 @@
 import type { Camera } from '../camera';
 import type { Palette, RGB } from '../palette';
+import { season } from '../season';
 import { Pane } from './pane';
 
 type Ctx = CanvasRenderingContext2D;
@@ -51,7 +52,7 @@ let painted = 0;
 /** Größter Farbabstand zweier Lichtstimmungen */
 function drift(a: Palette, b: Palette): number {
   if (a === b) return 0;
-  let most = Math.abs(a.tintAmount - b.tintAmount) * 160;
+  let most = Math.max(Math.abs(a.tintAmount - b.tintAmount) * 160, Math.abs(a.mist - b.mist) * 60);
   for (const k of ['skyLow', 'hillFar', 'tint', 'sun'] as const) {
     const [u, v]: [RGB, RGB] = [a[k], b[k]];
     most = Math.max(most, Math.abs(u[0] - v[0]), Math.abs(u[1] - v[1]), Math.abs(u[2] - v[2]));
@@ -91,7 +92,7 @@ export function drawLayer(ctx: Ctx, cam: Camera, region: string, seed: number, p
   const first = Math.floor(offset / WIDE);
   const last = Math.floor((offset + cam.width / zoom) / WIDE);
   const tileOf = (n: number): Tile => {
-    const key = `${region}:${seed}:${layer.id}:${n}:${fine}`;
+    const key = `${region}:${seed}:${layer.id}:${n}:${fine}:${season()}`;
     let tile = tiles.get(key);
     if (!tile) {
       if (tiles.size >= MOST) {

@@ -1,7 +1,7 @@
 import { hash } from '../core/random';
 import type { Camera } from './camera';
 import { CELLS, type Field } from './landscape';
-import { dip } from './organic';
+import { dip, wayDepth } from './organic';
 import { css, lit, mix, type Palette } from './palette';
 import { floorAt, px, py, side, type Strip } from './strip';
 
@@ -97,17 +97,19 @@ function rgb(color: string): [number, number, number] {
   return out;
 }
 
+const SAND = ['#8f8a5c', '#dcc99a', '#f1e2b8'] as const;
+
 /** Sandweg, der sich durch die Heide windet. Er hängt nur vom Ort ab und läuft über Grenzen weiter. */
-export function sandPath(ctx: Ctx, cam: Camera, s: Strip, p: Palette, base: number, swing: number, width: number, phase: number): void {
+export function sandPath(ctx: Ctx, cam: Camera, s: Strip, p: Palette, base: number, swing: number, width: number, phase: number, colors: readonly [string, string, string] = SAND): void {
   if (s.lo >= s.hi) return;
   const point = (k: number, extra: number) => {
     const id = s.seg.index * CELLS + k;
-    const d = Math.min(floorAt(s, k), base + swing * (Math.sin(id * 0.085 + phase) + 0.45 * Math.sin(id * 0.23 + phase * 2.7)) + extra);
+    const d = Math.min(floorAt(s, k), wayDepth(id, base, swing, phase) + extra);
     return [px(s, k, d), py(s, k, d)] as const;
   };
   const far = 0.45 + Math.min(1.6, base / 90);
   ctx.lineCap = 'round';
-  for (const [grow, color, offset] of [[1.9, '#8f8a5c', 0], [1, '#dcc99a', 0], [0.34, '#f1e2b8', -0.4]] as const) {
+  for (const [grow, color, offset] of [[1.9, colors[0], 0], [1, colors[1], 0], [0.34, colors[2], -0.4]] as const) {
     ctx.strokeStyle = lit(color, p);
     ctx.lineWidth = width * grow * far * cam.ui;
     ctx.beginPath();
