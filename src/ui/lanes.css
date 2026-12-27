@@ -6,9 +6,9 @@ body.lesson #lanes { top: 112px; }
 #lanes canvas { display: block; position: static; width: 100%; height: 52px; }
 #lanes-key { display: block; opacity: 0.85; text-align: right; }
 #lanes-key:empty { display: none; }
-/* Am Handy hochkant über den Knöpfen rechts, quer unten in der Mitte. Oben stehen dort die Meldungen. */
+/* Am Handy hochkant links über den Knöpfen (rechts steht die Reisekarte), quer unten in der Mitte. */
 @media (pointer: coarse) {
-  #lanes { width: min(220px, 58vw); padding: 3px 8px; top: auto; right: max(12px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 182px); }
+  #lanes { width: min(220px, 58vw); padding: 3px 8px; top: auto; right: auto; left: max(12px, env(safe-area-inset-left)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 182px); }
   #lanes canvas { height: 40px; }
   body.lesson #lanes { top: auto; }
 }
