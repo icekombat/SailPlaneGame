@@ -25,7 +25,6 @@
   /* „Freier Flug“ passt auch mit der Flugzeugzeile und „Echter Flug“ ohne Rollen auf 375 × 667. */
   #free { gap: 9px; padding-block: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-bottom)); }
   #free h2 { font-size: 27px; }
-  #free .picker { gap: 7px 14px; }
   #free #weather-list { gap: 5px; margin-top: 0; }
   .screen .plane-pick { gap: 10px; padding: 5px 11px; font-size: 15px; }
   .plane-pick svg { width: 54px; height: 25px; }
@@ -34,9 +33,6 @@
   .tanks { padding: 2px; }
   .screen .tanks button { padding: 5px 9px; font-size: 13.5px; }
   .tanks ~ u, .plane-pick:not(:only-child) u { display: none; }
-  #free .actions { flex-wrap: wrap; gap: 7px; }
-  #free .actions button { padding-block: 11px; }
-  #free .actions .second { flex: 1 1 auto; padding: 10px; font-size: 14.5px; white-space: nowrap; }
 }
 @media (max-height: 480px) {
   .screen .plane-pick { padding: 3px 14px; font-size: 14.5px; }
@@ -45,7 +41,6 @@
   .plane-pick i { font-size: 12.5px; }
   .screen .tanks button { padding: 3px 10px; font-size: 13px; }
   #free { gap: 5px; }
-  #free .actions .second { padding-inline: 18px; }
   /* Rechts neben den Instrumenten erscheinen hier die Wahrzeichen. */
   #water { top: calc(100% + 7px); bottom: auto; left: 76px; }
 }
