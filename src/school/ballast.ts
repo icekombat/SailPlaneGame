@@ -4,50 +4,53 @@ import { TUNING } from '../config/tuning';
 import type { Game } from '../core/game';
 import { clamp } from '../core/math';
 import { NO_CONTROLS, type Controls } from '../core/state';
-import { performanceOf, polarOf } from '../flight/polar';
+import { performanceOf } from '../flight/polar';
 import { above, circling, flyRival, told, type FlightLesson } from './lesson';
 
 /** Bei keinem anderen Muster macht volles Wasser so viel aus. */
 const PLANE = PLANES.discus;
-const TANK = waterFor(PLANE);
-export const kmh = (speed: number) => Math.round(speed * TUNING.display.speedToKmh);
-/** Fahrt des besten Gleitens, gerundet, weil der Fahrtmesser um 1 bis 2 km/h schwankt */
-const best = (water: number) => Math.round(kmh(polarOf(PLANE, water).bestSpeed) / 5) * 5;
-export const WET = best(TANK);
-export const DRY = best(0);
+export const TANK = waterFor(PLANE);
 
 /** Ort des einzigen Barts weit und breit. Er gehört zum Seed. */
 export const THERMAL = 43_489;
 const FROM = THERMAL - 9000;
 /** Hier beginnt der Flug, und auf diese Höhe soll man im Bart wieder zurück. */
 export const TOP = 900;
-/** So hoch kommt man ungefähr am Bart an. */
-const ARRIVAL = 600;
 /** Wer so weit davor schon fast trocken ist, hat den Vorsprung verschenkt. */
 const TOO_EARLY = THERMAL - 2500;
 /** Ab hier zählt nur noch, wer besser steigt. */
 export const NEAR = THERMAL - 700;
+/** Hier etwa steigt die Luft am stärksten: der Augenblick zum Einkreisen */
+const CIRCLE_AT = THERMAL - 40;
+/** Das leichte Flugzeug kreist etwas später ein und zentriert nicht. So gewinnt, wer mitmacht, auch ohne Feingefühl. */
+const RIVAL_AT = THERMAL + 60;
+/** So lange kreist man schwer, bis der Lehrer anhält: gut eine Runde */
+const FEEL = 2.6;
 
 export const height = ({ state: { glider: g }, world }: Game) => g.alt - world.heightAt(g.x);
+const near = ({ state: { glider: g } }: Game) => Math.abs(g.x - THERMAL) < 600;
+const lifting = ({ state: { glider: g } }: Game) => g.lift > 20;
 
-/** Geradeaus bis in den Bart, dann kreisen und beim stärksten Steigen zentrieren, auf Wunsch mit etwas Verspätung. */
-export function climb({ state: s }: Game, reaction = 0): () => Controls {
-  let last = 0;
-  let due = Infinity;
-  const wanted = (): boolean => {
-    const { lift, reading } = s.glider;
-    const falling = lift < last;
-    last = lift;
-    if (s.phase === 'flying') return lift > 20 && falling;
-    if (s.phase !== 'circling' || s.circle!.time < TUNING.circle.period) return false;
-    const known = s.circle!.samples.filter((v): v is number => v !== null);
-    const [low, top] = [Math.min(...known), Math.max(...known)];
-    return top - low > 12 && reading > top - (top - low) * 0.08;
-  };
+/** Geradeaus bis in den Bart, dort einkreisen und dann beim stärksten Steigen zentrieren. */
+function climb({ state: s }: Game): () => Controls {
   return () => {
-    if (wanted() && due === Infinity) due = s.time + reaction;
-    const action = s.time >= due;
-    if (action) due = Infinity;
+    const { x, lift, reading } = s.glider;
+    let action = s.phase === 'flying' && x >= CIRCLE_AT && lift > 20;
+    if (s.phase === 'circling' && s.circle!.time >= TUNING.circle.period) {
+      const known = s.circle!.samples.filter((v): v is number => v !== null);
+      const [low, top] = [Math.min(...known), Math.max(...known)];
+      action = top - low > 12 && reading > top - (top - low) * 0.08;
+    }
+    return { ...NO_CONTROLS, action };
+  };
+}
+
+/** Das Vergleichsflugzeug: einmal einkreisen und dann brav weiterkreisen */
+function plain({ state: s }: Game): () => Controls {
+  let circled = false;
+  return () => {
+    const action = !circled && s.phase === 'flying' && s.glider.x >= RIVAL_AT;
+    circled ||= action;
     return { ...NO_CONTROLS, action };
   };
 }
@@ -55,7 +58,6 @@ export function climb({ state: s }: Game, reaction = 0): () => Controls {
 export interface Moment {
   x: number;
   height: number;
-  speed: number;
 }
 
 let track: Moment[] | null = null;
@@ -64,7 +66,7 @@ function rivalTrack(): Moment[] {
   if (track) return track;
   const flight: Moment[] = [];
   let game: Game;
-  const note = () => flight.push({ x: game.state.glider.x, height: height(game), speed: game.state.glider.speed });
+  const note = () => flight.push({ x: game.state.glider.x, height: height(game) });
   flyRival(ballast, (g) => {
     game = g;
     note();
@@ -78,22 +80,24 @@ export function rivalNow({ state }: Game): Moment {
   return flight[clamp(Math.round((state.time - ballast.time) / TUNING.step), 0, flight.length - 1)];
 }
 
-/** Wie hoch das leichte Flugzeug sein wird, wenn es an diese Stelle kommt */
-export const rivalHeightAt = (x: number) => (rivalTrack().find((m) => m.x >= x) ?? rivalTrack()[0]).height;
-
 const isUp = (x: number, h: number) => x > NEAR && h >= TOP;
+
+/**
+ * Warum der Lehrer an zwei Stellen nicht anhält, wenn der Schüler schon weiter ist, und warum ein Fehlschlag
+ * verschieden klingt: Schritte und Texte kennen das Spiel nicht, `when` und `judge` merken es sich hier.
+ */
+const seen = { circled: false, dumped: false, reason: 'kept' as 'kept' | 'still' | 'out' | 'slow' };
 
 export const ballast: FlightLesson = {
   ...told('ballast'),
   keys: ['up', 'down', 'action', 'exit', 'dump'],
-  success: `Schwer gleitet man schneller, leicht steigt man besser. Am weitesten kommt der ${PLANE.name} voll mit rund ${WET} km/h, leer mit ${DRY}. Bei starkem Steigen behält man das Wasser, vor der Landung lässt man es ab.`,
+  success: 'Mit Wasser warst du schneller da. Ohne Wasser bist du flott gestiegen.',
   weather: 'cumulus',
   seed: 21145,
   // Ein einzelner schwacher Bart, sonst nichts, was trägt
   region: { ...REGIONS.heide, streets: 0, ridges: 0, gaps: 0.8, thermals: 0.26 },
   plane: { id: PLANE.id, wet: true },
-  // Reagiert wie ein geübter Mensch, nicht wie eine Maschine: So bleibt Zeit, das Ablassen in Ruhe zu finden.
-  rival: { id: PLANE.id, name: 'ohne Wasser', pilot: (game) => climb(game, 0.35) },
+  rival: { id: PLANE.id, name: 'ohne Wasser', pilot: (game) => plain(game) },
   style: 'own',
   pilot(game) {
     const steer = climb(game);
@@ -109,9 +113,45 @@ export const ballast: FlightLesson = {
     game.state.airfieldsPassed = game.world.nextAirfield(FROM).index - 1;
     return above(game, FROM, TOP);
   },
+  steps: [
+    { say: 'Deine Flügel sind voll Wasser. Das andere Flugzeug ist leer.', spot: 'water', wait: 'ok' },
+    { say: 'Schau zurück: Schwer bist du schneller.', spot: 'live', until: (_, s) => s > 4.5 },
+    {
+      get say() {
+        return seen.circled ? 'Gut, du kreist schon. Das Gewicht merkst du gleich.' : 'Es steigt! Drück {action}, dann kreist du hier.';
+      },
+      key: 'action',
+      get wait() {
+        return seen.circled ? undefined : 'key';
+      },
+      wrong: 'Fast! Diesmal brauchst du {action}.',
+      when(game) {
+        const { phase, glider: g } = game.state;
+        seen.circled = phase === 'circling';
+        return seen.circled ? near(game) : g.x >= CIRCLE_AT && lifting(game);
+      },
+    },
+    {
+      get say() {
+        return seen.dumped ? 'Dein Wasser läuft schon aus. Gleich steigst du besser.' : 'Jetzt stört das Gewicht beim Steigen. Lass das Wasser mit {dump} ab.';
+      },
+      key: 'dump',
+      spot: 'live',
+      get wait() {
+        return seen.dumped ? undefined : 'key';
+      },
+      wrong: 'Fast! Diesmal brauchst du {dump}.',
+      when(game) {
+        const { phase, phaseTime, glider: g } = game.state;
+        seen.dumped = !g.water || !!g.dumping;
+        return phase === 'circling' && near(game) && phaseTime > (seen.dumped ? 0.5 : FEEL);
+      },
+    },
+    { say: 'Prima! Schau auf die Balken: Wer ist zuerst oben?', spot: 'live', until: (_, s) => s > 3 },
+  ],
   progress(game) {
     const way = clamp((game.state.glider.x - FROM) / (NEAR - FROM), 0, 1);
-    return way < 1 ? way / 2 : 0.5 + clamp((height(game) - ARRIVAL) / (TOP - ARRIVAL), 0, 1) / 2;
+    return way < 1 ? way / 2 : 0.5 + clamp((height(game) - 600) / (TOP - 600), 0, 1) / 2;
   },
   end: () => THERMAL + 1300,
   judge(game) {
@@ -119,32 +159,42 @@ export const ballast: FlightLesson = {
     if (phase === 'rollout' || phase === 'finished') return 'ground';
     if (isUp(g.x, height(game))) return 'done';
     const other = rivalNow(game);
-    if (isUp(other.x, other.height) || time - ballast.time > ballast.longest!) return 'late';
+    if (isUp(other.x, other.height) || time - ballast.time > ballast.longest!) {
+      // Wer weitab kreist, dem hilft kein Rat zum Wasser.
+      if (phase === 'circling' && !near(game)) seen.reason = 'still';
+      else seen.reason = g.water! > TANK / 4 && !g.dumping ? 'kept' : phase !== 'circling' ? 'out' : 'slow';
+      return 'late';
+    }
     if (g.x > ballast.end(game)) return 'past';
     return g.water! < TANK / 4 && g.x < TOO_EARLY ? 'low' : null;
   },
   failures: {
     // Kein eigener Grund im Fundament: `low` heißt hier, dass zu wenig Wasser an Bord ist.
-    low: 'Das Wasser war zu früh weg. Ohne Ballast bist du nicht schneller als das andere Flugzeug. Behalte es bis zur Wolke.',
-    late: 'Das leichte Flugzeug war vor dir oben. Mit Wasser steigst du hier kaum: Lass es gleich nach dem Einkreisen ab, dann zentriere.',
-    past: 'Du bist am Aufwind vorbeigeflogen. Kreise unter der Wolke ein, sobald es steigt.',
-    ground: 'Diesmal ging es bis zum Boden. Flieg ruhig geradeaus bis unter die Wolke. Erst dort lohnt sich das Kreisen.',
+    low: 'Das Wasser war zu früh weg. Behalte es, bis du unter der Wolke kreist.',
+    get late() {
+      return {
+        kept: 'Mit vollen Flügeln steigst du kaum. Drück im Aufwind {dump}.',
+        still: 'Dort steigt nichts. Kreise erst, wenn du den hellen Ton hörst.',
+        out: 'Das leichte Flugzeug war zuerst oben. Bleib im Kreis, solange es steigt.',
+        slow: 'Ganz knapp! Drück {action}, sobald der Ton am höchsten ist.',
+      }[seen.reason];
+    },
+    past: 'Du bist am Aufwind vorbeigeflogen. Drück {action}, sobald es steigt.',
+    ground: 'Diesmal ging es bis zum Boden. Kreise nur dort, wo es steigt.',
   },
   coach(game, action) {
     const { phase, time, glider: g } = game.state;
     if (phase === 'circling') {
-      if (g.x < NEAR) return 'Hier steigt nichts. Flieg weiter geradeaus bis zur Wolke';
-      if (g.dumping) return 'Das Wasser läuft aus. Gleich steigst du besser';
-      return g.water ? 'Zu schwer für den schwachen Aufwind: Jetzt Wasser ablassen' : circling(game, action)!;
+      if (!near(game)) return 'Hier steigt nichts. Mit {exit} fliegst du weiter.';
+      if (g.dumping) return 'Das Wasser läuft aus. Gleich steigst du besser.';
+      return g.water ? 'Zu schwer zum Steigen: {dump} lässt das Wasser ab.' : circling(game, action)!;
     }
-    if (g.lift > 20) return `Es steigt! ${action}: einkreisen`;
-    if (g.x > THERMAL) return 'Du bist schon durch den Aufwind hindurch';
-    if (g.brakes > 0.5) return 'Bremsklappen wieder rein, sie kosten dich viel Höhe';
+    if (lifting(game)) return `Es steigt! ${action}: kreisen`;
+    if (g.x > THERMAL) return 'Du bist schon am Aufwind vorbei.';
+    if (g.dumping && g.x < TOO_EARLY) return 'Zu früh! {dump} macht das Wasser wieder zu.';
     const ratio = g.speed / performanceOf(g).bestSpeed;
-    if (ratio > 1.35 || ratio < 0.8) return 'Lass das Steuer los: So gleitest du von selbst am weitesten';
-    if (g.dumping && g.x < TOO_EARLY) return 'Zu früh! Schließ das Wasser wieder, es macht dich schnell';
-    if (g.x > THERMAL - 2000) return 'Gleich kommt der Aufwind. Einkreisen, sobald es steigt';
-    if (time - ballast.time < 5) return 'Volle Tanks: Du gleitest schneller als das leichte Flugzeug';
-    return 'Ihr sinkt je Kilometer fast gleich viel. Du bist nur früher da';
+    if (ratio > 1.35 || ratio < 0.8) return 'Lass los: So fliegst du von selbst am weitesten.';
+    if (g.x > THERMAL - 2000) return 'Gleich kommt der Aufwind. Warte, bis es steigt.';
+    return time - ballast.time < 9 ? 'Volle Flügel: Du bist schneller als das leichte Flugzeug.' : 'Du bist weit voraus. Lass das Flugzeug einfach fliegen.';
   },
 };

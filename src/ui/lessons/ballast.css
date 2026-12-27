@@ -1,16 +1,32 @@
+/* Lektion „Wasser im Flügel“: zwei Höhenbalken, dazwischen nichts, was man lesen müsste */
 #lesson-art .water { fill: #2f8fd8; }
-#lesson-live .duel { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 14px; font-variant-numeric: tabular-nums; }
-#lesson-live .duel span { white-space: nowrap; }
-#lesson-live .duel span:not(:nth-child(3n + 1)) { text-align: right; }
-/* Das leichte Flugzeug so blau wie sein Geist am Himmel */
-#lesson-live .duel span:nth-child(3n) { color: #a9cdf5; }
-#lesson-live .duel span:nth-child(3n + 2) { min-width: 4.6em; font-weight: 700; }
-#lesson-live .lead { margin-top: 5px; padding-top: 5px; border-top: 1px solid rgb(255 255 255 / 22%); color: #ffd36b; font-weight: 700; }
-#lesson-live .lead.behind { color: #ffb27a; }
+#lesson-live:has(.bw) { width: 190px; text-align: center; }
+.bw { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; height: 130px; padding: 0 14px; }
+.bw-bar { position: relative; border-radius: 6px 6px 0 0; background: rgb(255 255 255 / 14%); }
+.bw-bar i { position: absolute; inset: auto 0 0; border-radius: 6px 6px 0 0; transition: height 0.15s linear; }
+.bw-you i { background: #ffb15c; }
+.bw-you i.bw-wet { background: linear-gradient(#ffb15c 55%, #3f97dd 55%); }
+.bw-other i { background: #a9cdf5; }
+.bw-bar i.bw-rising::after { content: '▲'; position: absolute; left: 0; right: 0; top: 2px; color: #14263b; font-size: 13px; font-style: normal; line-height: 1; }
+.bw-oben { position: absolute; left: 0; right: 0; z-index: 1; border-top: 2px dashed #ffd36b; }
+.bw-oben span { position: absolute; left: 50%; bottom: 1px; translate: -50% 0; color: #ffd36b; font-size: 11px; font-weight: 700; }
+.bw-names { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 4px; padding: 0 14px; line-height: 1.15; }
+.bw-names b, .bw-names small { display: block; white-space: nowrap; }
+.bw-names b { font-size: 13px; }
+.bw-names small { font-size: 11.5px; }
+.bw-lead { margin-top: 5px; color: #ffd36b; font-weight: 700; }
+.bw-lead.bw-behind { color: #ffb27a; }
 /* Jetzt ist der Augenblick: Die Taste zum Ablassen leuchtet, am Rechner beim Instrument und am Handy bei den Daumen. */
-body:has(.duel.now) :is(#water, #water-key) { box-shadow: 0 0 0 3px #ffd36b; }
+body:has(.bw.bw-now) :is(#water, #water-key) { box-shadow: 0 0 0 3px #ffd36b; }
 @media (pointer: coarse), (max-width: 760px), (max-height: 480px) {
-  #lesson-live .duel { gap: 1px 8px; }
-  #lesson-live .duel span:nth-child(3n + 2) { min-width: 0; }
-  #lesson-live .lead { margin-top: 3px; padding-top: 3px; }
+  #lesson-live:has(.bw) { width: 138px; }
+  .bw { height: 70px; gap: 8px; padding: 0 6px; }
+  .bw-names { gap: 8px; padding: 0 2px; }
+  .bw-names b { font-size: 11.5px; }
+  .bw-names small { font-size: 10px; }
+  .bw-lead { margin-top: 2px; font-size: 12px; }
+  .bw-oben span { font-size: 9.5px; }
+}
+@media (max-height: 480px) {
+  .bw { height: 54px; }
 }
