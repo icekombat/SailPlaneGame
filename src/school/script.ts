@@ -151,6 +151,13 @@ export const SCRIPT: Record<LessonId, Script> = {
     rule: 'Kräftig und schmal: eng. Schwach und breit: weit.',
     words: [{ word: 'Enger Kreis', means: 'Du liegst steiler. Du bleibst innen, sinkst aber mehr.' }],
   },
+  seite: {
+    name: 'Drehrichtung',
+    idea: 'Ein Schraubverschluss geht nur in eine Richtung auf. Beim Kreisen zählt die Seite auch.',
+    goal: 'Dreh richtig herum und steig auf 1000 m',
+    rule: 'Fällt der Ton gleich nach dem Eindrehen? Dann dreh andersherum.',
+    words: [{ word: 'Andersherum', means: 'Aus der Linkskurve in die Rechtskurve rollen, oder zurück.' }],
+  },
   weg: {
     name: 'Weg wählen',
     idea: 'An der Kasse stellst du dich in die schnellere Schlange. Am Himmel gibt es zwei Reihen Wolken.',
