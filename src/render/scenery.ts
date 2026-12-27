@@ -11,7 +11,7 @@ export interface Scenery {
   conifers: readonly [Sprite, Sprite, Sprite];
   /** Ab diesem Wert 0..1 steht Laubwald statt Nadelwald */
   leafy: number;
-  houses: 'plaster' | 'brick' | 'chalet' | 'timber';
+  houses: 'plaster' | 'brick' | 'chalet' | 'timber' | 'slate';
   /** Sandbänke im flachen Wasser, darauf liegen Seehunde */
   tidal: boolean;
   /** Was auf dem höchsten Punkt eines Rückens steht, wenn dort kein Wahrzeichen ist */
@@ -115,6 +115,15 @@ export const SCENERY: Record<RegionId, Scenery> = {
     houses: 'timber',
     cliffs: 'sandstone',
   },
+  thueringen: {
+    ...COMMON,
+    crops: { left: ['grain', 'bloom', 'rows'], middle: ['grain', 'bloom', 'plough', 'stubble', 'grain', 'mown'], right: ['plough', 'stubble', 'mown'] },
+    conifers: ['fir0', 'fir1', 'fir2'],
+    leafy: 0.66,
+    houses: 'slate',
+    wooded: 0.95,
+    lakes: 0.15,
+  },
   rhoen: {
     ...COMMON,
     houses: 'timber',
@@ -126,6 +135,16 @@ export const SCENERY: Record<RegionId, Scenery> = {
     houses: 'timber',
     wooded: 0.55,
     lakes: 0.8,
+  },
+  bayerwald: {
+    ...COMMON,
+    crops: MEADOWS,
+    conifers: ['fir0', 'snag', 'fir1'],
+    leafy: 0.82,
+    houses: 'chalet',
+    wooded: 1,
+    lakes: 0.75,
+    summit: { sprite: 'cross', size: 0.7, chance: 0.5 },
   },
   alb: {
     ...COMMON,

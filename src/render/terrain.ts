@@ -480,7 +480,9 @@ function house(ctx: Ctx, h: House, x: number, y: number, u: number, p: Palette) 
   ctx.fillRect(x0 - w * 0.22, y - 1.5, w * 1.2, 3);
   const brick = h.style === 'brick';
   const chalet = h.style === 'chalet';
-  const walls = brick ? ['#b4604a', '#a5543f', '#c17f62'] : ['#f3ead8', '#e6d5bb', '#dfe0da'];
+  // In Thüringen sind Dächer und oft auch Wände mit Schiefer gedeckt.
+  const slate = h.style === 'slate';
+  const walls = brick ? ['#b4604a', '#a5543f', '#c17f62'] : slate ? ['#f3ead8', '#76828f', '#e6e2d6'] : ['#f3ead8', '#e6d5bb', '#dfe0da'];
   ctx.fillStyle = lit(h.church ? (brick ? '#a9563f' : '#efe8da') : walls[h.tone], p);
   ctx.fillRect(x0, y - tall, w, tall);
   // Die sonnenabgewandte Seite liegt im Schatten.
@@ -517,7 +519,7 @@ function house(ctx: Ctx, h: House, x: number, y: number, u: number, p: Palette) 
     ctx.fillStyle = lit('#8a7263', p);
     ctx.fillRect(x + w * 0.2, y - tall - rise * 0.92, u * 0.13, rise * 0.6);
   }
-  const roof = onion ? ['#4d7a6c', '#6b9c8b'] : h.church ? ['#5d6670', '#76818c'] : brick && h.roof ? ['#6b5a47', '#8f7a5e'] : chalet ? ['#5a4436', '#7a6250'] : h.roof ? ['#8b4236', '#a55243'] : ['#a34c36', '#c4654a'];
+  const roof = onion ? ['#4d7a6c', '#6b9c8b'] : h.church ? ['#5d6670', '#76818c'] : slate ? ['#3d4753', '#596573'] : brick && h.roof ? ['#6b5a47', '#8f7a5e'] : chalet ? ['#5a4436', '#7a6250'] : h.roof ? ['#8b4236', '#a55243'] : ['#a34c36', '#c4654a'];
   ctx.fillStyle = lit(roof[1], p);
   ctx.beginPath();
   ctx.moveTo(x - w * eave, y - tall + 0.5);

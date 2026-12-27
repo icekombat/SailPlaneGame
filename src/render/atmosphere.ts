@@ -34,8 +34,12 @@ const AIR: Record<RegionId, Air & { veil: Veil }> = {
   // Kühl und windig
   harz: { top: [50, 112, 176], mid: [138, 180, 204], low: [218, 228, 230], far: [140, 168, 186], amount: 0.85, veil: { seed: 97, alpha: 0.85, y: 0.02 } },
   sachsen: { top: [52, 122, 190], mid: [144, 188, 214], low: [240, 233, 214], far: [172, 186, 190], amount: 0.8, veil: { seed: 17, alpha: 0.5, y: 0.05 } },
+  // Klare Höhenluft über dunklem Wald, dahinter Schleier
+  thueringen: { top: [56, 120, 184], mid: [140, 182, 210], low: [228, 232, 224], far: [142, 170, 188], amount: 0.85, veil: { seed: 127, alpha: 0.65, y: 0.04 } },
   rhoen: { top: [38, 118, 200], mid: [116, 180, 228], low: [222, 236, 240], far: [146, 184, 210], amount: 0.8, veil: { seed: 41, alpha: 0.6, y: 0.03 } },
   eifel: { top: [46, 124, 192], mid: [134, 188, 216], low: [224, 234, 224], far: [150, 184, 188], amount: 0.8, veil: { seed: 109, alpha: 0.55, y: 0.06 } },
+  // Tiefblaue Waldferne, Kamm hinter Kamm
+  bayerwald: { top: [34, 96, 170], mid: [112, 164, 206], low: [208, 222, 232], far: [112, 148, 184], amount: 0.9, veil: { seed: 137, alpha: 0.5, y: 0.01 } },
   alb: { top: [48, 122, 196], mid: [138, 190, 222], low: [234, 237, 224], far: [160, 188, 198], amount: 0.8, veil: { seed: 53, alpha: 0.5, y: 0.08 } },
   // Kühle Waldluft
   schwarzwald: { top: [42, 104, 172], mid: [128, 176, 204], low: [212, 227, 226], far: [134, 170, 186], amount: 0.85, veil: { seed: 61, alpha: 0.4, y: 0.0 } },

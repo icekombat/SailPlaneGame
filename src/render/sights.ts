@@ -479,6 +479,117 @@ const PAINTERS: Record<SightId, Painter> = {
     pillar(ctx, c, 0, 0.13, 0.26);
     blob(ctx, c('#3f6b3f'), [[-0.94, 0.99, 0.06], [-0.8, 1, 0.045], [0.9, 0.95, 0.06], [0.78, 0.95, 0.04], [-0.55, 0.04, 0.09], [0.6, 0.04, 0.1], [-0.12, 0.02, 0.07], [0.18, 0.03, 0.07]]);
   },
+  wartburg(ctx, c) {
+    // Schmaler, steiler Felsrücken im Wald
+    shape(ctx, c('#3f6440'), [[-1.15, -0.03], [1.15, -0.03], [0.82, 0.2], [0.5, 0.36], [-0.62, 0.36], [-0.86, 0.2]]);
+    blob(ctx, c('#2f5a3c'), [[-0.9, 0.08, 0.12], [-0.62, 0.2, 0.11], [0.86, 0.09, 0.12], [0.6, 0.2, 0.1], [-0.2, 0.06, 0.1], [0.25, 0.07, 0.11]]);
+    shape(ctx, c('#b9a889'), [[-0.5, 0.22], [0.42, 0.2], [0.55, 0.4], [-0.66, 0.4]]);
+    // Vorburg mit Fachwerk links, der Palas mit Rundbogenfenstern rechts
+    wall(ctx, c, -0.42, 0.24, 0.4, 0.54, '#efe6d0', '#bfb59e', 0.15);
+    line(ctx, c('#5a3524'), 0.012, [[-0.66, 0.47, -0.18, 0.47], ...[-0.64, -0.52, -0.4, -0.28, -0.2].map((x) => [x, 0.4, x, 0.54] as const)]);
+    roof(ctx, c, -0.42, 0.27, 0.54, 0.13, ...SLATE, 0.2);
+    tower(ctx, c, -0.66, 0.06, 0.62, 0.14, ['#cfc0a0', '#9c8f76'], SLATE, 0.4);
+    wall(ctx, c, 0.3, 0.3, 0.4, 0.62, '#d9c9a5', '#a89878', 0.12);
+    roof(ctx, c, 0.3, 0.32, 0.62, 0.13, ...TILE, 0.26);
+    windows(ctx, c, 0.08, 0.54, 0.43, 7, 0.03, 0.06);
+    windows(ctx, c, 0.08, 0.54, 0.52, 7, 0.03, 0.06);
+    // Der hohe Bergfried mit dem goldenen Kreuz
+    wall(ctx, c, -0.06, 0.11, 0.4, 0.84, '#dccdab', '#a39373');
+    for (const x of [-0.15, -0.06, 0.03]) wall(ctx, c, x, 0.022, 0.84, 0.88, '#dccdab', '#a39373');
+    roof(ctx, c, -0.06, 0.08, 0.84, 0.08, '#8f9a92', '#66716b');
+    windows(ctx, c, -0.04, -0.04, 0.68, 1, 0.05, 0.08);
+    line(ctx, c('#e8c25a'), 0.022, [[-0.06, 0.9, -0.06, 1.04], [-0.11, 0.99, -0.01, 0.99]]);
+  },
+  inselsberg(ctx, c) {
+    footShadow(ctx, 0.7);
+    // Zwei Sendemasten, der Aussichtsturm und die Berggasthöfe
+    for (const [x, h] of [[-0.3, 1], [0.34, 0.84]] as const) {
+      wall(ctx, c, x, 0.05, 0, h * 0.55, '#e3e1da', '#a5a39b');
+      for (let n = 0; n < 5; n++) wall(ctx, c, x, 0.028 - n * 0.003, h * (0.55 + n * 0.09), h * (0.64 + n * 0.09), n % 2 ? '#f6f1e6' : '#c33f38', n % 2 ? '#c4c1b9' : '#8f2f2a');
+      wall(ctx, c, x, 0.095, h * 0.55, h * 0.59, '#c8c5bb', '#8f8d86');
+      blob(ctx, c('#dfe4e6'), [[x - 0.07, h * 0.66, 0.035], [x + 0.07, h * 0.62, 0.03]]);
+    }
+    wall(ctx, c, 0.02, 0.075, 0, 0.42, '#cbbfa5', '#978b74');
+    roof(ctx, c, 0.02, 0.095, 0.42, 0.14, ...SLATE);
+    windows(ctx, c, 0.04, 0.04, 0.28, 1, 0.035, 0.07);
+    for (const [x, half] of [[-0.62, 0.2], [0.66, 0.18]] as const) {
+      wall(ctx, c, x, half, 0, 0.17, '#e9e2d0', '#b3ac9b', 0.2);
+      roof(ctx, c, x, half * 1.1, 0.17, 0.12, ...SLATE, half * 0.6);
+      windows(ctx, c, x - half * 0.5, x + half * 0.7, 0.05, 4, 0.03, 0.05);
+    }
+  },
+  schneekopf(ctx, c) {
+    footShadow(ctx, 0.55);
+    // Die Hütte am Fuß
+    wall(ctx, c, -0.46, 0.24, 0, 0.18, '#8a603f', '#63432c', 0.2);
+    roof(ctx, c, -0.46, 0.28, 0.18, 0.15, ...SLATE, 0.1);
+    windows(ctx, c, -0.56, -0.32, 0.05, 4, 0.04, 0.06, '#f1dfae');
+    // Turm aus Stein mit bunten Klettergriffen und verglaster Kanzel
+    wall(ctx, c, 0.14, 0.13, 0, 0.8, '#b7b1a6', '#837e75', 0.4);
+    for (let n = 0; n < 16; n++) blob(ctx, c(['#d6493a', '#e8b53c', '#4f86a8', '#5d9a55'][n % 4]), [[0.11 + 0.13 * ((n * 7) % 5) / 5, 0.07 + n * 0.044, 0.016]]);
+    wall(ctx, c, 0.14, 0.19, 0.8, 0.83, '#d5d1c6', '#99968d');
+    wall(ctx, c, 0.14, 0.15, 0.83, 0.93, '#8fb4c6', '#66899b');
+    line(ctx, c('#59656d'), 0.012, [0.04, 0.14, 0.24].map((x) => [x, 0.83, x, 0.93] as const));
+    wall(ctx, c, 0.14, 0.19, 0.93, 0.955, '#d5d1c6', '#99968d');
+    line(ctx, c('#59656d'), 0.012, [[0.14, 0.955, 0.14, 1.04]]);
+  },
+  arber(ctx, c) {
+    footShadow(ctx, 0.9);
+    // Felsen auf der kahlen Kuppe
+    for (const [x, w, h] of [[-0.86, 0.14, 0.14], [0.88, 0.13, 0.11], [0.05, 0.16, 0.1]] as const) pillar(ctx, c, x, w, h, '#b9b6aa', '#7f7d74');
+    // Die beiden Radartürme mit ihren weißen Kuppeln
+    for (const [x, s] of [[-0.45, 1], [0.44, 0.86]] as const) {
+      wall(ctx, c, x, 0.13 * s, 0, 0.58 * s, '#d8d4c8', '#9d988c', 0.4);
+      windows(ctx, c, x + 0.02, x + 0.02, 0.2 * s, 1, 0.04, 0.18 * s);
+      wall(ctx, c, x, 0.19 * s, 0.56 * s, 0.6 * s, '#c3c6c6', '#8f9395');
+      blob(ctx, c('#b9c4cb'), [[x, 0.78 * s, 0.22 * s]]);
+      blob(ctx, c('#e3eaec'), [[x + 0.03 * s, 0.8 * s, 0.18 * s]]);
+      blob(ctx, c('#fbfcf9'), [[x + 0.06 * s, 0.83 * s, 0.11 * s]]);
+    }
+    // Gipfelkreuz
+    line(ctx, c('#5b4331'), 0.028, [[0.02, 0.08, 0.02, 0.5], [-0.08, 0.4, 0.12, 0.4]]);
+  },
+  lusen(ctx, c) {
+    // Blockmeer: viele kantige Felsblöcke, oben das Kreuz
+    const tones = [['#c4c1b4', '#8a887e'], ['#b3b0a3', '#7c7a71'], ['#d2cfc2', '#96948a']] as const;
+    for (let row = 0; row < 8; row++) {
+      const half = 1.12 - row * 0.13;
+      const count = Math.round(half * 9) + 1;
+      for (let n = 0; n < count; n++) {
+        const k = (row * 13 + n * 7) % 11;
+        const x = -half + (2 * half * (n + 0.5)) / count + (k - 5) * 0.012;
+        const y = row * 0.075 - 0.02 + (k % 3) * 0.012;
+        const w = 0.085 + (k % 4) * 0.014;
+        const h = 0.075 + (k % 5) * 0.012;
+        const [light, dark] = tones[(row + n) % 3];
+        shape(ctx, c(light), [[x - w, y], [x + w, y], [x + w * 0.75, y + h * 0.8], [x + w * 0.1, y + h], [x - w * 0.8, y + h * 0.7]]);
+        shape(ctx, c(dark), [[x - w, y], [x - w * 0.2, y], [x - w * 0.35, y + h * 0.82], [x - w * 0.8, y + h * 0.7]]);
+      }
+    }
+    line(ctx, c('#5b4331'), 0.028, [[0.02, 0.6, 0.02, 1], [-0.1, 0.88, 0.14, 0.88]]);
+    // Ein paar junge Fichten am Rand
+    for (const x of [-1.2, -1.04, 1.1, 1.22]) shape(ctx, c('#2f5a3c'), [[x - 0.07, 0], [x + 0.07, 0], [x, 0.22 + Math.abs(x) * 0.04]]);
+  },
+  baumei(ctx, c) {
+    footShadow(ctx, 0.55);
+    // Alte Bäume stehen mitten im Turm.
+    for (const [x, h] of [[-0.14, 0.78], [0.12, 0.7]] as const) shape(ctx, c('#2f5a3c'), [[x - 0.14, 0.1], [x + 0.14, 0.1], [x, h]]);
+    const half = (y: number) => 0.46 * Math.sin(Math.PI * (0.18 + 0.68 * y)) ** 0.9;
+    // Das Ei aus Holzlamellen, durch die man hindurchsieht
+    const wood = c('#c59a62');
+    line(ctx, wood, 0.022, [-1, -0.72, -0.4, 0.4, 0.72, 1].flatMap((k) => [0, 1, 2, 3, 4, 5].map((n) => [k * half(n / 6.4), n / 6.4, k * half((n + 1) / 6.4), (n + 1) / 6.4] as const)));
+    // Der Weg windet sich außen nach oben.
+    ctx.strokeStyle = c('#8a6238');
+    ctx.lineWidth = 0.032;
+    for (const y of [0.14, 0.3, 0.46, 0.62, 0.78]) {
+      ctx.beginPath();
+      ctx.moveTo(-half(y), -y);
+      ctx.quadraticCurveTo(0, -y + 0.04, half(y + 0.1), -y - 0.1);
+      ctx.stroke();
+    }
+    wall(ctx, c, 0, half(0.93) * 1.1, 0.93, 0.96, '#d9b27a', '#a17c4a');
+    line(ctx, c('#6c482d'), 0.01, [[-half(0.93), 1, half(0.93), 1], [-half(0.93), 0.96, -half(0.93), 1], [0, 0.96, 0, 1], [half(0.93), 0.96, half(0.93), 1]]);
+  },
   radom(ctx, c) {
     footShadow(ctx, 0.45);
     wall(ctx, c, 0, 0.32, 0, 0.28, '#d2cdbf', '#9d988c');

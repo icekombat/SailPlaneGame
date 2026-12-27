@@ -5,6 +5,7 @@ import type { Pane } from './pane';
 import type { Layer } from './panorama';
 import { castle, house, lighthouse, STYLES, village } from './places';
 import { row } from './plains';
+import { BAYERWALD, THUERINGEN } from './woodlands';
 import { block, cones, domes, hills, longRidge, massif, peaks, rolling, scarp, tables } from './ranges';
 
 /** Reihen von hinten nach vorn, dazwischen alles, was sich bewegt */
@@ -257,6 +258,7 @@ export const VISTAS: Record<RegionId, Vista> = {
     steamer(0.18, 13),
     hills({ id: 6, parallax: 0.28, base: 0, up: 46, haze: 0.05, shape: rolling(200, 26), land: 'mixed', field: [80, 10], trees: { kind: 'fir', second: 'leaf', share: 0.5, size: 9.5 }, woods: 0.5, mist: 0 }),
   ],
+  thueringen: THUERINGEN,
   rhoen: [
     hills({ id: 1, parallax: 0.035, base: 44, up: 175, haze: 0.7, shape: domes(360, 150), land: 'meadow', field: [44, 9], trees: { kind: 'leaf', size: 4.5 }, woods: 0.45, bald: 26, mist: 0.36 }),
     hills({ id: 2, parallax: 0.08, base: 30, up: 150, haze: 0.44, shape: domes(350, 118), land: 'meadow', field: [40, 9], trees: { kind: 'leaf', second: 'fir', share: 0.3, size: 5.5 }, woods: 0.42, bald: 30, mist: 0.28 }),
@@ -289,6 +291,7 @@ export const VISTAS: Record<RegionId, Vista> = {
     }),
     hills({ id: 4, parallax: 0.27, base: 2, up: 46, haze: 0.05, shape: rolling(190, 30), land: 'meadow', field: [80, 10], trees: { kind: 'leaf', size: 10 }, woods: 0.36, mist: 0 }),
   ],
+  bayerwald: BAYERWALD,
   alb: [
     hills({ id: 1, parallax: 0.035, base: 42, up: 160, haze: 0.66, shape: scarp(136, 240), land: 'mixed', field: [46, 7], trees: { kind: 'leaf', size: 4.5 }, woods: 0.82, mist: 0.4 }),
     hills({
