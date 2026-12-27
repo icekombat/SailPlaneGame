@@ -30,7 +30,7 @@ Den Platz als Startbildschirm gibt es schon. Diese Ideen sind umgesetzt:
 Noch offen:
 
 - [ ] **Auf echten Handys ansehen und anhören:** Bisher nur in nachgestellten Bildschirmgrößen und ohne Ton geprüft. Fragen dazu stehen im [Spieltest](spieltest.md).
-- [ ] **Aufkleber behalten:** Wer einen unfertigen Deutschlandflug neu beginnt, verliert die Aufkleber am Anhänger.
+- [x] **Aufkleber behalten:** Wer einen unfertigen Deutschlandflug neu beginnt, verliert die Aufkleber am Anhänger.
 
 ## Vorschläge für später
 
