@@ -1,5 +1,7 @@
 import { cloudAt } from '../air/clouds';
 import { cloudBase, thermalPower } from '../air/day';
+import { warningAhead } from '../air/outlook';
+import { rescuesBetween } from '../air/rescue';
 import { streetAt } from '../air/streets';
 import { crestsBetween, waveTop } from '../air/waves';
 import { showerOnLeg, WEATHER, type WeatherKind } from '../air/weather';
@@ -196,6 +198,8 @@ export class Hud {
       if (g.alt > base - 90) return inCloud(game) ? `Hier drin steigt es weiter, aber du siehst nichts mehr. ${on}` : `Gleich zieht es dich in die Wolke. ${on} oder drinbleiben`;
       if (Math.max(...known) < 0) return this.touch ? 'Hier steigt nichts. „Weiter“ fliegen' : 'Hier steigt nichts. → weiterfliegen';
       if (g.lift < 20 && c.time > 4 && Math.max(...known) < 30) return this.touch ? 'Kaum noch Steigen. „Weiter“ fliegen' : 'Kaum noch Steigen. → weiterfliegen';
+      const ahead = c.time > 5 && warningAhead(game.air, g.x, s.time);
+      if (ahead) return ahead;
       return this.touch ? '„Zentrieren“ beim höchsten Ton, „Weiter“ zum Weiterfliegen' : 'Leertaste beim höchsten Ton: zentrieren   ·   → weiterfliegen';
     }
     if (s.phase !== 'flying') return '';
@@ -230,8 +234,9 @@ export class Hud {
     if (s.weather !== 'blue' && street && g.x < street.to - 900 && thermalPower(s.hour) > 0.3)
       return g.alt > cloudBase(s.hour, game.world.regionAt(s.glider.x)) * 0.62 ? 'Wolkenstraße! Einfach geradeaus, das ganze Band trägt' : 'Wolkenstraße: Weiter oben trägt sie';
     if (g.lift > 35) return `Steigen! ${act}: einkreisen`;
+    if (agl < 450 && thermalPower(s.hour) > 0.4 && rescuesBetween(game.world, g.x, g.x + 1500).length) return 'Staubwirbel voraus: Dort steigt es schwach. Einkreisen rettet dich';
     if (agl < 220) return 'Tief! Such dir einen Acker, meide Wald und Häuser';
     if (s.time < 22) return `${tipFor(s.weather, game.world.regionAt(s.glider.x))}. ${this.touch ? '▼ schneller, ▲ langsamer' : '↓ schneller, ↑ langsamer'}`;
-    return '';
+    return warningAhead(game.air, g.x, s.time) ?? '';
   }
 }

@@ -51,9 +51,17 @@ function patient(climbs: Climb[]): [Climb, Climb] | null {
   return null;
 }
 
+/** Wo der Flug kippte, mit den Zahlen dazu. */
+function tipped({ km, height, left, passed }: NonNullable<FlightAnalysis['tipping']>): string {
+  const start = `Bei km ${number(km)} bist du mit ${metres(height)} über dem Boden weitergeflogen.`;
+  if (passed) return `${start} Bei km ${number(passed.km)} stieg es noch mit ${number(passed.rate)} m/s, da bist du durchgeflogen.`;
+  return `${start} Auf den ${number(left)} km bis zur Landung brachte kein Aufwind mehr Höhe.`;
+}
+
 function hint(a: FlightAnalysis): string | null {
   if (a.circling < 0.1 && a.crossed && a.crossed.rate >= 2)
     return `Du bist ${a.circling ? 'kaum' : 'nie'} gekreist. Bei km ${number(a.crossed.km)} stieg die Luft mit ${number(a.crossed.rate)} m/s: Kreise an so einer Stelle ein.`;
+  if (a.tipping) return tipped(a.tipping);
   const share = a.centring?.basis === 'possible' ? a.centring.share : 1;
   const centre = `Beim Kreisen hast du ${percent(share)} des möglichen Steigens erreicht. Zentriere genau dann, wenn der Ton am höchsten ist.`;
   if (share < 0.55) return centre;
