@@ -15,6 +15,7 @@ import { drawForeground, drawGrass, drawPath, drawTree, drawTreeline } from './g
 import { layoutFor, type Layout, type Place } from './layout';
 import { drawKeepsakes, drawStickers, PhotoBoard, type Memories } from './memories';
 import { drawMapTable, drawMast, drawPerson, drawTaskBoard, drawTrailer, drawWindsock, type Dress } from './props';
+import { drawRadio } from './radio';
 import { Stage, type V2 } from './stage';
 
 export interface BaseView {
@@ -237,6 +238,7 @@ export class Airfield {
     drawStickers(s, tour.x, tour.z, view.memories.stages);
     drawMapTable(s, l.free.x, l.free.z);
     drawTaskBoard(s, l.daily.x, l.daily.z);
+    drawRadio(s, l.radio.x, l.radio.z);
   }
 
   /** Warmer Lichtfleck unter dem Ort, auf den man zeigt */
@@ -258,7 +260,7 @@ export class Airfield {
     const { x, z } = l[place];
     if (place === 'school') return { x: x + 5.5, z: z - 4, half: 6.5 };
     if (place === 'tour') return { x: x + 7, z, half: 7.5 };
-    return { x, z, half: { hangar: 11, badges: 4, daily: 2, free: 2.4, fly: 5, level: 1.8 }[place] };
+    return { x, z, half: { hangar: 11, badges: 4, daily: 2, free: 2.4, fly: 5, level: 1.8, radio: 1.2 }[place] };
   }
 
   /** Startbereites Flugzeug und die Menschen darum herum */
@@ -319,6 +321,7 @@ export class Airfield {
       free: of(l.free.x - 2.2, l.free.x + 2.2, 1.9, l.free.z),
       fly: of(l.fly.x - 3.4, l.fly.x + 3.4, 2.4, l.fly.z),
       level: of(l.level.x - 1.7, l.level.x + 1.5, 2, l.level.z),
+      radio: of(l.radio.x - 1.3, l.radio.x + 1.3, 2.4, l.radio.z),
     };
   }
 }
