@@ -15,9 +15,10 @@ import { Input } from './input/input';
 import { allSeen, allSeenIn, SightWatcher, sightsSeenIn } from './meta/sights';
 import { BADGES, BadgeWatcher, tourDone, type BadgeId } from './meta/badges';
 import { dailySeed, dayKey, dayLabel, dayStreak } from './meta/daily';
+import { followFields, resume, type Checkpoint } from './meta/practice';
 import { GhostRecorder, loadGhost, saveGhost, type GhostTrack } from './meta/ghost';
 import { bestFlight, CLUB_AIRCRAFT, loadAircraft, planeName, planeOf, saveAircraft, type Aircraft } from './meta/hangar';
-import { loadBadges, loadBest, loadDaily, loadLessons, loadLevel, loadSights, loadTries, loadWish, planeKey, saveBadge, saveBest, saveDaily, saveLesson, saveLevel, saveSight, saveTry, saveWish, type Wish } from './meta/storage';
+import { loadBadges, loadBest, loadDaily, loadDays, loadLessons, loadLevel, loadSights, loadTries, loadWish, oldBest, planeKey, saveBadge, saveBest, saveDaily, saveLesson, saveLevel, saveSight, saveTry, saveWish, type Wish } from './meta/storage';
 import { rivalGhost } from './meta/rival';
 import { realGhost, type RealFlight } from './meta/real-flights';
 import { CHAPTERS, EXTRAS, isFlight, LESSONS, lessonGame, type Lesson, type Outcome } from './school/lessons';
@@ -118,6 +119,10 @@ let route!: Route;
 /** Die freie Strecke, die der Titel gerade anbietet */
 let offered!: Route;
 let recorder: GhostRecorder | null = null;
+/** Zuletzt überflogener Platz, von dort darf man nach einer missglückten Landung weiterüben */
+let checkpoint: Checkpoint | null = null;
+/** Ein Übungsflug ab einem Platz: ohne Bestwerte, Abzeichen und Geister */
+let practising = false;
 /** Schreibt für die Auswertung mit */
 let flightRecorder: FlightRecorder | null = null;
 /** Der zuletzt beendete Flug, solange sein Ergebnis zu sehen ist */
@@ -274,7 +279,7 @@ function endLesson(done: Lesson, outcome: Outcome): void {
   input.clear();
 }
 
-function start(next: Route): void {
+function start(next: Route, from: Checkpoint | null = null): void {
   // Nur vom Platz aus rollt das Flugzeug erst an.
   const fromBase = !page && atBase();
   takeoff.cancel();
@@ -282,14 +287,21 @@ function start(next: Route): void {
   page = null;
   setPaused(false);
   prepare(next);
-  watch(level, !route.custom);
-  recorder = route.custom ? null : new GhostRecorder(game);
+  practising = from !== null;
+  checkpoint = from;
+  followFields(game, (at) => (checkpoint = at));
+  if (practising) newBadges = [];
+  else {
+    watch(level, !route.custom);
+    recorder = route.custom ? null : new GhostRecorder(game);
+  }
   flightRecorder = new FlightRecorder(game);
   flown = null;
-  ghost = route.custom ? null : route.rival ? realGhost(route.rival, route.seed, route.weather, REGIONS[route.region], LEVELS[level].rules) : loadGhost(routeKey(route));
+  ghost = practising || route.custom ? null : route.rival ? realGhost(route.rival, route.seed, route.weather, REGIONS[route.region], LEVELS[level].rules) : loadGhost(routeKey(route));
   renderer.setGhost(ghost);
   const launch = () => {
-    game.start();
+    if (from) resume(game, from);
+    else game.start();
     input.clear();
   };
   if (fromBase) takeoff.begin(game, baseView(), launch);
@@ -307,6 +319,11 @@ function finish(result: RunResult): void {
     flown = { flight: { log, analysis: analyse(log) }, info: { region, weather, custom, seed, day, level, result, plane: flownPlane } };
   }
   const common = { level, region, plane: flownPlane, best: loadBest(level, region, plane), badges: BADGES.filter((b) => newBadges.includes(b.id)) };
+  const again = result.kind !== 'airfield' && checkpoint !== null && !day && !rival;
+  if (practising) {
+    showResult(result, { ...common, newBest: false, newRouteBest: false, routeBest: 0, practice: true, resume: again });
+    return input.clear();
+  }
   if (rival) {
     // Gegen einen echten Flug geht es außer Konkurrenz: Bestwerte und Geister bleiben, wie sie sind.
     showResult(result, { ...common, newBest: false, newRouteBest: false, routeBest: 0, rivalKm: (ghost?.points ?? 0) / TUNING.scoring.pointsPerKm });
@@ -314,7 +331,7 @@ function finish(result: RunResult): void {
   }
   if (custom) {
     // Selbst gestelltes Wetter steht in keiner Wertung.
-    showResult(result, { ...common, newBest: false, newRouteBest: false, routeBest: 0, custom: true });
+    showResult(result, { ...common, newBest: false, newRouteBest: false, routeBest: 0, custom: true, resume: again });
     return input.clear();
   }
   // Geister alter Strecken werden irgendwann gelöscht, die Tageswertung bleibt.
@@ -322,7 +339,7 @@ function finish(result: RunResult): void {
   if (recorder) saveGhost(routeKey(route), recorder.finish(points));
   if (day) saveDaily(day, points, level);
   const newBest = saveBest(points, level, region, plane);
-  showResult(result, { ...common, newBest, best: loadBest(level, region, plane), newRouteBest: points > before, routeBest: before });
+  showResult(result, { ...common, newBest, best: loadBest(level, region, plane), newRouteBest: points > before, routeBest: before, resume: again });
   input.clear();
 }
 
@@ -342,7 +359,7 @@ function showTitle(today: Date, daily: Route): void {
     sights: [...loadSights()],
     stages: loadBadges().has('journey') ? STAGES.map((stage) => stage.id) : tour.earnedStages,
     tubs: earned >= TUB_BADGES,
-    trophy: LEVEL_IDS.some((id) => bestFlight(id).points >= TROPHY_POINTS),
+    trophy: LEVEL_IDS.some((id) => Math.max(bestFlight(id).points, oldBest(id)) >= TROPHY_POINTS),
     thistles: loadLessons().has('solo'),
   };
   fillTitle({
@@ -353,7 +370,7 @@ function showTitle(today: Date, daily: Route): void {
     dailyRegion: daily.region,
     dailyBest: loadDaily(level)[daily.day!] ?? null,
     // Für die Serie zählt jeder Tag, egal in welcher Stufe.
-    streak: dayStreak(Object.assign({}, ...LEVEL_IDS.map(loadDaily)), today),
+    streak: dayStreak(Object.assign({}, ...LEVEL_IDS.map(loadDays)), today),
     fixedSeed,
     best: best.points,
     bestPlane: best.plane === CLUB ? '' : planeName(best.plane),
@@ -491,6 +508,7 @@ function choose(choice: MenuChoice): void {
       surprised = true;
       return start(surpriseRoute());
     case 'again': return start(route);
+    case 'resume': return start(route, checkpoint);
     case 'new': return start(route.rival ? { ...route, seed: randomSeed() } : surprised ? surpriseRoute() : freeRoute(randomSeed()));
     case 'title':
       openTitle();

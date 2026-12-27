@@ -1,6 +1,7 @@
 import { clamp } from '../core/math';
 import { kmAt, type AirKind, type FlightLog } from './flight-log';
 import { energyHeights, segmentsOf, type Segment } from './segments';
+import { tippingOf, type Tipping } from './tipping';
 
 /** Ein Aufwind, in dem mindestens ein ganzer Kreis geflogen wurde. */
 export interface Climb {
@@ -58,6 +59,8 @@ export interface FlightAnalysis {
   centring: Centring | null;
   /** Stärkster Bart, der nur durchflogen wurde. `rate` ist das Steigen der Luft in m/s. */
   crossed: { km: number; rate: number } | null;
+  /** Wo ein Flug kippte, der nicht auf einem Platz endete */
+  tipping?: Tipping | null;
 }
 
 /** Das Fenster für den größten Verlust, als Anteil der Strecke und in Metern */
@@ -90,6 +93,7 @@ export function analyse(log: FlightLog): FlightAnalysis {
     loss: worstLoss(log, energy, straight),
     centring: centringOf(log, energy, circles),
     crossed: strongestCrossed(log, segments),
+    tipping: tippingOf(log),
   };
 }
 

@@ -138,9 +138,11 @@ export function sampleGhost(track: GhostTrack, time: number): GhostPose | null {
 }
 
 const KEEP = 12;
-const PREFIX = 'sailplane.ghost:';
+/** Geister aus der Luft vor der Umstellung fliegen nicht mehr mit, sie machen nur noch Platz. */
+const OLD_PREFIX = 'sailplane.ghost:';
+const PREFIX = 'sailplane.ghost2:';
 /** Liste der Strecken, die zuletzt benutzte zuerst */
-const INDEX = 'sailplane.ghosts';
+const INDEX = 'sailplane.ghosts2';
 
 function storage(): Storage | null {
   try {
@@ -187,14 +189,16 @@ function touch(store: Storage, route: string): void {
 /** Schreibt und opfert bei vollem Speicher die ältesten anderen Flüge. */
 function write(store: Storage, route: string, text: string): boolean {
   const others = routes(store).filter((r) => r !== route);
+  const stale = Array.from({ length: store.length }, (_, i) => store.key(i)).filter((key) => key?.startsWith(OLD_PREFIX));
   for (;;) {
     try {
       store.setItem(PREFIX + route, text);
       return true;
     } catch {
-      const oldest = others.pop();
+      const outdated = stale.pop();
+      const oldest = outdated ? null : others.pop();
       if (oldest === undefined) return false;
-      store.removeItem(PREFIX + oldest);
+      store.removeItem(outdated ?? PREFIX + oldest);
     }
   }
 }

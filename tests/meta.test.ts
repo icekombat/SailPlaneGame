@@ -179,11 +179,11 @@ describe('Speicher', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('merkt sich Bestleistung, Tageswertung und Abzeichen', () => {
-    data.set('sailplane.best', '500');
+    data.set('sailplane.best2', '500');
     expect(loadBest('easy', 'rhoen')).toBe(500);
     expect(saveBest(500, 'easy', 'rhoen')).toBe(false);
     expect(saveBest(620, 'easy', 'rhoen')).toBe(true);
-    expect(data.get('sailplane.best')).toBe('620');
+    expect(data.get('sailplane.best2')).toBe('620');
 
     saveDaily('2026-05-31', 300, 'easy');
     saveDaily('2026-05-31', 200, 'easy');
@@ -197,7 +197,7 @@ describe('Speicher', () => {
 
   it('trennt die Bestwerte der Stufen und merkt sich die Wahl', () => {
     expect(loadLevel()).toBe('easy');
-    data.set('sailplane.best', '900');
+    data.set('sailplane.best2', '900');
     expect(loadBest('pro', 'rhoen')).toBe(0);
     expect(saveBest(300, 'pro', 'rhoen')).toBe(true);
     saveDaily('2026-05-31', 120, 'pilot');
@@ -210,7 +210,7 @@ describe('Speicher', () => {
   });
 
   it('trennt die Bestwerte der Regionen und merkt sich die Auswahl', () => {
-    data.set('sailplane.best', '700');
+    data.set('sailplane.best2', '700');
     expect([loadBest('easy', 'rhoen'), loadBest('easy', 'alpen')]).toEqual([700, 0]);
     expect(saveBest(900, 'easy', 'alpen')).toBe(true);
     expect([loadBest('easy', 'rhoen'), loadBest('easy', 'alpen'), loadBest('pilot', 'alpen')]).toEqual([700, 900, 0]);
@@ -227,7 +227,7 @@ describe('Speicher', () => {
 
   it('übersteht kaputte Daten', () => {
     for (const junk of ['', '{', 'null', '[]', '"x"', '-3', '{"a":1,"2026-05-31":"viel"}', '[1,null,{}]', 'NaN']) {
-      for (const key of ['sailplane.best', 'sailplane.daily', 'sailplane.badges']) data.set(key, junk);
+      for (const key of ['sailplane.best2', 'sailplane.daily2', 'sailplane.badges']) data.set(key, junk);
       expect(loadBest('easy', 'rhoen'), junk).toBe(0);
       expect(loadDaily('easy'), junk).toEqual({});
       expect(loadBadges().size, junk).toBe(0);

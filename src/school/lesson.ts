@@ -104,8 +104,11 @@ export function circling(game: Game, action: string): string | null {
   return `Beim höchsten Ton ${action}: So rückt dein Kreis in die Mitte des Aufwinds`;
 }
 
-const build = (lesson: Lesson, plane?: LessonPlane) =>
-  new Game(lesson.seed, lesson.weather, undefined, lesson.region, plane ? PLANES[plane.id] : null, plane?.wet);
+const build = (lesson: Lesson, plane?: LessonPlane) => {
+  const game = new Game(lesson.seed, lesson.weather, undefined, lesson.region, plane ? PLANES[plane.id] : null, plane?.wet);
+  game.air.plain = true;
+  return game;
+};
 
 /** Baut den Übungsflug auf. Er beginnt gleich in der Luft. */
 export const lessonGame = (lesson: Lesson) => build(lesson, isFlight(lesson) ? lesson.plane : undefined);

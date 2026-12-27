@@ -24,6 +24,8 @@ export interface BotOptions {
   leads?: boolean;
   /** Steigt bis in die Wolke, solange es dort noch lohnt */
   clouds?: boolean;
+  /** Fliegt in der Luft ohne Ersatzbärte und Rettung, für Vergleiche mit früheren Flügen */
+  plain?: boolean;
 }
 
 export const SKILLED: BotOptions = { centres: true, minLift: 50, lands: true, leads: true };
@@ -62,7 +64,8 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
       } else {
         const next = game.world.nextAirfield(g.x);
         const after = game.world.airfield(next.index + 1);
-        const canSkip = s.hour < 18.3 && g.alt > 450;
+        // Es zählt die Höhe am Platz, nicht die im Augenblick. Sonst kommt der Entschluss zu landen erst über der Bahn.
+        const canSkip = s.hour < 18.3 && arrivalHeight(g, Math.max(0, next.x - g.x), ground) > 420;
         const reachable = arrivalHeight(g, after.x - g.x, 30) > 60;
         const distance = next.x - g.x;
         if (opts.lands && next.index > 0 && !canSkip && !reachable && distance < (g.alt - 30) * 2.4) c.brakes = true;
@@ -100,6 +103,7 @@ export function flyBot(seed: number, opts: BotOptions, weather?: WeatherKind, dt
   const game = new Game(seed, weather, rules, region, plane, wet);
   const s = game.state;
   const pilot = createPilot(game, opts);
+  game.air.plain = !!opts.plain;
   const stats = { circles: 0, circleTime: 0 };
   game.events.on('circleStart', () => stats.circles++);
   game.start();

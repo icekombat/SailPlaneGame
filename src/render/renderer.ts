@@ -15,6 +15,8 @@ import { Camera } from './camera';
 import { drawClouds } from './clouds';
 import { drawThermalHints, drawThermalRing, Dust, Trail } from './effects';
 import { Fog } from './fog';
+import { drawLandingFields } from './landing';
+import { drawRescues } from './rescue';
 import type { Mark } from '../school/marks';
 import { drawMarks } from './marks';
 import { GhostPlane } from './ghost';
@@ -177,6 +179,8 @@ export class Renderer {
     ctx.globalAlpha = 1;
     drawTerrain(ctx, cam, game.world, p, s.seed, this.clock);
     drawCloudShadows(ctx, cam, p, game);
+    drawRescues(ctx, cam, p, game.air, s.time, this.clock, hour);
+    if (this.aids.arrival && !film) drawLandingFields(ctx, cam, game, this.clock);
     if (this.aids.air) drawRidgeWind(ctx, cam, game.world, p, s.seed, this.clock);
     // Ohne direkte Sonne liegt alles in mattem Licht.
     if (cover > 0) {

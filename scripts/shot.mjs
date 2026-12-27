@@ -2,7 +2,7 @@
 //   node scripts/shot.mjs http://localhost:5181/ bild.png --size 390x844 --touch --wait 800 --click "[data-menu='school']" --eval "document.title" --key ArrowDown --wait 500
 // --wait, --click, --eval, --key und --shot datei.png laufen in der angegebenen Reihenfolge. Am Ende entsteht immer das Bild aus dem zweiten Wert.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -25,6 +25,12 @@ const browser = [
 ].find(existsSync);
 if (!browser) throw new Error('Weder Edge noch Chrome gefunden');
 
+// Unter Last hält der Browser sein Profil manchmal zu lange fest. Der nächste Lauf räumt solche Reste weg.
+for (const name of readdirSync(tmpdir())) {
+  if (!name.startsWith('endanflug-shot-')) continue;
+  const old = join(tmpdir(), name);
+  try { if (Date.now() - statSync(old).mtimeMs > 600000) rmSync(old, { recursive: true, force: true }); } catch { /* noch in Gebrauch */ }
+}
 const profile = mkdtempSync(join(tmpdir(), 'endanflug-shot-'));
 const child = spawn(browser, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--mute-audio', '--hide-scrollbars', ...(touch ? [] : ['--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2']), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
