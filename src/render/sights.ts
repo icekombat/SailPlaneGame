@@ -708,6 +708,9 @@ const PAINTERS: Record<SightId, Painter> = {
   },
 };
 
+/** Für die kleinen Fotos am Flugplatz: eine Einheit hoch, auf dem Ursprung */
+export const paintSight: (ctx: Ctx, id: SightId, color: Color) => void = (ctx, id, color) => PAINTERS[id](ctx, color);
+
 interface Sheet {
   canvas: HTMLCanvasElement;
   key: string;

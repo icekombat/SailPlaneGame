@@ -12,6 +12,7 @@ import { drawSky } from '../sky';
 import { drawClubhouse, drawHangar } from './buildings';
 import { drawForeground, drawGrass, drawPath, drawTree, drawTreeline } from './ground';
 import { layoutFor, type Layout, type Place } from './layout';
+import { drawKeepsakes, drawStickers, PhotoBoard, type Memories } from './memories';
 import { drawMapTable, drawMast, drawPerson, drawTaskBoard, drawTrailer, drawWindsock, type Dress } from './props';
 import { Stage, type V2 } from './stage';
 
@@ -26,6 +27,7 @@ export interface BaseView {
   parked: readonly Plane[];
   /** Anteil der verdienten Abzeichen, 0..1 */
   badges: number;
+  memories: Memories;
   /** Ort unter Maus oder Tastaturfokus */
   hot: Place | null;
 }
@@ -56,6 +58,7 @@ export class Airfield {
   private readonly cam = new BaseCamera();
   private still: HTMLCanvasElement | null = null;
   private stillKey = '';
+  private readonly photos = new PhotoBoard();
   private light: Palette | null = null;
   private bright: Palette | null = null;
   private lamps: V2[] = [];
@@ -76,7 +79,7 @@ export class Airfield {
     this.circling(ctx, width, height, eye.horizon, p, clock);
 
     const ratio = ctx.canvas.width / width;
-    const key = [width, height, ratio, view.region].join();
+    const key = [width, height, ratio, view.region, JSON.stringify(view.memories)].join();
     if (!this.still || key !== this.stillKey || p !== this.light) {
       this.stillKey = key;
       this.light = p;
@@ -87,7 +90,9 @@ export class Airfield {
       this.still.height = ctx.canvas.height;
       const c = this.still.getContext('2d')!;
       c.setTransform(ratio, 0, 0, ratio, 0, 0);
-      this.paint(new Stage(c, eye, p), layout, view);
+      const painter = new Stage(c, eye, p);
+      this.paint(painter, layout, view);
+      this.photos.paint(painter, layout.photos.x, layout.photos.z, view.memories.sights, ratio);
     }
     ctx.drawImage(this.still, 0, 0, width, height);
 
@@ -96,6 +101,7 @@ export class Airfield {
     drawMast(s, layout.badges.x, layout.badges.z, view.badges, clock);
     for (const lamp of this.lamps) s.glow(lamp, s.scale(layout.school.z) * 0.9, '255,205,120', 0.25 + 0.6 * s.dusk);
     this.highlight(s, layout, view.hot, dt);
+    this.photos.draw(ctx);
     this.start(s, layout, view, clock);
     drawForeground(s, clock);
   }
@@ -130,7 +136,9 @@ export class Airfield {
     drawHangar(s, hangar.x, hangar.z, view.parked.map(lookOf));
     drawTree(s, view.region, school.x + 1.4, school.z + 13, 11, 71);
     this.lamps = drawClubhouse(s, school.x, school.z).lamps;
+    drawKeepsakes(s, school.x, school.z, view.memories);
     drawTrailer(s, tour.x, tour.z);
+    drawStickers(s, tour.x, tour.z, view.memories.stages);
     drawMapTable(s, l.free.x, l.free.z);
     drawTaskBoard(s, l.daily.x, l.daily.z);
   }
