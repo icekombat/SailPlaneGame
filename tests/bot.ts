@@ -46,11 +46,11 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
     if (s.phase === 'launch') {
       c.action = releaseQuality(s.launchAngle) > 0.9;
     } else if (s.phase === 'flying') {
-      const base = cloudBase(s.hour, game.world.region);
+      const base = cloudBase(s.hour, game.world.regionAt(s.glider.x));
       const ground = game.world.heightAt(g.x);
       const low = g.alt - ground < 350;
       const falling = g.lift < lastLift;
-      const peaks = game.world.region.ridge.peaks;
+      const peaks = game.world.regionAt(s.glider.x).ridge.peaks;
       // Im Gebirge zählt, ob man über den nächsten Gipfel kommt.
       const short = peaks ? missingHeight(g, game.world, 2600, 110) : 0;
       const ridge = peaks ? null : ridgeAt(game.world, g.x + 900);
@@ -79,12 +79,12 @@ export function createPilot(game: Game, opts: BotOptions = SKILLED): () => Contr
       const circle = s.circle!;
       const known = circle.samples.filter((v): v is number => v !== null);
       const avg = known.reduce((a, b) => a + b, 0) / Math.max(1, known.length);
-      const over = game.world.region.ridge.peaks && g.lift < 90 && game.world.surfaceAt(g.x) === 'ridge' && missingHeight(g, game.world, 2600, 170) < 0;
+      const over = game.world.regionAt(s.glider.x).ridge.peaks && g.lift < 90 && game.world.surfaceAt(g.x) === 'ridge' && missingHeight(g, game.world, 2600, 170) < 0;
       if (circle.time > 2.2) {
         const loudest = Math.max(...known);
         const low = Math.min(...known);
         if (opts.centres && loudest - low > 25 && atBest(circle, g.reading, loudest, low)) c.action = true;
-        const top = cloudBase(s.hour, game.world.region) - 110;
+        const top = cloudBase(s.hour, game.world.regionAt(s.glider.x)) - 110;
         if ((opts.clouds ? g.alt > top && avg < 45 : g.alt > top) || (over && avg < 45) || (avg < 15 && circle.time > (opts.centres ? 5 : 2.2))) {
           c.exit = true;
           ignoreUntil = s.time + 2.2;

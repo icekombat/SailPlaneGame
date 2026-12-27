@@ -177,7 +177,7 @@ function watch(by: Level, records = true): void {
     hud.sight(sight, fresh);
     if (!fresh) return;
     const seen = loadSights();
-    if (allSeenIn(game.world.region.id, seen) && saveBadge('sights')) newBadges.push('sights');
+    if (allSeenIn(game.world.regionAt(game.state.glider.x).id, seen) && saveBadge('sights')) newBadges.push('sights');
     if (allSeen(seen) && saveBadge('atlas')) newBadges.push('atlas');
   });
 }
@@ -194,7 +194,7 @@ const tour = new TourMode({
     page = next;
     if (next === 'tour-stage' && flightRecorder) {
       const log = flightRecorder.finish();
-      staged = { flight: { log, analysis: analyse(log) }, info: ['Deutschlandflug', game.world.region.name, WEATHER[game.state.weather].name, LEVELS[stagedLevel].name].join(' · ') };
+      staged = { flight: { log, analysis: analyse(log) }, info: ['Deutschlandflug', game.world.regionAt(game.state.glider.x).name, WEATHER[game.state.weather].name, LEVELS[stagedLevel].name].join(' · ') };
     }
     setPaused(false);
     lesson = null;

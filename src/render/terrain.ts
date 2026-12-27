@@ -11,7 +11,7 @@ import { paintField, sandPath } from './ground';
 import { grainFill, lowSun } from './paint';
 import { CELL, CELLS, levelAt, nearer, ROAD, segmentOf, type Field, type House, type Lake, type Segment } from './landscape';
 import { drawSights } from './sights';
-import { SCENERY } from './scenery';
+import { legScenery } from './mixed-land';
 import { css, lit, mix, type Palette } from './palette';
 import { band, bandPath, floorAt, layers, px, py, side, SLANT, stripOf, trace, type Layer, type Strip } from './strip';
 
@@ -725,7 +725,8 @@ export function drawTerrain(ctx: Ctx, cam: Camera, world: World, p: Palette, see
     for (const f of fields) field(ctx, cam, s, f, p);
   }
   texture(ctx, cam, p, strips);
-  const { cliffs } = SCENERY[world.regionAt((cam.left + cam.right) / 2).id];
+  // Felswände gehören zu den Bergen und damit zu ihrem Abschnitt, auch kurz vor der nächsten Gegend.
+  const cliffs = legScenery(world, cam.left).cliffs ?? legScenery(world, cam.right).cliffs;
   if (cliffs) drawCliffs(ctx, cam, world, seed, p, cliffs, from, to, unit);
   for (const s of strips) if (s.seg.lake) lakeSurface(ctx, cam, world, s.seg.lake, p, seed, clock);
   roads(ctx, cam, world, p, seed, strips, clock);
