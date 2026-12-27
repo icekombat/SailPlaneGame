@@ -3,6 +3,7 @@ import { hash, noise } from '../core/random';
 import { sightsBetween, summitOn } from '../world/sights';
 import type { Surface, World } from '../world/world';
 import type { Sprite } from './decor';
+import { dip, noise2, sway } from './organic';
 import { SCENERY, type Scenery } from './scenery';
 
 const SEG = TUNING.world.segmentSize;
@@ -30,6 +31,8 @@ export interface Field {
 }
 
 export interface House {
+  /** Ohne Angabe ein Wohnhaus. Giebelhaus, Scheune und reetgedecktes Hallenhaus sehen anders aus. */
+  form?: 'gable' | 'barn' | 'hall';
   tone: number;
   roof: number;
   wide: number;
@@ -71,6 +74,8 @@ export interface Segment {
   fields: Field[];
   /** Feldwege quer zur Flugrichtung, als Stützstelle */
   tracks: number[];
+  /** Sandwege durch die Heide: Tiefe, Ausschlag, Breite und Lage der Schwünge */
+  paths: ReadonlyArray<readonly [base: number, swing: number, width: number, phase: number]>;
   road: boolean;
   lake: Lake | null;
   items: Item[];
@@ -109,6 +114,9 @@ function build(world: World, seed: number, index: number): Segment {
   const road = hasRoad(seed, index, kind);
   let lake: Lake | null = null;
   const add = (x: number, d: number, sprite: Sprite, size: number) => items.push({ x, d, sprite, size: size * nearer(d) });
+  const paths: Array<readonly [number, number, number, number]> = [];
+  const first = index * CELLS;
+  const tree = (n: number) => look.fieldTrees[Math.floor(r(n, 544) * look.fieldTrees.length)];
 
   // Benachbarte Felder tragen nie dieselbe Frucht.
   let last: Crop | null = null;
@@ -141,14 +149,32 @@ function build(world: World, seed: number, index: number): Segment {
       plant(0, middle, near, FRONT, 4);
       plant(middle, CELLS, near, FRONT, 5);
     }
+    // Knicks entlang der Feldgrenzen: unregelmäßig, mit Lücken und dann und wann einem Baum
+    const hedge = (k: number, d0: number, d1: number, id: number, share: number) => {
+      for (let d = d0 + 4, n = 0; d < d1; d += (4.5 + 4 * r(id + n, 539)) * nearer(d), n++) {
+        if (noise(seed, (d + id * 13) / 19, 541) > share) continue;
+        const big = r(id + n, 540) < 0.2;
+        add(from + k * CELL + sway(first + k, d) + (r(id + n, 543) - 0.5) * 12, d, big ? tree(id + n) : n % 2 ? 'bush0' : 'bush1', big ? 0.5 + 0.35 * r(id + n, 542) : 0.22 + 0.16 * r(id + n, 542));
+      }
+    };
     for (let k = 1; k < 3; k++) {
       const style = r(k, 538);
       const until = split ? near - 5 : FRONT - 6;
-      if (style < 0.34) for (let d = 5, n = 0; d < until; d += 5.5 * nearer(d), n++) add(from + cuts[k] * CELL + (r(k * 40 + n, 539) - 0.5) * 9, d, n % 5 === 3 ? 'leaf1' : n % 2 ? 'bush0' : 'bush1', n % 5 === 3 ? 0.5 : 0.3);
-      else if (style < 0.6) tracks.push(cuts[k]);
+      if (style < 0.42) hedge(cuts[k], 2, until, k * 40, 0.66);
+      else if (style < 0.68) tracks.push(cuts[k]);
     }
+    // Auch vorn steht hier und da eine Hecke
+    for (let k = 0; k < 3; k++) if (r(k, 546) < 0.34) hedge(Math.round(CELLS * (0.2 + 0.28 * k + 0.12 * r(k, 547))), (split ? near : 8) + 6, FRONT - 6, 200 + k * 40, 0.52);
     // Baumreihe zwischen hinterem und vorderem Feld
-    if (split && !road && r(5, 531) < 0.7) for (let n = 0; n < 34; n++) if (r(n, 540) < 0.72) add(from + (n + r(n, 541)) * (SEG / 34), near, r(n, 542) < 0.22 ? 'leaf0' : r(n, 542) < 0.6 ? 'bush0' : 'bush1', r(n, 542) < 0.22 ? 0.6 : 0.32);
+    if (split && !road && r(5, 531) < 0.75) {
+      for (let n = 0; n < 40; n++) {
+        const x = from + (n + r(n, 541)) * (SEG / 40);
+        if (noise(seed, x / 190, 548) < 0.42) continue;
+        const k = Math.round((x - from) / CELL);
+        const big = r(n, 542) < 0.3;
+        add(x, near + dip(first + k, near) + (r(n, 549) - 0.5) * 3, big ? tree(n) : r(n, 542) < 0.65 ? 'bush0' : 'bush1', big ? 0.48 + 0.3 * r(n, 540) : 0.24 + 0.14 * r(n, 540));
+      }
+    }
     if (!road && r(6, 531) < look.lakes) {
       const x = from + SEG * (0.36 + 0.28 * r(7, 531));
       const half = 130 + 130 * r(8, 531);
@@ -161,6 +187,21 @@ function build(world: World, seed: number, index: number): Segment {
       for (let n = items.length - 1; n >= 0; n--) if (items[n].d > d - 14 && items[n].d < d + 24 && Math.abs(items[n].x - x) < half + 45) items.splice(n, 1);
       for (let n = 0; n < 5; n++) add(x + (r(n, 543) < 0.5 ? -1 : 1) * half * (0.96 + 0.2 * r(n, 544)), d - 3 + 9 * r(n, 545), n % 2 ? 'bush0' : 'leaf0', n % 2 ? 0.3 : 0.55);
     }
+  }
+
+  // Ein einzelner Hof mit seinen Bäumen
+  if (kind === 'field' && !lake && r(9, 531) < look.farms) {
+    const x = from + SEG * (0.2 + 0.6 * r(10, 531));
+    const d = (road ? ROAD + 30 : 58) + 34 * r(11, 531);
+    for (let n = items.length - 1; n >= 0; n--) if (items[n].d > d - 30 && items[n].d < d + 22 && Math.abs(items[n].x - x) < 150) items.splice(n, 1);
+    const lamps = (n: number) => [0.37 + 0.24 * r(n, 512), 0.37 + 0.24 * r(n, 513)] as const;
+    const style = look.houses;
+    items.push({ x, d, size: 1.05 * nearer(d), house: { form: style === 'brick' ? 'hall' : style === 'chalet' ? undefined : 'gable', tone: 0, roof: 1, wide: 1.55, tall: 0.72, church: false, style, lamps: lamps(1) } });
+    items.push({ x: x + 105, d: d + 8, size: 0.9 * nearer(d), house: { form: 'barn', tone: 1, roof: r(12, 531) < 0.5 ? 0 : 1, wide: 1.5, tall: 0.55, church: false, style, lamps: [1, 1] } });
+    if (r(13, 531) < 0.6) items.push({ x: x - 100, d: d + 14, size: 0.7 * nearer(d), house: { form: 'barn', tone: 2, roof: 0, wide: 1.1, tall: 0.55, church: false, style, lamps: [1, 1] } });
+    // Die großen Bäume stehen hinter und neben den Häusern.
+    for (const [n, dx, dd] of [[0, -62, -14], [1, 52, -18], [2, 150, -4], [3, -140, 3], [4, 6, -22]] as const) add(x + dx + 24 * (r(n, 551) - 0.5), d + dd, n % 2 ? 'oak1' : tree(n), 0.66 + 0.26 * r(n, 552));
+    for (let n = 0; n < 7; n++) add(x - 120 + n * 40, d + 25 + 4 * r(n, 553), 'bush1', 0.17);
   }
 
   // Nur auf hohen Bildschirmen zu sehen
@@ -178,13 +219,22 @@ function build(world: World, seed: number, index: number): Segment {
       const count = Math.round(31 / (1 + d / 220));
       for (let n = 0; n < count; n++) {
         const id = row * 40 + n;
-        const x = from + ((n + 0.1 + 0.8 * r(id, 550)) / count) * SEG;
+        const x = from + ((n - 0.2 + 1.4 * r(id, 550)) / count) * SEG;
         const t = r(id, 551);
+        // Die Reihen verschwimmen, sonst stünde der Wald wie gepflanzt.
+        const at = Math.max(1, d + 15 * (r(id, 554) - 0.4) * nearer(d));
         // Laub- und Nadelwald wechseln in großen Flecken.
-        const leaves = noise(seed, x / 420 + d / 60, 552) * 0.75 + r(id, 553) * 0.25 > look.leafy;
+        const leaves = noise2(seed, x / 260, d / 55, 552) * 0.75 + r(id, 553) * 0.25 > look.leafy - 0.08;
         const sprite: Sprite = leaves ? look.leaves[t < 0.4 ? 0 : t < 0.6 ? 1 : 2] : look.conifers[t < 0.4 ? 0 : t < 0.7 ? 1 : 2];
-        add(x, d + 5 * r(id, 554), sprite, (leaves ? 0.72 : 0.78) + 0.36 * r(id, 555));
+        // Dazu hohe und niedrige Bestände
+        const stand = noise2(seed, x / 150, d / 30, 558);
+        add(x, at, sprite, ((leaves ? 0.6 : 0.64) + 0.34 * r(id, 555)) * (0.78 + 0.52 * stand));
       }
+    }
+    // Am Waldrand wachsen Sträucher.
+    for (const [edge, next] of [[0, index - 1], [CELLS, index + 1]] as const) {
+      if (world.segmentSurface(next) === 'forest') continue;
+      for (let d = 3, n = 0; d < 260; d += (5 + 5 * r(edge + n, 559)) * nearer(d), n++) add(from + edge * CELL + sway(first + edge, d) + (edge ? 1 : -1) * 10 * r(edge + n, 561), d, n % 3 ? 'bush0' : 'bush1', 0.22 + 0.18 * r(edge + n, 562));
     }
   }
 
@@ -201,20 +251,41 @@ function build(world: World, seed: number, index: number): Segment {
   }
 
   if (kind === 'heath') {
-    for (let n = 0; n < 170; n++) {
+    const { heathland } = look;
+    if (heathland.paths) {
+      paths.push([46 + 20 * r(0, 620), 10 + 8 * r(1, 620), 2.6, r(2, 620) * 6]);
+      paths.push([150 + 60 * r(3, 620), 26 + 14 * r(4, 620), 3.2, r(5, 620) * 6]);
+    }
+    for (let n = 0; n < 190; n++) {
       const x = from + r(n, 600) * SEG;
       const d = 3 + r(n, 601) ** 1.4 * 440;
       const t = r(n, 602);
       // Wacholder steht in Gruppen, dazwischen blüht die Heide.
-      const group = noise(seed, x / 230 + d / 50, 603);
-      if (group > 0.62 && t < 0.55) add(x, d, t < 0.4 ? 'juniper0' : 'juniper1', 0.36 + 0.3 * r(n, 604));
-      else if (group < 0.27 && t < 0.3) add(x, d, t < 0.16 ? 'birch0' : 'pine1', 0.75 + 0.3 * r(n, 604));
-      else if (t > 0.94) add(x, d, t > 0.97 ? 'rock1' : 'rock2', 0.17 + 0.14 * r(n, 604));
-      else add(x, d, look.heath === 'green' ? (t < 0.5 ? 'tuft0' : 'tuft1') : t < 0.5 ? 'heather0' : 'heather1', 0.17);
+      const group = noise2(seed, x / 210, d / 42, 603);
+      if (group > 0.66 && t < 0.62) add(x, d, t < 0.22 ? 'juniper2' : t < 0.42 ? 'juniper0' : 'juniper1', (t < 0.22 ? 0.46 : 0.26) + 0.36 * r(n, 604));
+      else if (group < 0.3 && t < 0.24) add(x, d, heathland.trees[Math.floor(r(n, 608) * heathland.trees.length)], 0.5 + 0.5 * r(n, 604));
+      else if (t > 0.985) add(x, d, 'juniper1', 0.3 + 0.3 * r(n, 604));
+      // Die Blüte selbst ist gemalt, einzelne Büschel braucht es nur wenige.
+      else if (r(n, 609) < 0.45) add(x, d, look.heath === 'green' ? (t < 0.5 ? 'tuft0' : 'tuft1') : t < 0.34 ? 'heather0' : t < 0.68 ? 'heather1' : 'tuft1', 0.12 + 0.1 * r(n, 604));
     }
-    // Eine Herde Heidschnucken
-    const flock = from + SEG * (0.25 + 0.5 * r(0, 605));
-    for (let n = 0; n < 16; n++) add(flock + (r(n, 606) - 0.5) * 330, 22 + 26 * r(n, 607), 'sheep', 0.2);
+    // Findlinge liegen einzeln oder zu zweit.
+    for (let n = 0; n < heathland.boulders; n++) {
+      const x = from + r(n, 621) * SEG;
+      const d = 10 + r(n, 622) ** 1.3 * 300;
+      add(x, d, 'boulder', 0.16 + 0.22 * r(n, 623) ** 2);
+      if (r(n, 624) < 0.4) add(x + 24, d + 2, 'rock2', 0.11);
+    }
+    // Herden von Heidschnucken, manche Tiere grasen
+    for (let herd = 0; herd < 2; herd++) {
+      if (r(herd, 625) > heathland.flocks) continue;
+      const flock = from + SEG * (0.18 + 0.4 * herd + 0.24 * r(herd, 605));
+      const deep = herd ? 70 + 80 * r(herd, 626) : 20 + 16 * r(herd, 626);
+      for (let n = 0; n < (herd ? 11 : 18); n++) {
+        const id = herd * 32 + n;
+        add(flock + (r(id, 606) - 0.5) * 300 * (0.4 + r(id, 627)), deep + 24 * r(id, 607), r(id, 628) < 0.55 ? 'sheep' : 'sheep2', 0.17 + 0.05 * r(id, 629));
+      }
+    }
+    for (let n = 0; n < 2; n++) if (r(n, 640) < heathland.hives) add(from + SEG * (0.14 + 0.6 * r(n, 641) + 0.1 * n), (n ? 105 : 30) + 26 * r(n, 642), 'hives', 0.34);
   }
 
   if (kind === 'ridge' && look.alpine) {
@@ -238,7 +309,8 @@ function build(world: World, seed: number, index: number): Segment {
       const count = Math.round(28 / (1 + d / 220));
       for (let n = 0; n < count; n++) {
         const id = row * 40 + n;
-        const x = from + ((n + 0.1 + 0.8 * r(id, 550)) / count) * SEG;
+        const x = from + ((n - 0.2 + 1.4 * r(id, 550)) / count) * SEG;
+        const at = Math.max(1, d + 16 * (r(id, 554) - 0.4) * nearer(d));
         // An der Felskante hält sich kein Baum, und ein paar Lichtungen lockern den Wald auf.
         if (look.cliffs && d < 42 && Math.abs(slopeAt(x)) > 0.16) continue;
         if (noise(seed, x / 300 + d / 70, 556) > look.wooded * 0.8 + 0.12) {
@@ -246,8 +318,9 @@ function build(world: World, seed: number, index: number): Segment {
           continue;
         }
         const t = r(id, 551);
-        const leaves = noise(seed, x / 420 + d / 60, 552) * 0.75 + r(id, 553) * 0.25 > look.leafy;
-        add(x, d + 5 * r(id, 554), leaves ? look.leaves[t < 0.4 ? 0 : t < 0.6 ? 1 : 2] : look.conifers[t < 0.4 ? 0 : t < 0.7 ? 1 : 2], (leaves ? 0.6 : 0.66) + 0.3 * r(id, 555));
+        const leaves = noise2(seed, x / 260, d / 55, 552) * 0.75 + r(id, 553) * 0.25 > look.leafy - 0.08;
+        const stand = noise2(seed, x / 150, d / 30, 558);
+        add(x, at, leaves ? look.leaves[t < 0.4 ? 0 : t < 0.6 ? 1 : 2] : look.conifers[t < 0.4 ? 0 : t < 0.7 ? 1 : 2], ((leaves ? 0.54 : 0.58) + 0.28 * r(id, 555)) * (0.8 + 0.48 * stand));
       }
     }
   } else if (kind === 'ridge') {
@@ -276,18 +349,33 @@ function build(world: World, seed: number, index: number): Segment {
       for (let n = 0; n < 11; n++) {
         const id = row * 16 + n;
         const t = r(id, 510);
-        if (row && t < 0.35) continue;
         const church = !row && n === 5;
+        if (!church && r(id, 517) < (row ? 0.3 : 0.12)) continue;
+        const u = r(id, 518);
+        const form: House['form'] = church || look.houses === 'chalet' ? undefined : u < 0.3 ? 'gable' : u < 0.42 ? 'barn' : u < 0.56 && look.houses === 'brick' ? 'hall' : undefined;
+        const wide = church ? 0.8 : form === 'gable' ? 0.75 + 0.3 * t : form ? 1.25 + 0.45 * t : 0.9 + 0.75 * t;
         const house: House = {
-          tone: n % 3, roof: r(id, 511) < 0.5 ? 0 : 1, wide: church ? 0.8 : 0.95 + 0.7 * t, tall: church ? 2 : 0.7 + 0.3 * t, church, style: look.houses,
+          form, tone: Math.floor(3 * r(id, 519)), roof: r(id, 511) < 0.5 ? 0 : 1, wide, tall: church ? 2 : form === 'gable' ? 0.62 + 0.24 * t : 0.6 + 0.35 * t, church, style: look.houses,
           lamps: [0.37 + 0.24 * r(id, 512), 0.37 + 0.24 * r(id, 513)],
         };
-        items.push({ x: from + (0.06 + ((n + t * 0.55 + row * 0.35) / 11) * 0.88) * SEG, d: row ? 19 + 4 * r(id, 514) : 2, size: row ? 1.1 : 1, house });
+        // Die Häuser stehen nicht in Reih und Glied.
+        const d = church ? 3 : row ? 17 + 9 * r(id, 514) : 1.5 + 8 * r(id, 514);
+        items.push({ x: from + (0.06 + ((n + (r(id, 520) - 0.5) * 0.7 + row * 0.4) / 11) * 0.88) * SEG, d, size: (row ? 1.08 : 0.96) * (0.9 + 0.2 * r(id, 521)), house });
       }
     }
-    for (let n = 0; n < 30; n++) {
+    for (let n = 0; n < 40; n++) {
       const t = r(n, 515);
-      add(from + r(n, 516) * SEG, n < 12 ? 1 + 8 * t : 27 + 160 * t * t * (n % 3 ? 0.35 : 1) + (t > 0.05 ? 12 : 0), n % 4 ? (n % 2 ? 'leaf1' : 'leaf0') : 'bush1', n % 4 ? 0.42 + 0.22 * t : 0.28);
+      const d = n < 16 ? 0.5 + 12 * t : 27 + 170 * t * t * (n % 3 ? 0.35 : 1) + (t > 0.05 ? 12 : 0);
+      add(from + r(n, 516) * SEG, d, n % 4 ? (n % 2 ? tree(n) : 'leaf0') : 'bush1', n % 4 ? 0.36 + 0.34 * r(n, 522) : 0.26);
+    }
+  }
+  // Wo zwei Arten von Land aneinanderstoßen, wachsen Büsche und Bäume in lockerer Reihe.
+  const before = world.segmentSurface(index - 1);
+  if (before !== kind && kind !== 'water' && kind !== 'forest' && !(kind === 'ridge' && (look.alpine || look.wooded)) && before !== 'water' && before !== 'forest') {
+    for (let d = 8, n = 0; d < 320; d += (7 + 9 * r(n, 563)) * nearer(d), n++) {
+      if (noise(seed, d / 37 + index * 11, 564) < 0.45) continue;
+      const big = r(n, 565) < 0.28;
+      add(from + sway(first, d) + (r(n, 566) - 0.5) * 16, d, big ? tree(n) : n % 2 ? 'bush0' : 'bush1', big ? 0.42 + 0.3 * r(n, 567) : 0.2 + 0.16 * r(n, 567));
     }
   }
   if (kind === 'village' && look.landmark) add(from + SEG * 0.965, 1.5, look.landmark.sprite, look.landmark.size);
@@ -308,7 +396,7 @@ function build(world: World, seed: number, index: number): Segment {
   // Die Landebahn bleibt frei.
   const strip = world.nearestAirfield(from + SEG / 2);
   const kept = items.filter((it) => it.d > 24 || Math.abs(it.x - strip.x) > strip.halfLength + 60).sort((a, b) => a.d - b.d);
-  return { index, look, kind, heights, slopes, highest: Math.max(...heights), lowest: Math.min(...heights), fields, tracks, road, lake, items: kept };
+  return { index, look, kind, heights, slopes, highest: Math.max(...heights), lowest: Math.min(...heights), fields, tracks, paths, road, lake, items: kept };
 }
 
 let owner: World | null = null;

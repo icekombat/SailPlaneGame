@@ -1,5 +1,6 @@
 import type { Camera } from './camera';
 import { CELL, CELLS, type Segment } from './landscape';
+import { sway } from './organic';
 
 /** Der Boden ist schräg von der Seite gesehen: je Pixel Tiefe rückt er so weit nach links. */
 export const SLANT = 0.35;
@@ -59,23 +60,39 @@ export function trace(ctx: Ctx, s: Strip, a: number, b: number, d: number, move:
   }
 }
 
+/**
+ * Seitenkante an Stützstelle k, von Tiefe d0 bis d1. Sie verläuft geschwungen,
+ * und beide Nachbarn rechnen dieselbe Linie aus, damit keine Lücke bleibt.
+ */
+export function side(ctx: Ctx, s: Strip, k: number, d0: number, d1: number, over: number): void {
+  const id = s.seg.index * CELLS + k;
+  const scale = s.step / CELL;
+  const steps = Math.max(2, Math.min(14, Math.ceil(Math.abs(d1 - d0) / 16)));
+  for (let n = 0; n <= steps; n++) {
+    const d = d0 + ((d1 - d0) * n) / steps;
+    ctx.lineTo(px(s, k, d) + sway(id, d) * scale + over, py(s, k, d));
+  }
+}
+
 export function band(ctx: Ctx, s: Strip, from: number, to: number, d0: number, d1: number, color: string): void {
+  if (!bandPath(ctx, s, from, to, d0, d1)) return;
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+/** Umriss eines Streifens Boden. false, wenn davon nichts zu sehen ist. */
+export function bandPath(ctx: Ctx, s: Strip, from: number, to: number, d0: number, d1: number): boolean {
   const a = Math.max(from, s.lo);
   const b = Math.min(to, s.hi);
-  if (a >= b) return;
-  ctx.fillStyle = color;
+  if (a >= b) return false;
   ctx.beginPath();
   trace(ctx, s, a, b, d0, true);
   // Einen Hauch überlappen, sonst blitzt es an den Nahtstellen.
-  if (Number.isFinite(d1)) {
-    ctx.lineTo(px(s, b, d1) + 0.7, py(s, b, d1));
-    trace(ctx, s, b, a, d1, false);
-  } else {
-    ctx.lineTo(px(s, b, d0) + 0.7, py(s, b, d0));
-    ctx.lineTo(px(s, b, floorAt(s, b)) + 0.7, s.bottom);
-    ctx.lineTo(px(s, a, floorAt(s, a)), s.bottom);
-  }
-  ctx.fill();
+  const far = Number.isFinite(d1) ? d1 : null;
+  side(ctx, s, b, d0, far ?? floorAt(s, b), 0.8);
+  if (far !== null) trace(ctx, s, b, a, far, false);
+  side(ctx, s, a, far ?? floorAt(s, a), d0, 0);
+  return true;
 }
 
 /** Schicht am Hang: Farbe oder Verlauf und die Tiefe, in der sie je Stützstelle beginnt */
@@ -100,13 +117,13 @@ export function layers(ctx: Ctx, s: Strip, list: readonly Layer[]): void {
     ctx.beginPath();
     for (let k = lo; k <= hi; k++) {
       const d = from ? Math.min(floorAt(s, k), from[k]) : 0;
-      const x = px(s, k, d) + (k === hi ? 0.7 : 0);
-      k === lo ? ctx.moveTo(x, py(s, k, d)) : ctx.lineTo(x, py(s, k, d));
+      k === lo ? ctx.moveTo(px(s, k, d), py(s, k, d)) : ctx.lineTo(px(s, k, d), py(s, k, d));
     }
-    for (let k = hi; k >= lo; k -= last ? hi - lo : 1) {
-      const d = last || !next ? floorAt(s, k) : Math.min(floorAt(s, k), next[k] + 2);
-      ctx.lineTo(px(s, k, d) + (k === hi ? 0.7 : 0), py(s, k, d));
-    }
+    const below = (k: number) => (last || !next ? floorAt(s, k) : Math.min(floorAt(s, k), next[k] + 2));
+    const above = (k: number) => (from ? Math.min(floorAt(s, k), from[k]) : 0);
+    side(ctx, s, hi, above(hi), below(hi), 0.8);
+    if (!last) for (let k = hi - 1; k > lo; k--) ctx.lineTo(px(s, k, below(k)), py(s, k, below(k)));
+    side(ctx, s, lo, below(lo), above(lo), 0);
     if (depth === undefined) return ctx.fill();
     // So gilt derselbe Verlauf für jede Kameraposition, statt in jedem Bild neu zu entstehen.
     ctx.save();

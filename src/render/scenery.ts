@@ -27,6 +27,25 @@ export interface Scenery {
   /** Blühende Heide oder grüne Wacholderheide */
   heath: 'purple' | 'green';
   lakes: number;
+  /** Was die Heideflächen belebt */
+  heathland: Heathland;
+  /** Wie oft in einem Stück Feldland ein einzelner Hof steht, 0..1 */
+  farms: number;
+  /** Bäume in Hecken, an Wegen und um die Höfe */
+  fieldTrees: readonly Sprite[];
+}
+
+export interface Heathland {
+  /** Sandwege, die sich durch die Fläche winden */
+  paths: boolean;
+  /** Wie oft ein Bienenzaun, eine Herde und wie viele Findlinge */
+  hives: number;
+  flocks: number;
+  boulders: number;
+  /** Einzelne Bäume und Sträucher */
+  trees: readonly Sprite[];
+  /** Blütenpolster als gemalte Struktur */
+  bloom: number;
 }
 
 // Am linken und rechten Rand wächst Verschiedenes, so sieht man nie zwei gleiche Felder nebeneinander.
@@ -51,6 +70,9 @@ const COMMON = {
   heath: 'green',
   lakes: 0.5,
   tidal: false,
+  heathland: { paths: false, hives: 0, flocks: 0.6, boulders: 4, trees: ['birch0', 'pine1', 'bush1'], bloom: 0 },
+  farms: 0.22,
+  fieldTrees: ['leaf0', 'leaf1', 'oak0', 'grove0'],
 } as const;
 
 export const SCENERY: Record<RegionId, Scenery> = {
@@ -76,13 +98,16 @@ export const SCENERY: Record<RegionId, Scenery> = {
   heide: {
     ...COMMON,
     crops: { left: ['grain', 'rows'], middle: ['grain', 'rows', 'plough', 'pasture', 'stubble'], right: ['plough', 'stubble', 'mown'] },
-    leaves: ['birch0', 'birch1', 'birch0'],
+    leaves: ['birch0', 'leaf0', 'oak1'],
     conifers: ['pine0', 'pine1', 'pine2'],
     leafy: 0.64,
     houses: 'brick',
     landmark: { sprite: 'windmill', size: 1.8 },
     heath: 'purple',
     lakes: 0.35,
+    heathland: { paths: true, hives: 0.45, flocks: 1, boulders: 7, trees: ['birch0', 'birch2', 'pine1', 'crook', 'broom', 'oak1'], bloom: 0.62 },
+    farms: 0.45,
+    fieldTrees: ['oak0', 'oak1', 'birch0', 'birch2', 'grove0'],
   },
   brandenburg: {
     ...COMMON,
@@ -93,6 +118,8 @@ export const SCENERY: Record<RegionId, Scenery> = {
     houses: 'brick',
     heath: 'purple',
     lakes: 0.3,
+    heathland: { paths: true, hives: 0.15, flocks: 0.3, boulders: 3, trees: ['birch0', 'birch2', 'pine1', 'pine2', 'broom'], bloom: 0.3 },
+    fieldTrees: ['birch0', 'pine2', 'oak1', 'poplar'],
   },
   teuto: {
     ...COMMON,
