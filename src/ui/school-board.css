@@ -1,0 +1,257 @@
+/*
+ * Die Flugschule im Vereinsheim: Holzwand, Schultafel, Kreide. Die gemalten Flächen
+ * (--tex-…) und den Lernweg zeichnet school-board.ts.
+ */
+.room { --chalk: 'Chalkboard SE', 'Segoe Print', 'Comic Neue', casual, 'Ink Free', cursive; --white: #eef4ea; --yellow: #ffd868; }
+.screen.room { background: radial-gradient(ellipse at 50% 35%, rgb(255 214 150 / 14%), rgb(20 10 4 / 58%)), var(--tex-wall) 0 0 / 512px, #5c3e2c; }
+.screen.room h2, .screen.room h3 { font-family: var(--chalk); font-weight: 700; letter-spacing: 0; }
+.screen.room:is(#school, #lesson, #lesson-end) { grid-auto-rows: max-content; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Tafel mit Holzrahmen */
+.board { position: relative; border: 14px solid transparent; border-radius: 10px; background: var(--tex-slate, none) center / cover padding-box, var(--tex-frame, none) 0 0 / 512px border-box; background-color: #234539; box-shadow: 0 16px 34px rgb(15 7 2 / 55%), inset 0 0 0 2px rgb(30 14 4 / 70%), inset 0 0 46px rgb(4 20 14 / 62%), 0 0 0 1px rgb(255 214 160 / 30%); color: var(--white); }
+
+/* Ablage mit Schwamm und Kreide */
+.ledge { position: relative; z-index: 1; height: 12px; margin-top: -8px; border-radius: 2px 2px 6px 6px; background: linear-gradient(rgb(255 224 180 / 35%), rgb(30 12 2 / 30%)), var(--tex-frame, none) 0 0 / 512px, #a46c3e; box-shadow: 0 8px 12px rgb(15 7 2 / 45%); }
+.screen.room .ledge { margin-bottom: 4px; }
+.ledge i { position: absolute; bottom: 8px; border-radius: 3px; box-shadow: 0 2px 3px rgb(15 7 2 / 45%); }
+.ledge .chalk { left: 12%; width: 40px; height: 8px; rotate: -3deg; background: linear-gradient(#fff, #d8dcd2); }
+.ledge .chalk.yellow { left: calc(12% + 48px); width: 27px; rotate: 6deg; background: linear-gradient(#ffe490, #e3b23c); }
+.ledge .sponge { right: 11%; width: 62px; height: 22px; border-radius: 7px 7px 3px 3px; background: radial-gradient(circle at 20% 35%, #b98a1f 2px, transparent 3px), radial-gradient(circle at 62% 22%, #b98a1f 1.5px, transparent 2.5px), radial-gradient(circle at 80% 50%, #b98a1f 2px, transparent 3px), radial-gradient(circle at 42% 55%, #b98a1f 1.5px, transparent 2.5px), linear-gradient(#ffd75e 0 68%, #59635f 68%); }
+
+/* --- Übersicht: der Lernweg --- */
+#school { font-size: clamp(12.5px, min(1.32vw, 2.15vh), 23px); gap: 0.7em; padding-block: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom)); }
+#school > * { width: min(78em, 100%); }
+.school-head { display: flex; align-items: center; gap: 1.4em; min-height: 6em; text-align: left; }
+.school-title { flex: 1; min-width: 0; color: var(--white); text-shadow: 0 2px 6px rgb(20 8 0 / 70%); }
+#school h2 { font-size: 2.5em; }
+#school-count { font-family: var(--chalk); font-size: 1.05em; }
+#school .school-head > .second { padding: 0.55em 1.1em; background: rgb(30 16 6 / 55%); font-size: 1em; }
+#school-window { position: relative; inset: auto; display: block; flex: none; width: 13em; height: 6em; border: 0.45em solid #e9dcc0; border-radius: 4px; background: #8fc3e8; box-shadow: 0 6px 14px rgb(15 7 2 / 55%), inset 0 0 0 1px #7a5231, 0 0 0 2px #7a5231; }
+/* Ein Zettel an der Wand, mit Reißzwecke */
+#exam-note { position: relative; display: grid; justify-items: center; gap: 0.25em; max-width: 21em; padding: 0.7em 1em 0.55em; rotate: 1.2deg; border-radius: 3px; background: #fbf3da; color: var(--ink); text-align: center; box-shadow: 0 5px 12px rgb(15 7 2 / 45%); }
+#exam-note::before { content: ''; position: absolute; top: -0.4em; left: 50%; width: 0.85em; height: 0.85em; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff9d7a, #c4421f 70%); box-shadow: 0 2px 3px rgb(15 7 2 / 50%); }
+#exam-note p { font-size: 0.82em; line-height: 1.3; }
+.screen #exam { padding: 0.4em 1em; background: none; color: #8a3a12; font-size: 1.02em; box-shadow: inset 0 0 0 2px #c4652c; }
+.screen #exam:hover { background: rgb(196 101 44 / 14%); }
+.screen #exam:focus-visible { outline-color: var(--ink); }
+
+#school .board { padding: 0.8em 1em 0.6em; }
+#lesson-list { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; column-gap: 1.7em; min-height: 29em; padding-left: 8px; text-align: left; }
+#school-chalk { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.stage { display: grid; align-content: start; grid-auto-rows: 5.1em; }
+#school .stage h3 { position: relative; align-self: start; height: 2.6em; margin-bottom: 0; color: var(--yellow); font-size: 1.05em; line-height: 1.5; white-space: nowrap; }
+.stage { grid-template-rows: 3.2em; }
+
+.screen #lesson-list button { position: relative; display: flex; align-items: center; gap: 0.6em; align-self: center; justify-self: start; min-height: 3.6em; max-width: 100%; padding: 0.15em 0.2em; border-radius: 1.8em 0.6em 0.6em 1.8em; background: none; color: var(--white); font-family: var(--chalk); font-size: 1em; font-weight: 700; line-height: 1.22; text-align: left; }
+.screen #lesson-list button:hover { background: rgb(255 255 255 / 8%); }
+.screen #lesson-list button:focus-visible { outline: 2px dashed var(--white); outline-offset: 2px; }
+/* Jede zweite Station rückt ein, so schlängelt sich die Linie. */
+#lesson-list button:nth-of-type(even) { margin-left: 0.8em; }
+#lesson-list i { flex: none; display: grid; place-items: center; width: 2.7em; height: 2.7em; font-style: normal; font-size: 1em; }
+#lesson-list button span { min-width: 0; text-shadow: 0 0 6px #173328, 0 0 3px #173328; }
+#lesson-list b { display: block; font-size: 0.98em; font-weight: 700; }
+#lesson-list small { display: block; font-size: 0.78em; font-weight: 400; opacity: 0.85; }
+#lesson-list [data-kind='done'] i { color: transparent; }
+#lesson-list [data-kind='next'] { color: var(--yellow); }
+#lesson-list [data-kind='next'] i { font-size: 1.15em; }
+#lesson-list [data-kind='next'] b { font-size: 1.1em; }
+#lesson-list [data-kind='next'] small { opacity: 1; color: var(--white); }
+#lesson-list [data-kind='locked'] { cursor: help; }
+#lesson-list [data-kind='locked'] :is(i, b) { opacity: 0.56; }
+#lesson-list .extra small { color: var(--yellow); opacity: 0.9; }
+#lesson-list em { position: absolute; z-index: 2; top: calc(100% - 0.5em); left: 1.2em; width: max-content; max-width: 14em; padding: 0.25em 0.7em 0.35em; rotate: -1.5deg; border-radius: 3px; background: #fbf3da; color: var(--ink); font-size: 0.9em; font-style: normal; box-shadow: 0 5px 12px rgb(5 20 14 / 55%); }
+/* In der letzten Spalte klappt der Zettel nach links auf, damit er auf der Tafel bleibt. */
+.stage:last-child em { left: auto; right: 0; }
+
+/* Schmal: ein Weg von oben nach unten */
+@media (max-width: 700px), (max-width: 1000px) and (orientation: portrait) {
+  #school { font-size: 16px; }
+  .school-head { flex-wrap: wrap; gap: 0.6em 0.9em; min-height: 0; }
+  #school-window { display: none; }
+  #school h2 { font-size: 1.85em; }
+  #school-count { font-size: 0.85em !important; }
+  #exam-note { flex: 1 0 100%; max-width: none; rotate: 0deg; }
+  #school .board { border-width: 9px; }
+  #lesson-list { grid-template-columns: minmax(0, 1fr); row-gap: 0.5em; min-height: 0; }
+  .stage { grid-auto-rows: 4.9em; grid-template-rows: 2.4em; }
+  #school .stage h3 { justify-self: end; height: auto; }
+  #lesson-list button:nth-of-type(4n + 2), #lesson-list button:nth-of-type(4n) { margin-left: 1.7em; }
+  #lesson-list button:nth-of-type(4n + 3) { margin-left: 3em; }
+  .stage:last-child em { left: 1.2em; right: auto; }
+}
+/* Handy quer */
+@media (max-height: 480px) and (min-width: 701px) {
+  #school { font-size: 12px; gap: 6px; padding-block: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom)); }
+  .school-head { min-height: 0; }
+  #school h2 { font-size: 1.8em; }
+  #school-window { display: none; }
+  #exam-note { display: flex; align-items: center; gap: 0.8em; max-width: 34em; padding-block: 0.4em; rotate: 0deg; text-align: left; }
+  #exam { flex: none; }
+  #school .board { border-width: 8px; padding: 0.4em 0.6em; }
+  #lesson-list { column-gap: 1.3em; min-height: 0; }
+  .stage { grid-auto-rows: 4.4em; grid-template-rows: 2.4em; }
+  #lesson-list button:nth-of-type(even) { margin-left: 0.4em; }
+  #lesson-list i { width: 2.5em; height: 2.5em; }
+}
+
+/* --- Erklärseite --- */
+#lesson .board { width: min(1240px, 100%); padding: clamp(14px, 2.6vh, 30px) clamp(16px, 2.6vw, 38px) clamp(18px, 3vh, 34px); }
+#lesson > .ledge, #lesson-end > .ledge { width: min(1240px, 100%); }
+.stage-name { color: var(--yellow); font-family: var(--chalk); }
+.screen.room .stage-name { font-size: clamp(13px, 2vh, 17px); }
+#lesson h2 { font-size: clamp(27px, 5.2vh, 52px); }
+.lesson-page { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); align-items: center; gap: clamp(18px, 2.8vw, 40px); margin-top: clamp(10px, 2.4vh, 26px); text-align: left; }
+/* Das Bild hängt als Blatt an der Tafel, mit zwei Klebestreifen. */
+.poster { position: relative; padding: clamp(6px, 1.2vh, 12px); rotate: -0.6deg; border-radius: 4px; background: #fbf6e8; box-shadow: 0 12px 24px rgb(3 18 12 / 55%); }
+.poster::before, .poster::after { content: ''; position: absolute; top: -9px; width: 76px; height: 21px; background: rgb(235 214 160 / 82%); box-shadow: 0 1px 3px rgb(3 18 12 / 30%); }
+.poster::before { left: -22px; rotate: -38deg; }
+.poster::after { right: -22px; rotate: 38deg; }
+.poster #lesson-art { display: block; border-radius: 2px; }
+.lesson-text { display: grid; gap: clamp(10px, 2.2vh, 22px); }
+.screen #lesson-idea { font-size: clamp(18px, min(2vw, 3.1vh), 27px); line-height: 1.4; }
+.screen .lesson-goal { font-size: clamp(15px, 2.4vh, 19px); }
+.lesson-goal b { color: var(--yellow, #ffd868); }
+#lesson-keys { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 18px; padding-top: 8px; }
+#lesson-keys:empty { display: none; }
+#lesson-keys figure { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; min-width: 54px; font-family: var(--chalk); font-size: 13.5px; }
+#lesson-keys kbd { display: grid; place-items: center; min-width: 50px; height: 48px; margin: 0; padding: 0 12px; border-radius: 9px; background: linear-gradient(#fff, #e3e9ee); color: var(--ink); font: 700 22px/1 system-ui, sans-serif; box-shadow: 0 5px 0 #98abbc, 0 8px 10px rgb(3 18 12 / 45%); }
+#lesson-keys kbd[data-key='action'] { min-width: 132px; font-size: 16px; }
+#lesson-keys figcaption { margin-top: 3px; }
+#lesson-keys em { position: absolute; top: -11px; right: -12px; padding: 0 7px 1px; rotate: 9deg; border-radius: 8px; background: var(--yellow); color: #3a2400; font-size: 12px; font-style: normal; font-weight: 700; }
+#lesson-keys .fresh kbd { outline: 3px solid var(--yellow); outline-offset: 2px; }
+
+/* Am Handy sehen die Tasten aus wie die Knöpfe im Flug. */
+@media (pointer: coarse) {
+  #lesson-keys kbd, #lesson-keys kbd[data-key='action'] { min-width: 0; width: 58px; height: 58px; padding: 0; border: 1px solid rgb(255 255 255 / 45%); border-radius: 50%; background: var(--glass); color: #fff; font-size: 13px; font-weight: 650; box-shadow: 0 5px 10px rgb(3 18 12 / 45%); }
+  #lesson-keys kbd:is([data-key='up'], [data-key='down']) { font-size: 22px; }
+  #lesson-keys kbd[data-key='action'] { width: 74px; height: 74px; font-size: 14.5px; background: rgb(214 98 28 / 92%); }
+}
+
+.screen.room .actions .second { background: rgb(30 16 6 / 58%); }
+.screen.room .actions button:not(.second) { box-shadow: 0 5px 14px rgb(15 7 2 / 45%); }
+.screen #lesson .actions button:first-child { min-width: 240px; }
+
+/* --- Endseite --- */
+#lesson-end .board { display: grid; justify-items: center; gap: clamp(10px, 2.2vh, 22px); width: min(900px, 100%); padding: clamp(18px, 3.6vh, 42px) clamp(16px, 3vw, 44px); }
+#lesson-end > .ledge { width: min(900px, 100%); }
+#lesson-end h2 { color: var(--yellow); font-size: clamp(27px, 5vh, 46px); }
+.failed h2 { max-width: 16em; }
+.screen #lesson-end-rule { max-width: 19em; font-family: var(--chalk); font-size: clamp(25px, min(4.4vw, 5.6vh), 52px); font-weight: 700; line-height: 1.32; text-wrap: balance; text-decoration: underline wavy rgb(255 216 104 / 75%) 2px; text-underline-offset: 0.3em; text-shadow: 0 0 1px rgb(255 255 255 / 60%); }
+#lesson-end-rule:empty, #lesson-end-words:empty, #lesson-end-text:empty { display: none; }
+#lesson-end-words { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+#lesson-end-words div { max-width: 21em; padding: 8px 16px 10px; border: 2px dashed rgb(238 244 234 / 55%); border-radius: 14px 11px 15px 12px; }
+#lesson-end-words dt { color: var(--yellow); font-family: var(--chalk); font-size: 19px; font-weight: 700; }
+#lesson-end-words dd { font-size: 15.5px; line-height: 1.35; }
+.screen #lesson-end-text { max-width: 32em; font-size: clamp(16px, 2.6vh, 20px); line-height: 1.4; }
+.screen #lesson-end-badge { padding: 6px 18px 7px; rotate: -1deg; border-radius: 999px; background: var(--yellow); color: #3a2400; font-family: var(--chalk); font-size: 15.5px; font-weight: 700; }
+.screen #lesson-end-badge::before { content: '★ '; }
+.screen #lesson-end-badge::after { content: ' ★'; }
+#bouquet { width: clamp(100px, 22vh, 210px); height: auto; overflow: visible; filter: drop-shadow(0 8px 8px rgb(3 18 12 / 55%)); }
+.party #bouquet { animation: bouquet 0.8s cubic-bezier(0.2, 1.5, 0.4, 1) both; transform-origin: 50% 85%; }
+/* Kreidefunken um den Strauß */
+.party .board::before, .party .board::after { content: '✦  ·  ✧'; position: absolute; top: 9%; color: var(--yellow); font-size: clamp(20px, 4vh, 38px); white-space: pre; animation: twinkle 1.8s ease-in-out infinite alternate; }
+.party .board::before { left: 4%; rotate: -14deg; }
+.party .board::after { right: 4%; rotate: 16deg; animation-delay: -0.9s; }
+@keyframes bouquet { from { opacity: 0; transform: translateY(26px) scale(0.6) rotate(-9deg); } }
+@keyframes twinkle { from { opacity: 0.35; } to { opacity: 1; } }
+/* Nach dem Alleinflug steht auf großen Schirmen der Strauß neben dem Anschrieb. */
+@media (min-width: 821px) {
+  #lesson-end.party .board { grid-template-columns: auto minmax(0, 1fr); width: min(1100px, 100%); column-gap: 36px; }
+  #lesson-end.party > .ledge { width: min(1100px, 100%); }
+  .party #bouquet { grid-row: 1 / span 5; align-self: center; width: clamp(170px, 34vh, 280px); }
+  .party .board > :not(#bouquet) { grid-column: 2; }
+  .party .board::after { display: none; }
+}
+
+/* --- Werkstatt: dieselbe Tafel, als Rahmen um die ganze Seite --- */
+#workshop-body { width: min(980px, 100%); }
+#workshop-done:disabled { opacity: 0.45; cursor: default; }
+.screen.room#workshop { border: 12px solid transparent; background: var(--tex-slate, none) center / cover padding-box, var(--tex-frame, none) 0 0 / 512px border-box; background-color: #234539; box-shadow: inset 0 0 60px rgb(4 20 14 / 60%); }
+
+/* Handy hochkant */
+@media (max-width: 760px) and (orientation: portrait) {
+  .screen.room:is(#lesson, #lesson-end) { gap: 8px; padding: max(12px, env(safe-area-inset-top)) 12px 0; }
+  #lesson .board, #lesson-end .board { border-width: 9px; }
+  #lesson .board { padding: 10px 14px 16px; }
+  .lesson-page { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 10px; }
+  .poster { padding: 5px; }
+  .poster::before, .poster::after { width: 50px; height: 15px; }
+  .poster::before { left: -14px; }
+  .poster::after { right: -14px; }
+  .lesson-text { gap: 10px; }
+  .screen #lesson-idea { font-size: 17px; line-height: 1.35; }
+  .screen .lesson-goal { font-size: 15px; }
+  #lesson-keys { justify-content: center; gap: 10px 14px; }
+  #workshop { border-width: 6px; }
+  #lesson-end-words dt { font-size: 17px; }
+  #lesson-end-words dd { font-size: 14.5px; }
+  /* Die Knöpfe bleiben unten stehen, auch wenn die Tafel länger ist. */
+  .screen.room:is(#lesson, #lesson-end) > .actions { position: sticky; bottom: 0; z-index: 3; justify-self: stretch; gap: 8px; margin-inline: -12px; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); background: #342014; box-shadow: 0 -6px 14px rgb(15 7 2 / 35%); }
+  .screen.room .actions button { padding-block: 10px; }
+  .screen #lesson .actions button:first-child { min-width: 0; }
+}
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 700px) {
+  .poster #lesson-art { max-height: 96px; }
+  .screen #lesson-idea { font-size: 16px; }
+  #lesson h2 { font-size: 23px; }
+}
+
+/* Handy quer */
+@media (max-height: 480px) {
+  .screen.room:is(#lesson, #lesson-end) { gap: 6px; padding-block: 8px; }
+  #lesson .board, #lesson-end .board { border-width: 7px; padding: 6px 14px 10px; }
+  #lesson > .ledge, #lesson-end > .ledge { display: none; }
+  #lesson .board > header { display: flex; flex-direction: row-reverse; justify-content: center; align-items: baseline; gap: 16px; }
+  #lesson h2 { font-size: 23px; }
+  .lesson-page { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; margin-top: 8px; }
+  .lesson-text { gap: 7px; }
+  .screen #lesson-idea { font-size: 15.5px; line-height: 1.3; }
+  .screen .lesson-goal { font-size: 13.5px; }
+  #lesson-keys { gap: 6px 12px; }
+  #lesson-keys figure { font-size: 11.5px; gap: 3px; }
+  #lesson-keys kbd, #lesson-keys kbd[data-key='action'] { width: 42px; height: 42px; }
+  #lesson-keys kbd[data-key='action'] { font-size: 11px; }
+  #lesson-end .board { gap: 6px; }
+  #lesson-end h2 { font-size: 24px; }
+  .screen #lesson-end-rule { font-size: 23px; max-width: 24em; }
+  #lesson-end-words dt { display: inline; font-size: 15px; margin-right: 6px; }
+  #lesson-end-words dd { display: inline; font-size: 13px; }
+  #lesson-end-words div { max-width: 26em; padding: 3px 12px 5px; }
+  .screen #lesson-end-text { font-size: 14px; }
+  .screen #lesson-end-badge { font-size: 12.5px; padding-block: 2px 3px; }
+  #workshop { border-width: 6px; }
+}
+/* Der Strauß braucht am Handy quer die Seite, nicht die Höhe. */
+@media (max-height: 480px) and (min-width: 600px) {
+  #lesson-end.party .board { grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; }
+  .party #bouquet { grid-row: 1 / span 5; align-self: center; width: 130px; }
+  .party .board > :not(#bouquet) { grid-column: 2; }
+}
+@media (prefers-reduced-motion: reduce) { .party #bouquet, .party .board::before, .party .board::after { animation: none; } }
+
+/* Handy hochkant: Die Knöpfe stehen ganz unten, die Tafel in der Mitte darüber. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .screen.room:is(#lesson, #lesson-end) { grid-template-rows: 1fr max-content max-content 1fr max-content; }
+  .room:is(#lesson, #lesson-end) > .board { grid-row: 2; }
+  .room:is(#lesson, #lesson-end) > .ledge { grid-row: 3; }
+  .room:is(#lesson, #lesson-end) > .actions { grid-row: 5; }
+}
+@media (max-width: 400px) {
+  #lesson .board { padding-inline: 8px; }
+  #lesson-keys { gap: 10px 8px; }
+  #lesson-keys figure { min-width: 0; font-size: 11.5px; }
+  #lesson-keys kbd { width: 50px; height: 50px; }
+  #lesson-keys kbd[data-key='action'] { width: 62px; height: 62px; font-size: 13px; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #lesson-end.party .board { gap: 8px; padding-block: 12px 16px; }
+  .party #bouquet { width: clamp(84px, 15vh, 150px); }
+  .screen #lesson-end.party #lesson-end-rule { font-size: clamp(21px, 3.4vh, 27px); }
+  .screen #lesson-end.party #lesson-end-text { font-size: 15px; }
+}
+/* Hochkant auf dem Tablet: Der Weg bleibt in der Mitte beisammen. */
+@media (min-width: 601px) and (max-width: 1000px) and (orientation: portrait) {
+  #school > * { width: min(34em, 100%); }
+}
+@media (max-width: 400px) { .screen #lesson-end-badge { font-size: 13px; padding-inline: 10px; } }

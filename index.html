@@ -115,34 +115,51 @@
       </div>
     </section>
 
-    <section id="school" class="screen" hidden>
-      <div>
-        <h2>Flugschule</h2>
-        <p id="school-count" class="quiet"></p>
+    <!-- Flugschule im Vereinsheim, gemalt von ui/school-board -->
+    <section id="school" class="screen room" hidden>
+      <header class="school-head">
+        <button data-menu="back" class="second">Zurück</button>
+        <div class="school-title">
+          <h2>Flugschule</h2>
+          <p id="school-count"></p>
+        </div>
+        <div id="exam-note">
+          <button id="exam" data-menu="exam" aria-describedby="exam-text">Ich kann schon fliegen</button>
+          <p id="exam-text">Schaffst du den Alleinflug, überspringst du die ersten beiden Stufen.</p>
+        </div>
+        <canvas id="school-window" aria-hidden="true"></canvas>
+      </header>
+      <div class="board">
+        <div id="lesson-list"><canvas id="school-chalk" aria-hidden="true"></canvas></div>
+        <p id="school-say" class="sr" aria-live="polite"></p>
       </div>
-      <div id="lesson-list"></div>
-      <button id="exam" data-menu="exam" class="second">Ich kann schon fliegen</button>
-      <button data-menu="back" class="second">Zurück</button>
+      <div class="ledge" aria-hidden="true"><i class="sponge"></i><i class="chalk"></i><i class="chalk yellow"></i></div>
     </section>
 
-    <section id="lesson" class="screen" hidden>
-      <h2 id="lesson-title"></h2>
-      <div class="lesson-page">
-        <svg id="lesson-art" aria-hidden="true"></svg>
-        <div>
-          <p id="lesson-idea"></p>
-          <div id="lesson-keys"></div>
+    <section id="lesson" class="screen room" hidden>
+      <div class="board">
+        <header>
+          <p id="lesson-stage" class="stage-name"></p>
+          <h2 id="lesson-title"></h2>
+        </header>
+        <div class="lesson-page">
+          <figure class="poster"><svg id="lesson-art" aria-hidden="true"></svg></figure>
+          <div class="lesson-text">
+            <p id="lesson-idea"></p>
+            <p class="lesson-goal">Deine Übung: <b id="lesson-goal"></b></p>
+            <div id="lesson-keys"></div>
+          </div>
         </div>
       </div>
-      <p class="lesson-goal">Deine Übung: <b id="lesson-goal"></b></p>
+      <div class="ledge" aria-hidden="true"><i class="sponge"></i><i class="chalk"></i><i class="chalk yellow"></i></div>
       <div class="actions">
-        <button data-menu="fly">Selbst fliegen</button>
+        <button data-menu="fly">Los geht’s</button>
         <button data-menu="demo" class="second">Zeig es mir</button>
         <button data-menu="back" class="second">Zurück</button>
       </div>
     </section>
 
-    <section id="workshop" class="screen" hidden>
+    <section id="workshop" class="screen room" hidden>
       <h2 id="workshop-title"></h2>
       <p class="lesson-goal">Deine Aufgabe: <b id="workshop-goal"></b></p>
       <div id="workshop-body"></div>
@@ -152,15 +169,19 @@
       </div>
     </section>
 
-    <section id="lesson-end" class="screen" hidden>
-      <h2 id="lesson-end-title"></h2>
-      <p id="lesson-end-rule"></p>
-      <p id="lesson-end-text"></p>
-      <dl id="lesson-end-words"></dl>
-      <p id="lesson-end-badge" hidden></p>
+    <section id="lesson-end" class="screen room" hidden>
+      <div class="board">
+        <svg id="bouquet" viewBox="0 0 200 220" role="img" aria-label="Ein Strauß Disteln" hidden></svg>
+        <h2 id="lesson-end-title"></h2>
+        <p id="lesson-end-rule"></p>
+        <dl id="lesson-end-words"></dl>
+        <p id="lesson-end-text"></p>
+        <p id="lesson-end-badge" hidden></p>
+      </div>
+      <div class="ledge" aria-hidden="true"><i class="sponge"></i><i class="chalk"></i><i class="chalk yellow"></i></div>
       <div class="actions">
-        <button id="lesson-next" data-menu="school">Nächste Lektion</button>
         <button data-menu="retry">Hier weiterüben</button>
+        <button id="lesson-next" data-menu="school">Nächste Lektion</button>
         <button data-menu="fly">Nochmal</button>
         <button data-menu="back" class="second">Zur Flugschule</button>
       </div>
