@@ -1,4 +1,5 @@
 import { WEATHER, type WeatherKind } from '../air/weather';
+import { encodeCustom, type Custom } from '../air/custom';
 import { LEVELS, type Level } from '../config/levels';
 import { REGIONS, type RegionId } from '../config/regions';
 import type { RunResult } from '../core/state';
@@ -7,6 +8,8 @@ import { km } from './format';
 export interface ShareInfo {
   region: RegionId;
   weather: WeatherKind;
+  /** Eigenes Wetter von der Wetterstation */
+  custom?: Custom | null;
   level: Level;
   seed: number;
   /** Kalendertag wie 2026-05-31 bei einer Tagesstrecke, sonst null */
@@ -25,11 +28,12 @@ export function fullDate(day: string): string {
 }
 
 /** Damit fliegen andere genau dieselbe Strecke. */
-export const replayQuery = ({ seed, weather, region }: ShareInfo) => `?seed=${seed}&weather=${weather}&region=${region}`;
+export const replayQuery = ({ seed, weather, region, custom }: ShareInfo) =>
+  `?seed=${seed}&weather=${weather}&region=${region}${custom ? `&custom=${encodeCustom(custom)}` : ''}`;
 
 export const routeName = (info: ShareInfo) => (info.day ? `Tagesstrecke vom ${fullDate(info.day)}` : 'Freier Flug');
 export const conditions = (info: ShareInfo) =>
-  [REGIONS[info.region].name, WEATHER[info.weather].name, LEVELS[info.level].name, info.plane].filter(Boolean).join(' · ');
+  [REGIONS[info.region].name, info.custom ? 'Eigenes Wetter' : WEATHER[info.weather].name, LEVELS[info.level].name, info.plane].filter(Boolean).join(' · ');
 
 /** Private Adressen nützen niemandem sonst. */
 const LOCAL = /^(localhost|.*\.(localhost|local|lan|test)|127\..*|0\.0\.0\.0|10\..*|192\.168\..*|169\.254\..*|172\.(1[6-9]|2\d|3[01])\..*|\[.*\])$/;

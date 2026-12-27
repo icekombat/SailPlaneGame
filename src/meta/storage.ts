@@ -1,4 +1,5 @@
 import { isWeather, type WeatherKind } from '../air/weather';
+import { readCustom, type Custom } from '../air/custom';
 import { CLUB, type PlaneChoice } from '../config/planes';
 import { isRegion, REGION_IDS, type RegionId } from '../config/regions';
 import { isLevel, type Level } from '../config/levels';
@@ -19,6 +20,8 @@ const WISH_KEY = 'sailplane.free';
 export interface Wish {
   region: RegionId;
   weather: WeatherKind | null;
+  /** Eigenes Wetter. Ist es gesetzt, gilt es statt der Wetterkarte. */
+  custom?: Custom | null;
 }
 
 /** Jede Stufe hat eigene Bestwerte. Die leichteste behält die Schlüssel von früher. */
@@ -96,7 +99,8 @@ export function loadWish(): Wish {
   const stored = load(WISH_KEY) as Partial<Record<keyof Wish, unknown>> | null;
   const region = stored?.region;
   const weather = stored?.weather;
-  return { region: isRegion(region) ? region : 'rhoen', weather: typeof weather === 'string' && isWeather(weather) ? weather : null };
+  const custom = readCustom(stored?.custom);
+  return { region: isRegion(region) ? region : 'rhoen', weather: typeof weather === 'string' && isWeather(weather) ? weather : null, ...(custom && { custom }) };
 }
 
 export const saveWish = (wish: Wish) => save(WISH_KEY, wish);

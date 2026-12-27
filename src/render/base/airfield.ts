@@ -20,6 +20,8 @@ import { Stage, type V2 } from './stage';
 export interface BaseView {
   region: RegionId;
   weather: WeatherKind;
+  /** Starker Wind, auch wenn die Wetterlage sonst eine andere ist */
+  gusty?: boolean;
   hour: number;
   seed: number;
   level: Level;
@@ -135,7 +137,7 @@ export class Airfield {
   }
 
   private moving(s: Stage, l: Layout, view: BaseView, clock: number): void {
-    drawWindsock(s, l.sock.x, l.sock.z, view.weather === 'windy' ? 0.95 : view.weather === 'blue' ? 0.35 : 0.6, clock);
+    drawWindsock(s, l.sock.x, l.sock.z, view.gusty || view.weather === 'windy' ? 0.95 : view.weather === 'blue' ? 0.35 : 0.6, clock);
     drawMast(s, l.badges.x, l.badges.z, view.badges, clock);
     for (const lamp of this.lamps) s.glow(lamp, s.scale(l.school.z) * 0.9, '255,205,120', 0.25 + 0.6 * s.dusk);
   }

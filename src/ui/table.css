@@ -42,7 +42,6 @@
 /* --- Wetterkarten --- */
 #weather-list { grid-area: weather; position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; gap: 0.9em; min-height: 0; }
 #free #weather-list button { display: grid; grid-template: auto 1fr / minmax(0, 1fr); gap: 0.25em; padding: 0.4em 0.4em 0.3em; border-radius: 0.3em; background: var(--paper); color: var(--pen); font-size: inherit; text-align: center; box-shadow: -2px 3px 7px rgb(50 24 6 / 40%); transition: translate 0.18s, rotate 0.18s, box-shadow 0.18s; }
-#free #weather-list button:first-child { grid-column: 1 / -1; justify-self: center; width: calc(50% - 0.45em); }
 #free #weather-list button:nth-child(odd) { rotate: 2deg; }
 #free #weather-list button:nth-child(even) { rotate: -2.4deg; }
 #weather-list canvas { position: static; width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 0.15em; }
@@ -87,6 +86,30 @@
 #free button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 6px var(--pen); }
 #free #region-list button:focus-visible { outline-color: var(--sun); box-shadow: 0 0 0 7px #fff; }
 
+/* --- Wetterstation: Messingtafel über dem Tisch --- */
+#station { position: fixed; inset: 0; z-index: 10; display: grid; place-content: safe center; overflow-y: auto; touch-action: pan-y; padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); background: rgb(30 14 3 / 62%); font-size: clamp(13px, min(1.5vw, 2.1vh), 18px); }
+.station-box { display: grid; gap: 0.6em 1.2em; width: min(58em, calc(100vw - 16px)); padding: 0.9em; border-radius: 1em; color: var(--pen); background: var(--paper); box-shadow: 0 0 0 4px #e8c464 inset, 0 0 0 7px #a8802f inset, 0 1em 2em rgb(20 8 0 / 55%); grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-areas: 'look dials' 'actions dials'; }
+.station-look { grid-area: look; text-align: center; padding-top: 0.3em; }
+#free #station h3 { font-size: 1.6em; }
+#free #station p { min-height: 0; margin: 0; font-size: 1em; }
+#free #station #station-state { font-weight: 700; margin-bottom: 0.3em; }
+#station canvas { position: static; display: block; width: 100%; height: auto; border-radius: 0.3em; }
+.station-look canvas { aspect-ratio: 5 / 2; box-shadow: 0 0 0 3px #a8802f; }
+#free #station .station-note { margin-top: 0.6em; font-size: 0.9em; }
+.station-dials { grid-area: dials; display: grid; gap: 0.35em; align-content: center; padding-right: 0.3em; }
+.dial { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr)); gap: 0.4em; align-items: center; padding-left: 0.3em; }
+.dial p { line-height: 1.15; text-align: left; }
+.dial b, .dial small { display: block; }
+.dial small { font-size: 0.76em; opacity: 0.85; }
+#free .dial button { display: grid; justify-items: center; gap: 0.1em; min-width: 0; min-height: 48px; padding: 0.25em 0.15em 0.15em; border-radius: 0.5em; background: rgb(42 53 82 / 10%); color: var(--pen); font-size: 0.82em; font-weight: 650; box-shadow: none; }
+#free .dial button:hover { background: rgb(42 53 82 / 20%); }
+#free .dial button[aria-pressed='true'] { background: var(--pen); color: #fff; box-shadow: 0 0 0 2px var(--sun); }
+.dial canvas { max-width: 4.6em; aspect-ratio: 3 / 2; }
+.station-actions { grid-area: actions; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5em; align-self: end; }
+#free .station-actions button { min-height: 44px; padding: 0.4em 0.2em; border-radius: 0.5em; background: #f0dfb0; color: var(--pen); font-size: 1em; box-shadow: 0 0.15em 0 #b89a55; }
+#free .station-actions button:hover { background: #fbeec4; }
+#free .station-actions button.fly { grid-column: 1 / -1; background: linear-gradient(#ff9d58, #f57a2c); color: #2b1303; font-size: 1.35em; }
+
 /* --- Hochformat: alles untereinander --- */
 @media (orientation: portrait) {
   #free .table-top {
@@ -96,10 +119,16 @@
     grid-template-rows: auto minmax(0, 1fr) auto auto auto auto;
     grid-template-areas: 'title title title' 'map map map' 'weather weather weather' 'note note note' 'go go go' 'book surprise back';
   }
+  .station-box { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'look' 'dials' 'actions'; max-width: 30em; }
+  #station { font-size: clamp(12px, min(3.6vw, 1.75vh), 20px); }
+  .dial { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25em 0.4em; padding: 0; }
+  .dial p { grid-column: 1 / -1; }
+  .dial b, .dial small { display: inline; margin-right: 0.4em; }
+  #free .dial button { grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 0.3em; min-height: 44px; }
+  .dial canvas { width: 2.6em !important; }
   #free h2 { font-size: 1.7em; }
   #region-list { margin-inline: -0.4em; }
-  #weather-list { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.55em; margin-top: 0.3em; }
-  #free #weather-list button:first-child { grid-column: auto; width: auto; }
+  #weather-list { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.45em; margin-top: 0.3em; }
   #free #weather-list button { padding: 0.25em 0.2em; }
   #weather-list b { font-size: min(0.92em, 2.8vw); letter-spacing: -0.01em; }
   #weather-list { align-items: stretch; }
@@ -134,11 +163,17 @@
     grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-areas: 'map title note' 'map weather note' 'map book actions';
   }
+  #station { font-size: clamp(11px, 3.1vh, 14px); }
+  .station-box { gap: 0.4em 0.9em; padding: 0.6em 0.7em; }
+  #free #station h3 { font-size: 1.3em; }
+  .station-look { padding: 0; }
+  .station-look canvas { max-height: 30vh; object-fit: contain; }
+  #free #station .station-note { margin-top: 0.3em; }
+  #free .dial button { grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 0.3em; min-height: 44px; }
+  .dial canvas { width: 2.6em !important; }
   #free h2 { justify-self: center; font-size: 1.6em; }
   #weather-list { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.55em 0.4em; }
   #free #weather-list button { grid-column: span 2; padding: 0.25em 0.2em 0.15em; }
-  #free #weather-list button:first-child { grid-column: 2 / span 2; width: auto; }
-  #free #weather-list button:nth-child(2) { grid-column: 4 / span 2; }
   #weather-list canvas { aspect-ratio: 2 / 1; object-fit: cover; }
   #weather-list b { font-size: 0.82em; letter-spacing: -0.02em; }
   .clipboard { gap: 0.3em; margin: 0.5em 0 0; padding: 1em 0.9em 0.6em; }

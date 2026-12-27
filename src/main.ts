@@ -4,6 +4,7 @@ import { Sound } from './audio/audio';
 import { analyse } from './analysis/analyse';
 import { FlightRecorder } from './analysis/recorder';
 import { isWeather, WEATHER, weatherFor, type WeatherKind } from './air/weather';
+import { adjust, decodeCustom, kindOf, type Custom } from './air/custom';
 import { LEVEL_IDS, LEVELS, type Level } from './config/levels';
 import { CLUB, isPlaneId, PLANES } from './config/planes';
 import { isRegion, REGION_IDS, regionForDay, REGIONS, type RegionId } from './config/regions';
@@ -36,6 +37,7 @@ import { conditions, routeName, type ShareInfo } from './ui/share-text';
 import { hotPlace, placeSigns } from './ui/base';
 import { shareFlight } from './ui/share';
 import { showPlanes, updateHallWater } from './ui/hangar';
+import { stationOpen } from './ui/table';
 import { fillPlaneRow } from './ui/planes';
 import { ImportPage } from './ui/import';
 import { showLesson, showLessonEnd, showSchool, showWorkshop } from './ui/school';
@@ -58,6 +60,8 @@ interface Route {
   region: RegionId;
   /** Kalendertag, wenn es eine Tagesstrecke ist */
   day: string | null;
+  /** Eigenes Wetter von der Wetterstation, ohne Wertung */
+  custom?: Custom | null;
   /** Ohne Angabe das Vereinsflugzeug, wie auf jeder Tagesstrecke */
   aircraft?: Aircraft;
   /** Echter Flug, der als Geist mitfliegt */
@@ -71,14 +75,20 @@ const fixedSeed = seedParam !== null && /^\d+$/.test(seedParam) ? Number(seedPar
 /** ?weather=blue, windy, showers oder cumulus erzwingt eine Wetterlage. */
 const weatherParam = params.get('weather');
 const fixedWeather = isWeather(weatherParam) ? weatherParam : null;
+/** ?custom=211101 stellt eigenes Wetter ein, siehe air/custom.ts. */
+const fixedCustom = decodeCustom(params.get('custom'));
 /** ?region=heide, rhoen oder alpen */
 const regionParam = params.get('region');
 const fixedRegion = isRegion(regionParam) ? regionParam : null;
 /** Was das startbereite Flugzeug fliegt. Wer eine Strecke in der Adresse nennt, will auch genau die fliegen. */
-let next: 'daily' | 'free' = fixedSeed !== null || fixedWeather || fixedRegion ? 'free' : 'daily';
+let next: 'daily' | 'free' = fixedSeed !== null || fixedWeather || fixedRegion || fixedCustom ? 'free' : 'daily';
 
 const saved = loadWish();
-let wish: Wish = { region: fixedRegion ?? saved.region, weather: fixedWeather ?? (fixedSeed === null ? saved.weather : null) };
+let wish: Wish = {
+  region: fixedRegion ?? saved.region,
+  weather: fixedWeather ?? (fixedSeed === null ? saved.weather : null),
+  custom: fixedCustom ?? (fixedSeed === null && !fixedWeather ? saved.custom : null),
+};
 let aircraft = loadAircraft();
 /** Nach „Überrasch mich“ bringt auch „Neue Strecke“ wieder eine Überraschung. */
 let surprised = false;
@@ -89,7 +99,7 @@ let pennants = 0;
 let memories: Memories = NOTHING;
 
 const randomSeed = () => Math.floor(Math.random() * 1e9);
-const freeRoute = (seed: number): Route => ({ seed, weather: wish.weather ?? weatherFor(seed), region: wish.region, day: null, aircraft });
+const freeRoute = (seed: number): Route => ({ seed, weather: wish.custom ? kindOf(wish.custom) : wish.weather ?? weatherFor(seed), custom: wish.custom, region: wish.region, day: null, aircraft });
 const surpriseRoute = (): Route => {
   const seed = randomSeed();
   return { seed, weather: weatherFor(seed), region: REGION_IDS[Math.floor(Math.random() * REGION_IDS.length)], day: null, aircraft };
@@ -131,7 +141,7 @@ function prepare(next: Route): void {
   lesson = null;
   run = null;
   const { plane, wet } = flownWith(route);
-  attach(new Game(route.seed, route.weather, LEVELS[level].rules, REGIONS[route.region], planeOf(plane), wet), level);
+  attach(new Game(route.seed, route.weather, LEVELS[level].rules, REGIONS[route.region], planeOf(plane), wet, route.custom), level);
   game.events.on('finished', ({ result }) => finish(result));
 }
 
@@ -151,13 +161,13 @@ function attach(next: Game, assistance: Level): void {
   if (import.meta.env.DEV) Object.assign(window, { game, renderer });
 }
 
-/** Achtet während eines Flugs auf Abzeichen und Wahrzeichen. */
-function watch(by: Level): void {
+/** Achtet während eines Flugs auf Abzeichen und Wahrzeichen. Ohne `records` nur auf Wahrzeichen. */
+function watch(by: Level, records = true): void {
   newBadges = [];
-  badges = new BadgeWatcher(game, by, (id) => {
+  badges = records ? new BadgeWatcher(game, by, (id) => {
     if (saveBadge(id)) newBadges.push(id);
     if (tourDone(loadBadges()) && saveBadge('tour')) newBadges.push('tour');
-  });
+  }) : null;
   sights = new SightWatcher(game, (sight) => {
     const fresh = saveSight(sight.id);
     hud.sight(sight, fresh);
@@ -268,11 +278,11 @@ function start(next: Route): void {
   page = null;
   setPaused(false);
   prepare(next);
-  watch(level);
-  recorder = new GhostRecorder(game);
+  watch(level, !route.custom);
+  recorder = route.custom ? null : new GhostRecorder(game);
   flightRecorder = new FlightRecorder(game);
   flown = null;
-  ghost = route.rival ? realGhost(route.rival, route.seed, route.weather, REGIONS[route.region], LEVELS[level].rules) : loadGhost(routeKey(route));
+  ghost = route.custom ? null : route.rival ? realGhost(route.rival, route.seed, route.weather, REGIONS[route.region], LEVELS[level].rules) : loadGhost(routeKey(route));
   renderer.setGhost(ghost);
   const launch = () => {
     game.start();
@@ -285,17 +295,22 @@ function start(next: Route): void {
 
 function finish(result: RunResult): void {
   const { points } = result;
-  const { day, rival, region, weather, seed } = route;
+  const { day, rival, region, weather, seed, custom } = route;
   const { plane } = flownWith(route);
   const flownPlane = plane === CLUB ? '' : planeName(plane);
   if (flightRecorder) {
     const log = flightRecorder.finish();
-    flown = { flight: { log, analysis: analyse(log) }, info: { region, weather, seed, day, level, result, plane: flownPlane } };
+    flown = { flight: { log, analysis: analyse(log) }, info: { region, weather, custom, seed, day, level, result, plane: flownPlane } };
   }
   const common = { level, region, plane: flownPlane, best: loadBest(level, region, plane), badges: BADGES.filter((b) => newBadges.includes(b.id)) };
   if (rival) {
     // Gegen einen echten Flug geht es außer Konkurrenz: Bestwerte und Geister bleiben, wie sie sind.
     showResult(result, { ...common, newBest: false, newRouteBest: false, routeBest: 0, rivalKm: (ghost?.points ?? 0) / TUNING.scoring.pointsPerKm });
+    return input.clear();
+  }
+  if (custom) {
+    // Selbst gestelltes Wetter steht in keiner Wertung.
+    showResult(result, { ...common, newBest: false, newRouteBest: false, routeBest: 0, custom: true });
     return input.clear();
   }
   // Geister alter Strecken werden irgendwann gelöscht, die Tageswertung bleibt.
@@ -327,7 +342,7 @@ function showTitle(today: Date, daily: Route): void {
     thistles: loadLessons().has('solo'),
   };
   fillTitle({
-    next: `${next === 'daily' ? 'Tagesstrecke' : 'Freier Flug'} · ${REGIONS[route.region].name}`,
+    next: `${next === 'daily' ? 'Tagesstrecke' : 'Freier Flug'} · ${REGIONS[route.region].name}${route.custom ? ' · Eigenes Wetter' : ''}`,
     plane: planeName(aircraft.plane),
     dailyDate: dayLabel(today),
     dailyWeather: daily.weather,
@@ -363,6 +378,7 @@ function baseView(): BaseView {
   const { region, weather, seed } = route;
   return {
     region, weather, seed, level,
+    gusty: route.custom?.wind === 2,
     hour: baseHour(new Date()),
     plane: planeOf(flownWith(route).plane),
     parked: PARKED,
@@ -396,7 +412,8 @@ function openFree(picked?: MenuChoice): void {
 function pick(choice: MenuChoice): void {
   const [kind, name] = choice.split(':');
   if (kind === 'region' && isRegion(name)) wish = { ...wish, region: name };
-  if (kind === 'weather') wish = { ...wish, weather: isWeather(name) ? name : null };
+  if (kind === 'weather') wish = { ...wish, weather: isWeather(name) ? name : null, custom: null };
+  if (kind === 'custom') wish = { ...wish, ...adjust({ weather: wish.weather, custom: wish.custom ?? null }, choice.slice(7), Math.random) };
   saveWish(wish);
   openFree(choice);
 }
@@ -433,6 +450,8 @@ function pickPlane(choice: MenuChoice): void {
 
 function closePage(): void {
   const from = page;
+  // Zuerst klappt nur die Wetterstation zu.
+  if (from === 'free' && stationOpen()) return openFree('custom:close');
   if (from === 'stage-report') {
     page = 'tour-stage';
     return closeReport('tour-stage');
