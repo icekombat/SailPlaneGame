@@ -1,5 +1,6 @@
 import type { RegionId } from '../../config/regions';
-import { lake, patches, sail, wood } from './brush';
+import { lake, sail, wood } from './brush';
+import { heather } from './heath';
 import { balloons, sea, ships, steamer, train, turbines, type Live } from './live';
 import type { Pane } from './pane';
 import type { Layer } from './panorama';
@@ -102,46 +103,6 @@ const dike: Layer = {
     t.ctx.lineTo(t.to, 5);
     t.ctx.stroke();
     t.each(95, 40, (n, x) => t.rand(n, 4) < 0.7 && sheep(t, x + 40 * t.rand(n, 5), -3, 14, n));
-  },
-};
-
-/** Blühende Heide mit Birken, Wacholder und Schnucken */
-const heather: Layer = {
-  id: 3, parallax: 0.13, base: 19, up: 40, down: 62, haze: 0.18,
-  paint(t) {
-    const top = (x: number) => 3 + 7 * t.noise(x / 110, 1);
-    const g = t.ctx.createLinearGradient(0, -9, 0, 30);
-    g.addColorStop(0, t.tone('#b48bb8'));
-    g.addColorStop(1, t.tone('#93709c'));
-    t.ctx.fillStyle = g;
-    t.under(top);
-    t.ctx.fill();
-    for (const [color, channel, share] of [['#c9a3c8', 2, 0.4], ['#8f9a5c', 4, 0.3], ['#7d5f8c', 6, 0.36]] as const) {
-      const spot = patches(t, share, 30, channel);
-      t.ctx.fillStyle = t.tone(color, 0.7);
-      t.ctx.beginPath();
-      t.each(5, 10, (n, x) => {
-        for (let d = 2; d < 44; d += 3.2) if (spot(x, d)) t.ctx.rect(x + 3 * t.rand(n * 16 + d, 8), -top(x) + d, 5.5, 1.7);
-      });
-      t.ctx.fill();
-    }
-    // Sandweg
-    t.ctx.strokeStyle = t.tone('#e8d8b4');
-    t.ctx.lineWidth = 1.7;
-    t.ctx.beginPath();
-    for (let x = t.from - 4; x <= t.to + 4; x += 4) t.ctx.lineTo(x, -top(x) + 11 + 7 * t.noise(x / 70, 9));
-    t.ctx.stroke();
-    wood(t, (x) => top(x) + 4, { kind: 'birch', second: 'pine', share: 0.4, size: 7, deepest: 5, at: (x) => t.noise(x / 34, 10) < 0.42 });
-    t.ctx.fillStyle = t.tone('#3f6048');
-    t.ctx.beginPath();
-    t.each(13, 10, (n, x) => {
-      if (t.rand(n, 11) > 0.5) return;
-      const y = -top(x) + 4 + 22 * t.rand(n, 12);
-      t.ctx.ellipse(x, y - 4, 1.7, 4.6, 0, 0, Math.PI * 2);
-      t.ctx.closePath();
-    });
-    t.ctx.fill();
-    t.each(230, 50, (n, x) => t.rand(n, 13) < 0.7 && sheep(t, x, -top(x) + 13, 18, n));
   },
 };
 
