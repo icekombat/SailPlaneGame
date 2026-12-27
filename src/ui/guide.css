@@ -1,0 +1,12 @@
+#guide { position: absolute; left: 50%; bottom: max(26px, env(safe-area-inset-bottom)); translate: -50% 0; display: grid; justify-items: center; gap: 10px; width: max-content; max-width: min(560px, calc(100vw - 640px)); padding: 14px 20px; border-radius: 16px; background: #fff; color: var(--ink); font-size: 19px; font-weight: 600; line-height: 1.35; text-align: center; text-wrap: balance; pointer-events: auto; }
+#guide[hidden], #guide [hidden] { display: none; }
+#guide kbd { display: inline-block; min-width: 1.6em; padding: 0 0.4em; border-radius: 6px; background: var(--ink); color: #ffd36b; font: inherit; text-align: center; }
+#guide button { padding: 8px 18px; border: 0; border-radius: 10px; background: #ff8f3c; color: var(--ink); font: inherit; font-size: 17px; cursor: pointer; }
+#guide-options { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#guide-options:empty { display: none; }
+body.guided #hint { display: none; }
+.lit { border-radius: 10px; outline: 3px solid #ffd36b; outline-offset: 4px; animation: lit 0.9s ease-in-out infinite alternate; }
+@keyframes lit { to { outline-color: rgb(255 211 107 / 30%); } }
+@media (pointer: coarse), (max-width: 900px) {
+  #guide { position: static; translate: 0; max-width: min(460px, 100%); padding: 10px 14px; font-size: 16px; }
+}

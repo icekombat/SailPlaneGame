@@ -4,7 +4,7 @@ import type { Game } from '../core/game';
 import { clamp } from '../core/math';
 import { NO_CONTROLS, type Controls } from '../core/state';
 import { arrivalHeight } from '../flight/flight';
-import { above, circling, type FlightLesson } from './lesson';
+import { above, circling, told, type FlightLesson } from './lesson';
 
 /** Mit dieser Reserve fliegt man los, und so viel davon muss am Platz noch übrig sein. */
 export const RESERVE = 200;
@@ -33,13 +33,8 @@ export const tens = (metres: number) => Math.round(metres / 10) * 10;
 const climbedHere = new WeakSet<Game>();
 
 export const final: FlightLesson = {
-  id: 'final',
-  name: 'Endanflug',
-  labels: ['Die Rechnung', 'Worauf du schaust', 'So fliegst du'],
-  why: 'Reicht die Höhe bis nach Hause? Je Kilometer brauchst du hier rund 70 m, etwas Abwind schon mitgerechnet. Dazu kommen 200 m Reserve.',
-  look: 'Die Karte mit dem Platz rechnet mit: „Zu tief, −140 m“ heißt, so viel fehlt dir. „Reicht, +200 m“ heißt, so hoch kommst du an.',
-  fly: 'Steig unter der Wolke, bis dir die Reserve genügt. Dann flieg mit → oder „Weiter“ los und lass die Nase in Ruhe. Um 20 Uhr geht die Sonne unter.',
-  goal: `Komm mit ${SAFE} m Höhe heim`,
+  ...told('final'),
+  keys: ['up', 'down', 'action', 'exit'],
   success: (game) => {
     const height = tens(overField(game));
     if (height > PLENTY - 50) return `Sicher daheim, aber mit ${height} m viel höher als nötig. Rund 70 m je Kilometer und ${RESERVE} m Reserve genügen, alles darüber kostet nur Zeit.`;

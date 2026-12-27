@@ -5,7 +5,7 @@ import type { Game } from '../core/game';
 import { clamp } from '../core/math';
 import { NO_CONTROLS } from '../core/state';
 import { GLIDE } from '../flight/polar';
-import { calm, flyRival, type FlightLesson } from './lesson';
+import { calm, flyRival, told, type FlightLesson } from './lesson';
 
 const MINE = PLANES.ls4;
 const OTHER = PLANES.k8;
@@ -58,13 +58,8 @@ export function rivalFlight(): readonly Glide[] {
 const number = (v: number) => v.toLocaleString('de-DE', { maximumFractionDigits: 1 });
 
 export const glide: FlightLesson = {
-  id: 'glide',
-  name: 'Gleitzahl',
-  labels: ['Was die Zahl sagt', 'Woran du sie erkennst', 'So kommst du am weitesten'],
-  why: 'Ohne Motor geht es immer leicht bergab. Die Gleitzahl sagt, wie weit du dabei kommst: Bei 40 bringt dich jeder Meter Höhe 40 Meter voran.',
-  look: `Die ältere K 8 hat ${OTHER.polar.glide}, deine LS 4 rund 40, die riesige eta ${BEST.polar.glide}. Unterwegs zeigt dir eine gestrichelte Linie, wie weit deine Höhe noch reicht.`,
-  fly: 'Die LS 4 ist schon auf bestes Gleiten eingestellt. Lass sie in Ruhe: Nase hoch, Nase runter, Bremsklappen und Kreise machen deinen Weg kürzer.',
-  goal: `Gleite aus ${HEIGHT} m Höhe zum Flugplatz in ${GOAL}\u00a0km`,
+  ...told('glide'),
+  keys: ['up', 'down'],
   success: (game) => {
     const left = Math.round(glideOf(game).height / 10) * 10;
     return `${left < 40 ? 'Das war knapp' : `Du hast sogar noch ${left} m Höhe`}. Die K 8 kommt von dort oben nur ${number(rivalFlight().at(-1)!.km)} km weit. Aus 1.000 m schafft sie ${OTHER.polar.glide}\u00a0km, die LS 4 rund 40 und die eta ${BEST.polar.glide}.`;

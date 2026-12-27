@@ -5,7 +5,7 @@ import { clamp } from '../core/math';
 import { NO_CONTROLS } from '../core/state';
 import { brakeDistance, landingWindow } from '../flight/approach';
 import { performanceOf } from '../flight/polar';
-import { above, calm, type FlightLesson } from './lesson';
+import { above, calm, told, type FlightLesson } from './lesson';
 
 const BEFORE = 5000;
 const HEIGHT = 700;
@@ -63,13 +63,8 @@ const speeds = new WeakMap<Game, number>();
 
 /** Landen: Gleitweg mit den Bremsklappen regeln, abfangen, aufsetzen */
 export const landing: FlightLesson = {
-  id: 'landing',
-  name: 'Landen',
-  labels: ['Warum man hoch ankommt', 'Worauf du achtest', 'So landest du'],
-  why: 'Ohne Motor hast du nur einen Versuch, denn durchstarten geht nicht. Darum kommt man lieber etwas zu hoch an: Höhe wird man los, zurück bekommt man sie nicht.',
-  look: 'Bremsklappen fahren aus den Flügeln aus, dann sinkst du steiler. In der kleinen Seitenansicht zeigt ein Punkt, wo du damit aufsetzt.',
-  fly: 'Liegt der Punkt auf der Bahn, hältst du die Bremsklappen (← oder „Klappen“). Kurz vor dem Boden nimmst du die Nase hoch (↑ oder ▲). Das heißt „abfangen“.',
-  goal: 'Lande weich auf der Bahn',
+  ...told('landing'),
+  keys: ['up', 'down', 'brakes'],
   success: ({ state: { result } }) => result?.soft
     ? 'Butterweich! Lieber etwas zu hoch ankommen, mit den Klappen regeln, unten abfangen. In echt fängt man erst wenige Meter über dem Boden ab, hier läuft die Zeit schneller.'
     : 'Du stehst auf der Bahn, aber das hat gerumst. Nimm die Nase etwas früher hoch: Abfangen macht aus dem steilen Anflug ein weiches Aufsetzen.',

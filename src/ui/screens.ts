@@ -25,7 +25,7 @@ const CRASHES: Record<Surface, string> = {
   airfield: 'Zu hart aufgesetzt: Kurz vor dem Boden abfangen.',
 };
 
-export type MenuChoice = 'takeoff' | 'hangar' | 'daily' | 'free' | 'badges' | 'info' | 'back' | 'again' | 'new' | 'title' | 'go' | 'surprise' | 'school' | 'fly' | 'demo' | 'workshop-done' | 'leave' | 'tour' | `tour:${string}` | 'import' | `import:${string}` | 'report' | 'share' | `plane:${string}` | `ballast:${string}` | `lesson:${LessonId}` | Level | `region:${RegionId}` | `weather:${WeatherKind | 'any'}`;
+export type MenuChoice = 'takeoff' | 'hangar' | 'daily' | 'free' | 'badges' | 'info' | 'back' | 'again' | 'new' | 'title' | 'go' | 'surprise' | 'school' | 'fly' | 'demo' | 'workshop-done' | 'leave' | 'tour' | `tour:${string}` | 'import' | `import:${string}` | 'report' | 'share' | `plane:${string}` | `ballast:${string}` | `lesson:${LessonId}` | 'exam' | 'retry' | `answer:${number}` | Level | `region:${RegionId}` | `weather:${WeatherKind | 'any'}`;
 
 export interface TitleInfo {
   /** Was das startbereite Flugzeug fliegt */

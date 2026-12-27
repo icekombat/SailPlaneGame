@@ -5,23 +5,19 @@ import { TUNING } from '../config/tuning';
 import { Game } from '../core/game';
 import { clamp } from '../core/math';
 import type { Controls } from '../core/state';
+import type { Mark } from './marks';
+import { SCRIPT, type Script } from './script';
+import type { Key, Step } from './steps';
 
-export type LessonId = 'glide' | 'speed' | 'loading' | 'ballast' | 'cloud' | 'blue' | 'street' | 'slope' | 'wave' | 'landing' | 'final';
+export type LessonId = 'steer' | 'sink' | 'circle' | 'landing' | 'solo' | 'cloud' | 'blue' | 'street' | 'slope' | 'wave' | 'glide' | 'speed' | 'final' | 'loading' | 'ballast' | 'numbers';
 /** Warum eine Übung zu Ende ist */
 export type Outcome = 'done' | 'past' | 'low' | 'ground' | 'late';
 
-interface Basics {
+/** Texte kommen mit `...told('…')` aus script.ts. */
+interface Basics extends Script {
   id: LessonId;
-  name: string;
-  /** Überschriften der drei Absätze, sonst gelten die der Aufwinde */
-  labels?: readonly [string, string, string];
-  /** Woher der Aufwind kommt, woran man ihn erkennt, wie man ihn fliegt */
-  why: string;
-  look: string;
-  fly: string;
-  goal: string;
-  /** Merksatz am Ende, auf Wunsch passend zum Flug */
-  success: string | ((game: Game) => string);
+  /** Ein Satz über diesen Flug, unter dem Merksatz */
+  success?: string | ((game: Game) => string);
   /** Landschaft der Übung, bei einer Werkstatt nur der Hintergrund */
   weather: WeatherKind;
   seed: number;
@@ -36,6 +32,14 @@ export interface LessonPlane {
 
 export interface FlightLesson extends Basics {
   kind?: 'flight';
+  /** Was der Lehrer Schritt für Schritt ansagt, bevor man allein weiterfliegt */
+  steps?: readonly Step[];
+  /** Alle Tasten, die in dieser Übung wirken. Andere sind gesperrt, damit niemand aus Versehen etwas Unbekanntes tut. */
+  keys: readonly Key[];
+  /** Langsamer als sonst, damit Neulinge Zeit zum Schauen haben. 0,6 heißt: 60 % des üblichen Tempos */
+  pace?: number;
+  /** Ringe, Säulen und Pfeile in der Landschaft */
+  marks?(game: Game): readonly Mark[];
   /** Womit geflogen wird, sonst das Vereinsflugzeug */
   plane?: LessonPlane;
   /** Vergleichsflug: startet im selben Augenblick am selben Ort und fliegt als Geist mit */
@@ -56,7 +60,7 @@ export interface FlightLesson extends Basics {
   judge?(game: Game): Outcome | null;
   /** Texte, wenn es nicht geklappt hat */
   failures?: Partial<Record<Exclude<Outcome, 'done'>, string>>;
-  /** Nach so vielen Sekunden ist Schluss */
+  /** Nach so vielen Sekunden allein ist Schluss */
   longest?: number;
   /** Zeigt auch die Karte mit dem nächsten Flugplatz */
   field?: boolean;
@@ -70,6 +74,8 @@ export interface WorkshopLesson extends Basics {
 
 export type Lesson = FlightLesson | WorkshopLesson;
 export const isFlight = (lesson: Lesson): lesson is FlightLesson => lesson.kind !== 'workshop';
+
+export const told = (id: LessonId) => ({ id, ...SCRIPT[id] });
 
 export const only = (region: Region, feature: 'streets' | 'ridges'): Region => ({
   ...region,
@@ -102,9 +108,19 @@ const build = (lesson: Lesson, plane?: LessonPlane) =>
 /** Baut den Übungsflug auf. Er beginnt gleich in der Luft. */
 export const lessonGame = (lesson: Lesson) => build(lesson, isFlight(lesson) ? lesson.plane : undefined);
 
+/** Seit wann der Schüler ohne Ansagen fliegt */
+const alone = new WeakMap<Game, number>();
+/** Zeitpunkt, ab dem allein geflogen wird. Null, solange der Lehrer noch Schritt für Schritt ansagt. */
+export const aloneSince = (game: Game): number | null => alone.get(game) ?? null;
+export function setAlone(game: Game, on: boolean): void {
+  if (on) alone.set(game, game.state.time);
+  else alone.delete(game);
+}
+
 export function startLesson(lesson: FlightLesson, game: Game): void {
   const { x, alt } = lesson.start(game);
   game.startInAir(x, alt, lesson.time);
+  setAlone(game, true);
 }
 
 export const LONGEST = 75;
@@ -117,7 +133,9 @@ export function judgeLesson(lesson: FlightLesson, game: Game): Outcome | null {
   if (lesson.progress(game) >= 1) return 'done';
   if (g.x > lesson.end(game)) return 'past';
   if (lesson.floor && g.alt < lesson.floor(game)) return 'low';
-  return time - lesson.time > (lesson.longest ?? LONGEST) ? 'late' : null;
+  // Die Uhr läuft erst, wenn niemand mehr ansagt.
+  const since = aloneSince(game);
+  return since !== null && time - since > (lesson.longest ?? LONGEST) ? 'late' : null;
 }
 
 /** Fliegt das Vergleichsflugzeug bis zum Boden oder bis die Übung vorbei wäre. */
@@ -145,6 +163,6 @@ const FAILURES: Record<Exclude<Outcome, 'done'>, string> = {
 
 /** Was nach der Übung zu sagen ist */
 export function verdict(lesson: Lesson, outcome: Outcome, game: Game): string {
-  if (outcome === 'done') return typeof lesson.success === 'string' ? lesson.success : lesson.success(game);
+  if (outcome === 'done') return typeof lesson.success === 'function' ? lesson.success(game) : lesson.success ?? '';
   return (isFlight(lesson) && lesson.failures?.[outcome]) || FAILURES[outcome];
 }

@@ -4,7 +4,7 @@ import type { Game } from '../core/game';
 import { NO_CONTROLS } from '../core/state';
 import { polarSink } from '../flight/flight';
 import { CLIMB, performanceOf, polarOf, SPEED } from '../flight/polar';
-import { above, calm, type FlightLesson } from './lesson';
+import { above, calm, told, type FlightLesson } from './lesson';
 
 /** Schöne Polare, und alle drei Fahrten zeigen am Vario verschiedene Zahlen. */
 const PLANE = PLANES.ls4;
@@ -116,13 +116,8 @@ function coach(game: Game): string {
 
 /** Die richtige Fahrt */
 export const speed: FlightLesson = {
-  id: 'speed',
-  name: 'Die richtige Fahrt',
-  labels: ['Was dahintersteckt', 'Was du siehst', 'So fliegst du'],
-  why: 'Ein Segelflugzeug sinkt immer ein wenig. Wie stark, das hängt von seinem Tempo ab. Segelflieger sagen dazu „Fahrt“.',
-  look: 'Beim Fliegen zeichnet dein Flugzeug eine Kurve: Weiter rechts bist du schneller, weiter unten sinkst du stärker.',
-  fly: 'Nase hoch macht dich langsam, Nase runter schnell. Lässt du los, stellt sich eine mittlere Fahrt ein. Halte jede ein paar Sekunden.',
-  goal: 'Finde die Fahrt, mit der du am weitesten kommst',
+  ...told('speed'),
+  keys: ['up', 'down'],
   success,
   weather: 'blue',
   seed: 6,

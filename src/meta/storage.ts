@@ -12,6 +12,7 @@ const LEVEL_KEY = 'sailplane.level';
 /** Schon überflogene Wahrzeichen */
 const SIGHTS_KEY = 'sailplane.sights';
 const SCHOOL_KEY = 'sailplane.school';
+const TRIES_KEY = 'sailplane.school-tries';
 const WISH_KEY = 'sailplane.free';
 
 /** Was man sich für den freien Flug ausgesucht hat, ohne Wetter entscheidet der Zufall. */
@@ -119,8 +120,20 @@ export function loadLessons(): Set<string> {
   return new Set(Array.isArray(stored) ? stored.filter((id) => typeof id === 'string') : []);
 }
 
-export function saveLesson(id: string): void {
-  save(SCHOOL_KEY, [...loadLessons().add(id)]);
+export function saveLesson(...ids: string[]): void {
+  save(SCHOOL_KEY, [...new Set([...loadLessons(), ...ids])]);
+}
+
+/** Fehlversuche je Lektion. Nach einigen geht es trotzdem weiter. */
+export function loadTries(): Record<string, number> {
+  const stored = load(TRIES_KEY);
+  if (typeof stored !== 'object' || stored === null) return {};
+  return Object.fromEntries(Object.entries(stored).filter((e): e is [string, number] => typeof e[1] === 'number'));
+}
+
+export function saveTry(id: string): void {
+  const tries = loadTries();
+  save(TRIES_KEY, { ...tries, [id]: (tries[id] ?? 0) + 1 });
 }
 
 export function loadBadges(): Set<string> {

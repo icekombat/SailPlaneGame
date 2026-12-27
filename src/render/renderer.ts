@@ -13,6 +13,8 @@ import { Camera } from './camera';
 import { drawClouds } from './clouds';
 import { drawThermalHints, drawThermalRing, Dust, Trail } from './effects';
 import { Fog } from './fog';
+import type { Mark } from '../school/marks';
+import { drawMarks } from './marks';
 import { GhostPlane } from './ghost';
 import { drawGlider, ELEVATION_SIN } from './glider';
 import { lit, paletteAt, type Palette } from './palette';
@@ -68,8 +70,12 @@ export class Renderer {
     this.camera.resize(innerWidth, innerHeight);
   }
 
+  /** Zeichen in der Landschaft, solange eine Übung welche hat */
+  marks: ((game: Game) => readonly Mark[]) | null = null;
+
   attach(game: Game, aids: Aids): void {
     this.game = game;
+    this.marks = null;
     this.aids = aids;
     this.look = lookOf(game.plane);
     this.trail.clear();
@@ -140,11 +146,14 @@ export class Renderer {
       ctx.fillStyle = `rgba(58,72,92,${0.2 * cover})`;
       ctx.fillRect(-20, -20, cam.width + 40, cam.height + 40);
     }
+    const marks = this.marks?.(game) ?? [];
+    drawMarks(ctx, cam, marks, this.clock, 'behind');
     if (s.phase === 'launch') this.drawCable(p, x, alt);
     if (this.ghost.active) this.drawGhost(p, x, alt, alpha, dt);
     const cloud = cloudAt(game.air, s.seed, x, alt, s.time);
     this.fog.behind(ctx, cam, p, cloud, cam.sx(x) + this.offset.x, cam.sy(alt) + this.offset.y, x, alt, this.clock, dt);
     this.drawPlane(p, x, alt, dt);
+    drawMarks(ctx, cam, marks, this.clock, 'front');
     this.fog.before(ctx, cam, p, cloud, x, alt, this.clock);
     this.dust.draw(ctx, dt, cam.ui);
     ctx.restore();

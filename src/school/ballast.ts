@@ -5,7 +5,7 @@ import type { Game } from '../core/game';
 import { clamp } from '../core/math';
 import { NO_CONTROLS, type Controls } from '../core/state';
 import { performanceOf, polarOf } from '../flight/polar';
-import { above, circling, flyRival, type FlightLesson } from './lesson';
+import { above, circling, flyRival, told, type FlightLesson } from './lesson';
 
 /** Bei keinem anderen Muster macht volles Wasser so viel aus. */
 const PLANE = PLANES.discus;
@@ -84,13 +84,8 @@ export const rivalHeightAt = (x: number) => (rivalTrack().find((m) => m.x >= x) 
 const isUp = (x: number, h: number) => x > NEAR && h >= TOP;
 
 export const ballast: FlightLesson = {
-  id: 'ballast',
-  name: 'Wasserballast',
-  labels: ['Warum freiwillig schwerer?', 'Was du siehst', 'So fliegst du'],
-  why: `In die Flügel passt Wasser. Damit gleitet ein Segelflugzeug genauso weit, aber schneller: dein ${PLANE.name} am besten mit rund ${WET} statt ${DRY} km/h.`,
-  look: 'Neben dir startet dasselbe Flugzeug ohne Wasser. Im Gleiten fällt es zurück. Im Aufwind ist es im Vorteil, denn wer leicht ist, steigt besser.',
-  fly: 'Gleite mit vollen Tanks zur Wolke und kreise dort ein. Das Steigen ist schwach, also lass mit der Taste „Wasser“ den Ballast ab. Dann zentriere.',
-  goal: `Sei zuerst wieder auf ${TOP} m`,
+  ...told('ballast'),
+  keys: ['up', 'down', 'action', 'exit', 'dump'],
   success: `Schwer gleitet man schneller, leicht steigt man besser. Am weitesten kommt der ${PLANE.name} voll mit rund ${WET} km/h, leer mit ${DRY}. Bei starkem Steigen behält man das Wasser, vor der Landung lässt man es ab.`,
   weather: 'cumulus',
   seed: 21145,

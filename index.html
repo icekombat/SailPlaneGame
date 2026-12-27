@@ -46,6 +46,11 @@
       </div>
       <div id="lesson-live" hidden></div>
       <div id="notes">
+        <div id="guide" role="status" hidden>
+          <p id="guide-say"></p>
+          <div id="guide-options"></div>
+          <button id="guide-ok" data-press="action" tabindex="-1">Verstanden</button>
+        </div>
         <div id="hint"></div>
         <div id="sight" aria-live="polite">
           <em id="sight-new" hidden>Neu entdeckt</em>
@@ -116,6 +121,7 @@
         <p id="school-count" class="quiet"></p>
       </div>
       <div id="lesson-list"></div>
+      <button id="exam" data-menu="exam" class="second">Ich kann schon fliegen</button>
       <button data-menu="back" class="second">Zurück</button>
     </section>
 
@@ -123,11 +129,10 @@
       <h2 id="lesson-title"></h2>
       <div class="lesson-page">
         <svg id="lesson-art" aria-hidden="true"></svg>
-        <dl>
-          <div><dt id="lesson-label-1"></dt><dd id="lesson-why"></dd></div>
-          <div><dt id="lesson-label-2"></dt><dd id="lesson-look"></dd></div>
-          <div><dt id="lesson-label-3"></dt><dd id="lesson-fly"></dd></div>
-        </dl>
+        <div>
+          <p id="lesson-idea"></p>
+          <div id="lesson-keys"></div>
+        </div>
       </div>
       <p class="lesson-goal">Deine Übung: <b id="lesson-goal"></b></p>
       <div class="actions">
@@ -149,10 +154,13 @@
 
     <section id="lesson-end" class="screen" hidden>
       <h2 id="lesson-end-title"></h2>
+      <p id="lesson-end-rule"></p>
       <p id="lesson-end-text"></p>
+      <dl id="lesson-end-words"></dl>
       <p id="lesson-end-badge" hidden></p>
       <div class="actions">
         <button id="lesson-next" data-menu="school">Nächste Lektion</button>
+        <button data-menu="retry">Hier weiterüben</button>
         <button data-menu="fly">Nochmal</button>
         <button data-menu="back" class="second">Zur Flugschule</button>
       </div>

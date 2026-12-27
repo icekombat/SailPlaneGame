@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLANES } from '../src/config/planes';
-import { CHOICES, climbIn, DAYS, explain, figures, outlook, payloadRange, refit, START_BUILD, travel, weigh, type Build } from '../src/school/loading';
+import { CHOICES, climbIn, DAYS, explain, figures, outlook, payloadRange, refit, START_BUILD, travel, weigh, type Build } from '../src/school/numbers';
 
 const [weak, strong] = DAYS;
 const all: Build[] = CHOICES.flatMap((id) => {

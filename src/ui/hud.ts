@@ -19,6 +19,7 @@ import { isFlight, type Lesson } from '../school/lessons';
 import { updateWater } from './planes';
 import { showGoal, updateGoal } from './school';
 import { clockText, km, signed } from './format';
+import { withKeys } from './keys';
 
 const D = TUNING.display;
 const TAP_TEXT: Record<TapQuality, [string, string]> = {
@@ -147,8 +148,7 @@ export class Hud {
     if (!isFlight(lesson)) return '';
     const circling = game.state.phase === 'circling';
     // Beim Vormachen erklärt derselbe Text, was der Fluglehrer gerade tut.
-    if (this.demo) return lesson.coach(game, circling ? 'zentrieren' : 'Jetzt');
-    return lesson.coach(game, this.touch ? (circling ? '„Zentrieren“' : '„Kreisen“') : 'Leertaste');
+    return withKeys(lesson.coach(game, this.demo ? (circling ? 'zentrieren' : 'Jetzt') : '{action}'), circling);
   }
 
   private updateAirfield(game: Game): void {

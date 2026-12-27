@@ -9,20 +9,22 @@ import { CLUB, isPlaneId, PLANES } from './config/planes';
 import { isRegion, REGION_IDS, regionForDay, REGIONS, type RegionId } from './config/regions';
 import { TUNING } from './config/tuning';
 import { Game } from './core/game';
-import { NO_CONTROLS, type Controls, type RunResult } from './core/state';
+import { NO_CONTROLS, type RunResult } from './core/state';
 import { Input } from './input/input';
 import { allSeen, allSeenIn, SightWatcher, sightsSeenIn } from './meta/sights';
 import { BADGES, BadgeWatcher, tourDone, type BadgeId } from './meta/badges';
 import { dailySeed, dayKey, dayLabel, dayStreak } from './meta/daily';
 import { GhostRecorder, loadGhost, saveGhost, type GhostTrack } from './meta/ghost';
 import { bestFlight, CLUB_AIRCRAFT, loadAircraft, planeName, planeOf, saveAircraft, type Aircraft } from './meta/hangar';
-import { loadBadges, loadBest, loadDaily, loadLessons, loadLevel, loadSights, loadWish, planeKey, saveBadge, saveBest, saveDaily, saveLesson, saveLevel, saveSight, saveWish, type Wish } from './meta/storage';
+import { loadBadges, loadBest, loadDaily, loadLessons, loadLevel, loadSights, loadTries, loadWish, planeKey, saveBadge, saveBest, saveDaily, saveLesson, saveLevel, saveSight, saveTry, saveWish, type Wish } from './meta/storage';
 import { rivalGhost } from './meta/rival';
 import { realGhost, type RealFlight } from './meta/real-flights';
-import { createInstructor } from './school/instructor';
-import { CHAPTERS, isFlight, judgeLesson, LESSONS, lessonGame, startLesson, type Lesson, type Outcome } from './school/lessons';
+import { CHAPTERS, EXTRAS, isFlight, LESSONS, lessonGame, type Lesson, type Outcome } from './school/lessons';
+import { covers, EXAM, nextLesson, stateOf, type Learned } from './school/progress';
+import { createStudent, LessonRun } from './school/run';
 import type { BaseView } from './render/base/airfield';
 import { Renderer } from './render/renderer';
+import { updateGuide } from './ui/guide';
 import { Hud } from './ui/hud';
 import type { Flight } from './ui/profile';
 import { closeReport, showReport } from './ui/report';
@@ -111,15 +113,15 @@ let newBadges: BadgeId[] = [];
 let page: 'badges' | 'info' | 'free' | 'planes' | 'school' | 'lesson' | 'workshop' | 'lesson-end' | 'tour' | 'tour-stage' | 'import' | 'report' | 'stage-report' | null = null;
 /** Laufende oder gerade erklärte Lektion */
 let lesson: Lesson | null = null;
-/** Fluglehrer, der die Lektion vorfliegt */
-let instructor: (() => Controls) | null = null;
+/** Der Übungsflug dazu, vom Schüler oder vom Lehrer geflogen */
+let run: LessonRun | null = null;
 let paused = false;
 let rest = 0;
 
 function prepare(next: Route): void {
   route = next;
   lesson = null;
-  instructor = null;
+  run = null;
   const { plane, wet } = flownWith(route);
   attach(new Game(route.seed, route.weather, LEVELS[level].rules, REGIONS[route.region], planeOf(plane), wet), level);
   game.events.on('finished', ({ result }) => finish(result));
@@ -136,7 +138,7 @@ function attach(next: Game, assistance: Level): void {
   renderer.attach(game, aids);
   renderer.setGhost(null);
   sound.attach(game);
-  hud.attach(game, aids, lesson, instructor !== null);
+  hud.attach(game, aids, lesson, run?.demo);
   rest = 0;
   if (import.meta.env.DEV) Object.assign(window, { game, renderer });
 }
@@ -174,7 +176,7 @@ const tour = new TourMode({
     }
     setPaused(false);
     lesson = null;
-    instructor = null;
+    run = null;
     if (view) {
       attach(view, by);
       renderer.camera.snap();
@@ -190,14 +192,16 @@ const tour = new TourMode({
 
 function openSchool(): void {
   page = 'school';
-  showSchool(loadLessons());
+  showSchool(learned());
 }
+
+const learned = (): Learned => ({ done: loadLessons(), tries: loadTries() });
 
 /** Erklärseite, dahinter schon die Landschaft der Übung. Geübt wird immer mit allen Hilfen. */
 function openLesson(next: Lesson): void {
   page = 'lesson';
   lesson = next;
-  instructor = null;
+  run = null;
   attach(lessonGame(lesson), 'easy');
   renderer.camera.snap();
   showLesson(lesson);
@@ -209,32 +213,42 @@ function flyLesson(next: Lesson, demo: boolean): void {
     showWorkshop(next);
     return input.clear();
   }
+  flyRun(new LessonRun(next, demo));
+}
+
+/** Von vorn oder ab einer Stelle, an die zurückgespult wurde */
+function flyRun(started: LessonRun): void {
   showScreen(null);
   page = null;
   setPaused(false);
-  lesson = next;
-  const fresh = lessonGame(lesson);
-  instructor = demo ? createInstructor(next, fresh) : null;
-  attach(fresh, 'easy');
-  if (next.rival) renderer.setGhost(rivalGhost(next), PLANES[next.rival.id]);
-  startLesson(next, game);
+  run = started;
+  lesson = run.lesson;
+  attach(run.game, 'easy');
+  renderer.marks = run.lesson.marks ?? null;
+  if (run.lesson.rival) renderer.setGhost(rivalGhost(run.lesson), PLANES[run.lesson.rival.id]);
   renderer.remember();
   renderer.camera.snap();
   input.clear();
 }
 
 function endLesson(done: Lesson, outcome: Outcome): void {
-  const demo = instructor !== null;
+  const demo = run?.demo ?? false;
   if (isFlight(done)) game.halt();
-  let badge: BadgeId | undefined;
+  const earned: BadgeId[] = [];
   if (!demo && outcome === 'done') {
-    saveLesson(done.id);
-    const chapter = CHAPTERS.find((c) => c.lessons.includes(done))!;
-    const learned = loadLessons();
-    if (chapter.lessons.every((l) => learned.has(l.id)) && saveBadge(chapter.badge)) badge = chapter.badge;
-  }
+    saveLesson(...covers(done.id));
+    const known = loadLessons();
+    for (const { lessons, badge } of CHAPTERS) if (lessons.every((l) => known.has(l.id)) && saveBadge(badge)) earned.push(badge);
+  } else if (!demo) saveTry(done.id);
+  const now = learned();
+  const following = LESSONS[LESSONS.indexOf(done) + 1];
   page = 'lesson-end';
-  showLessonEnd(done, outcome, LESSONS[LESSONS.indexOf(done) + 1]?.id ?? null, demo, game, BADGES.find((b) => b.id === badge)?.name);
+  showLessonEnd(done, {
+    outcome, demo, game,
+    next: outcome === 'done' ? nextLesson(now) : following && stateOf(following.id, now) === 'open' ? following.id : null,
+    retry: run?.canRewind ?? false,
+    badges: BADGES.filter((b) => earned.includes(b.id)).map((b) => b.name),
+  });
   input.clear();
 }
 
@@ -456,6 +470,8 @@ function choose(choice: MenuChoice): void {
     // --- Ende ---
     case 'fly': return flyLesson(lesson!, false);
     case 'demo': return flyLesson(lesson!, true);
+    case 'retry': return flyRun(run!.rewind());
+    case 'exam': return openLesson(LESSONS.find((l) => l.id === EXAM)!);
     case 'workshop-done': return endLesson(lesson!, 'done');
     case 'leave':
       setPaused(false);
@@ -472,8 +488,9 @@ function choose(choice: MenuChoice): void {
         const real = imports.choose(choice.slice(7));
         return real ? start({ ...real, seed: fixedSeed ?? randomSeed(), day: null, aircraft }) : undefined;
       }
-      const chosen = LESSONS.find((l) => choice === `lesson:${l.id}`);
-      if (chosen) return openLesson(chosen);
+      if (choice.startsWith('answer:')) return void run?.guide?.answer(Number(choice.slice(7)));
+      const chosen = [...LESSONS, ...EXTRAS.map((e) => e.lesson)].find((l) => choice === `lesson:${l.id}`);
+      if (chosen) return stateOf(chosen.id, learned()) === 'locked' ? undefined : openLesson(chosen);
       return /^(plane|ballast):/.test(choice) ? pickPlane(choice) : pick(choice);
     }
   }
@@ -491,12 +508,13 @@ function handleMenuKeys(): void {
   if (tour.flying && input.take('restart')) hud.toast('Auf der Reise gibt es keinen Neustart', 'bad', 2);
   if (input.take('restart') && phase !== 'ready' && !page) return lesson ? flyLesson(lesson, false) : start(route);
   // Wer während der Vorführung eingreift, übernimmt selbst.
-  if (instructor && lesson && !page && !paused && input.take('action')) return flyLesson(lesson, false);
+  if (run?.demo && lesson && !page && !paused && input.take('action')) return flyLesson(lesson, false);
   if (input.take('pause')) page ? closePage() : setPaused(!paused);
   if ((paused || phase === 'ready' || phase === 'finished') && input.take('action')) {
     if (paused) setPaused(false);
     else if (page === 'free') choose('go');
     else if (page === 'tour' || page === 'tour-stage') tour.go();
+    else if (page === 'lesson-end' && run?.canRewind && run.outcome !== 'done') choose('retry');
     else if (page === 'lesson' || page === 'lesson-end') choose('fly');
     else if (page === 'workshop') return;
     else if (page === 'import') choose('import:fly');
@@ -512,18 +530,24 @@ function frame(now: number): void {
   // Zuerst einplanen: ein Fehler in einem Bild darf das Spiel nicht anhalten.
   requestAnimationFrame(frame);
   handleMenuKeys();
+  // Neulinge fliegen in den ersten Lektionen etwas langsamer. Wartet der Lehrer auf eine Taste, steht die Zeit ganz still.
+  const pace = run && !page ? run.lesson.pace ?? 1 : 1;
   if (!paused) {
-    rest += dt;
+    rest += dt * pace;
     if (rest >= TUNING.step) {
       let controls = input.controls();
       while (rest >= TUNING.step) {
         renderer.remember();
-        game.step(instructor ? instructor() : controls);
-        const outcome = lesson && !page && isFlight(lesson) && judgeLesson(lesson, game);
-        if (lesson && outcome) {
-          endLesson(lesson, outcome);
-          break;
-        }
+        if (run && !page) {
+          if (!run.tick(controls)) {
+            rest = 0;
+            break;
+          }
+          if (run.outcome) {
+            endLesson(run.lesson, run.outcome);
+            break;
+          }
+        } else game.step(controls);
         recorder?.record();
         flightRecorder?.record();
         badges?.step();
@@ -534,9 +558,10 @@ function frame(now: number): void {
     }
   }
   if (atBase()) renderer.drawBase(baseView(), dt);
-  else renderer.draw(paused ? 0 : dt, rest / TUNING.step);
+  else renderer.draw(paused || run?.guide?.frozen ? 0 : dt * pace, rest / TUNING.step);
   sound.update(game, dt, !paused);
   hud.update(game, dt, sound.muted);
+  updateGuide(page ? null : run);
   keepAwake(!paused && !page && game.state.phase !== 'ready' && game.state.phase !== 'finished');
   tour.updateHud();
 }
@@ -560,4 +585,20 @@ document.getElementById('boot')?.remove();
 registerOffline();
 onMenu(choose);
 openTitle();
+if (import.meta.env.DEV) {
+  // Zum Ausprobieren: ?lesson=steer öffnet eine Lektion, &at=8 lässt den Musterschüler 8 Sekunden vorfliegen, &hold hält dort an.
+  const wanted = [...LESSONS, ...EXTRAS.map((e) => e.lesson)].find((l) => l.id === params.get('lesson'));
+  if (wanted) openLesson(wanted);
+  if (wanted && params.has('at')) {
+    flyLesson(wanted, params.has('demo'));
+    const flight = run as LessonRun | null;
+    if (flight) {
+      const student = createStudent(flight);
+      for (const until = game.state.time + Number(params.get('at')); game.state.time < until && !flight.outcome;) flight.tick(student());
+      renderer.remember();
+      renderer.camera.snap();
+    }
+    if (params.has('hold')) paused = true;
+  }
+}
 requestAnimationFrame(frame);

@@ -1,41 +1,48 @@
 import type { Game } from '../core/game';
-import { CHAPTERS, isFlight, LESSONS, type Lesson, type LessonId, type Outcome, verdict } from '../school/lessons';
+import { CHAPTERS, EXTRAS, isFlight, LESSONS, type Lesson, type LessonId, type Outcome, verdict } from '../school/lessons';
+import { examOffered, missingBefore, nextLesson, stateOf, type Learned } from '../school/progress';
+import { SCRIPT } from '../school/script';
+import { KEY_ACTS, keyName, withKeys } from './keys';
 import { drawLesson, VIEWS } from './lessons';
 import { showScreen } from './screens';
 
 const el = (id: string) => document.getElementById(id)!;
 const set = (id: string, text: string) => (el(id).textContent = text);
 const focus = (selector: string) => document.querySelector<HTMLElement>(selector)!.focus({ preventScroll: true });
-const LIFT_LABELS = ['Was da steigt', 'Woran du es erkennst', 'So fliegst du'] as const;
 
-export function showSchool(done: ReadonlySet<string>): void {
+export function showSchool(learned: Learned): void {
+  const { done } = learned;
   const count = LESSONS.filter((l) => done.has(l.id)).length;
-  set('school-count', count === LESSONS.length ? 'Alle Lektionen geschafft. Jetzt bist du bereit für den Tag!' : 'So kommt man ohne Motor weit: kurz erklärt und gleich ausprobiert.');
+  set('school-count', count === LESSONS.length ? 'Alle Lektionen geschafft. Jetzt bist du bereit für den Tag!' : 'Schritt für Schritt vom ersten Steuern bis zum weiten Flug.');
   let n = 0;
   el('lesson-list').replaceChildren(...CHAPTERS.map((chapter) => {
     const part = document.createElement('section');
     const title = document.createElement('h3');
     title.textContent = chapter.name;
-    part.append(title, ...chapter.lessons.map((lesson) => lessonItem(lesson, ++n, done.has(lesson.id))));
+    part.append(title, ...chapter.lessons.map((lesson) => lessonItem(lesson, String(++n), learned)));
+    for (const { lesson, after } of EXTRAS) if (chapter.lessons.includes(after) && done.has(after.id)) part.append(lessonItem(lesson, '+', learned));
     return part;
   }));
+  el('exam').hidden = !examOffered(learned);
   showScreen('school');
-  const next = LESSONS.find((l) => !done.has(l.id)) ?? LESSONS[0];
-  const button = document.querySelector<HTMLElement>(`#lesson-list [data-menu='lesson:${next.id}']`)!;
+  const button = document.querySelector<HTMLElement>(`#lesson-list [data-menu='lesson:${nextLesson(learned) ?? LESSONS[0].id}']`)!;
   button.focus({ preventScroll: true });
   button.scrollIntoView({ block: 'nearest' });
 }
 
-function lessonItem(lesson: Lesson, n: number, done: boolean): HTMLButtonElement {
+function lessonItem(lesson: Lesson, n: string, learned: Learned): HTMLButtonElement {
+  const state = stateOf(lesson.id, learned);
   const item = document.createElement('button');
   item.dataset.menu = `lesson:${lesson.id}`;
-  item.className = done ? 'done' : '';
+  item.className = state;
+  item.disabled = state === 'locked';
   const number = document.createElement('i');
-  number.textContent = done ? '✓' : String(n);
+  number.textContent = state === 'done' ? '✓' : n;
   const name = document.createElement('b');
   name.textContent = lesson.name;
   item.append(number, name);
-  if (done) item.setAttribute('aria-label', `${lesson.name}, geschafft`);
+  if (state === 'done') item.setAttribute('aria-label', `${lesson.name}, geschafft`);
+  if (state === 'locked') item.title = `Zuerst: ${SCRIPT[missingBefore(lesson.id, learned)!].name}`;
   return item;
 }
 
@@ -43,10 +50,14 @@ export function showLesson(lesson: Lesson): void {
   const flight = isFlight(lesson);
   set('lesson-title', lesson.name);
   drawLesson(el('lesson-art'), lesson.id);
-  (lesson.labels ?? LIFT_LABELS).forEach((label, i) => set(`lesson-label-${i + 1}`, label));
-  set('lesson-why', lesson.why);
-  set('lesson-look', lesson.look);
-  set('lesson-fly', lesson.fly);
+  set('lesson-idea', lesson.idea);
+  el('lesson-keys').replaceChildren(...(flight ? lesson.keys : []).map((key) => {
+    const item = document.createElement('span');
+    const cap = document.createElement('kbd');
+    cap.textContent = keyName(key);
+    item.append(cap, ` ${KEY_ACTS[key]}`);
+    return item;
+  }));
   set('lesson-goal', lesson.goal);
   const start = document.querySelector<HTMLElement>("#lesson [data-menu='fly']")!;
   start.textContent = flight ? 'Selbst fliegen' : 'Ausprobieren';
@@ -72,20 +83,45 @@ export function showWorkshop(lesson: Lesson): void {
   body.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true });
 }
 
-export function showLessonEnd(lesson: Lesson, outcome: Outcome, next: LessonId | null, demo: boolean, game: Game, badge?: string): void {
+export interface LessonEnd {
+  outcome: Outcome;
+  /** Nächste Lektion, sobald sie offen ist, auch wenn diese hier nicht geklappt hat */
+  next: LessonId | null;
+  demo: boolean;
+  game: Game;
+  /** Kann ab dem letzten Schritt weiterüben, statt von vorn anzufangen */
+  retry: boolean;
+  badges: readonly string[];
+}
+
+export function showLessonEnd(lesson: Lesson, { outcome, next, demo, game, retry, badges }: LessonEnd): void {
   const done = outcome === 'done';
   set('lesson-end-title', demo ? 'So geht das' : done ? 'Geschafft!' : 'Fast! Versuch es noch einmal');
-  set('lesson-end-text', demo ? 'Jetzt bist du dran.' : verdict(lesson, outcome, game));
-  set('lesson-end-badge', badge ? `Neues Abzeichen: ${badge}` : '');
-  el('lesson-end-badge').hidden = !badge;
+  set('lesson-end-rule', done ? lesson.rule : '');
+  set('lesson-end-text', demo ? 'Jetzt bist du dran.' : withKeys(verdict(lesson, outcome, game)));
+  el('lesson-end-words').replaceChildren(...(done ? lesson.words : []).map(({ word, means }) => {
+    const item = document.createElement('div');
+    const name = document.createElement('dt');
+    name.textContent = word;
+    const text = document.createElement('dd');
+    text.textContent = means;
+    item.append(name, text);
+    return item;
+  }));
+  set('lesson-end-badge', badges.length ? `${badges.length > 1 ? 'Neue Abzeichen' : 'Neues Abzeichen'}: ${badges.join(', ')}` : '');
+  el('lesson-end-badge').hidden = !badges.length;
   const forward = el('lesson-next');
-  forward.hidden = demo || !done || !next;
+  forward.hidden = demo || !next;
+  forward.textContent = done ? 'Nächste Lektion' : 'Trotzdem weiter';
+  forward.classList.toggle('second', !done);
+  const here = document.querySelector<HTMLElement>("#lesson-end [data-menu='retry']")!;
+  here.hidden = done || demo || !retry;
   if (next) forward.dataset.menu = `lesson:${next}`;
   const again = document.querySelector<HTMLElement>("#lesson-end [data-menu='fly']")!;
-  again.textContent = demo ? 'Selbst fliegen' : 'Nochmal';
-  again.classList.toggle('second', !forward.hidden);
+  again.textContent = demo ? 'Selbst fliegen' : here.hidden ? 'Nochmal' : 'Ganz von vorn';
+  again.classList.toggle('second', done ? !forward.hidden : !here.hidden);
   showScreen('lesson-end');
-  focus(forward.hidden ? "#lesson-end [data-menu='fly']" : '#lesson-next');
+  focus(!here.hidden ? "#lesson-end [data-menu='retry']" : done && !forward.hidden ? '#lesson-next' : "#lesson-end [data-menu='fly']");
 }
 
 let live: ((game: Game) => void) | null = null;

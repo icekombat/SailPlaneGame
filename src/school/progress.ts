@@ -1,0 +1,38 @@
+import type { LessonId } from './lesson';
+import { EXTRAS, LESSONS } from './lessons';
+
+/** Was jemand in der Flugschule schon hinter sich hat */
+export interface Learned {
+  done: ReadonlySet<string>;
+  /** Fehlversuche je Lektion */
+  tries: Readonly<Record<string, number>>;
+}
+
+/** Nach so vielen Fehlversuchen geht es trotzdem weiter. Niemand soll steckenbleiben. */
+export const ENOUGH = 3;
+/** Wer den Alleinflug schafft, kann alles, was davor kommt. */
+export const EXAM: LessonId = 'solo';
+
+export type LessonState = 'done' | 'open' | 'locked';
+
+const ORDER = LESSONS.map((l) => l.id);
+const passed = (id: string, { done, tries }: Learned) => done.has(id) || (tries[id] ?? 0) >= ENOUGH;
+
+export function stateOf(id: LessonId, learned: Learned): LessonState {
+  if (learned.done.has(id)) return 'done';
+  const extra = EXTRAS.find((e) => e.lesson.id === id);
+  if (extra) return learned.done.has(extra.after.id) ? 'open' : 'locked';
+  return ORDER.slice(0, ORDER.indexOf(id)).every((before) => passed(before, learned)) ? 'open' : 'locked';
+}
+
+/** Die nächste Lektion auf dem Lernweg, null am Ende */
+export const nextLesson = (learned: Learned): LessonId | null => ORDER.find((id) => !passed(id, learned)) ?? ORDER.find((id) => !learned.done.has(id)) ?? null;
+
+/** Welche Lektion noch fehlt, bevor diese aufgeht */
+export const missingBefore = (id: LessonId, learned: Learned): LessonId | null => ORDER.slice(0, ORDER.indexOf(id)).find((before) => !passed(before, learned)) ?? null;
+
+/** Alles, was mit dieser Lektion als geschafft gilt */
+export const covers = (id: LessonId): readonly LessonId[] => (id === EXAM ? ORDER.slice(0, ORDER.indexOf(id) + 1) : [id]);
+
+/** Den Prüfungsflug braucht nur, wer ihn und das meiste davor noch nicht hat. */
+export const examOffered = (learned: Learned): boolean => stateOf(EXAM, learned) === 'locked';
