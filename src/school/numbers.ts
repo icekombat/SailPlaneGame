@@ -27,7 +27,8 @@ export function weigh({ plane, payload }: Build) {
   return { person: payload - water, water, mass, load: mass / plane.area };
 }
 
-const polarAt = ({ plane, payload }: Build) => polarOf(plane, plane.empty + payload - plane.polar.mass);
+/** Flugleistung mit genau dieser Zuladung */
+export const polarAt = ({ plane, payload }: Build) => polarOf(plane, plane.empty + payload - plane.polar.mass);
 
 /** Kennzahlen der Polare in km/h und m/s */
 export function figures(build: Build) {

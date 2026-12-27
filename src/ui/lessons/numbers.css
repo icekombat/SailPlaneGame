@@ -42,6 +42,9 @@
 .load-figures dt { font-size: 12.5px; opacity: 0.85; }
 .load-figures dd { font-size: 17px; font-weight: 650; }
 
+/* Die Kurve steht unter beiden Spalten, so bleiben Regler und Tage beisammen. */
+.load-curve { grid-column: 1 / -1; justify-self: center; width: 100%; max-width: 480px; }
+
 .load-day { display: grid; grid-template-columns: 118px minmax(0, 1fr); align-content: center; column-gap: 14px; padding: 10px 14px; box-shadow: inset 0 0 0 1px transparent; transition: box-shadow 0.2s; }
 .load-day.good { box-shadow: inset 0 0 0 2px #ffd36b; }
 .load-day > * { grid-column: 2; }
