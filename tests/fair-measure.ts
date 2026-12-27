@@ -19,11 +19,12 @@ const SEEDS = Array.from({ length: 40 }, (_, i) => 3000 + i);
  */
 const ALLOWED: Record<Level, readonly [number, number, number]> = { easy: [1, 2, 1], pilot: [1, 2, 1], pro: [5, 6, 3] };
 
-export function measure(level: Level, third: 0 | 1 | 2): void {
+/** `chooses`: Der Testpilot wechselt zwischen den Wolkenreihen. Er darf nicht öfter festsitzen als einer, der es lässt. */
+export function measure(level: Level, third: 0 | 1 | 2, chooses = false): void {
   const ids = REGION_IDS.filter((_, i) => Math.floor((i * 3) / REGION_IDS.length) === third);
-  it(`${LEVELS[level].name}: kaum Fallen in ${ids.join(', ')}`, () => {
+  it(`${LEVELS[level].name}${chooses ? ', mit Wechsel' : ''}: kaum Fallen in ${ids.join(', ')}`, () => {
     const trapped = (seed: number, region: Region, minLift: number) => {
-      const { result } = flyBot(seed, { ...SKILLED, minLift }, 'cumulus', 1 / 60, LEVELS[level].rules, region);
+      const { result } = flyBot(seed, { ...SKILLED, chooses, minLift }, 'cumulus', 1 / 60, LEVELS[level].rules, region);
       return result!.hour < 15 && result!.kind !== 'airfield';
     };
     let early = 0;

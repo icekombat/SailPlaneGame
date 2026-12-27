@@ -39,6 +39,15 @@ describe('Geführte Schritte', () => {
     expect(run.guide!.finished).toBe(true);
   });
 
+  it('nach einem Tastenschritt wird der nächste wartende Schritt nicht übersprungen', () => {
+    const run = new LessonRun(lesson({ say: 'Drück', wait: 'key', key: 'down' }, { say: 'Gelesen?', wait: 'ok' }));
+    expect(run.tick(push)).toBe(true);
+    expect(run.guide!.step?.say).toBe('Gelesen?');
+    expect(run.tick(NO_CONTROLS)).toBe(false);
+    run.tick(ok);
+    expect(run.guide!.finished).toBe(true);
+  });
+
   it('eine Frage geht erst mit der richtigen Antwort weiter', () => {
     const run = new LessonRun(lesson({ say: 'Steigst du?', wait: 'answer', options: ['Ja', 'Nein'], right: 1 }));
     expect(run.tick(ok)).toBe(false);

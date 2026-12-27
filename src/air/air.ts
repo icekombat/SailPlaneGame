@@ -55,6 +55,7 @@ export class Air {
   private behind = new Map<number, Thermal | null>();
   /** Je Zelle: für welche Tempos sie beim Ankommen nicht trägt */
   private bad: boolean[][] = [];
+  private badBehind: boolean[][] = [];
   private started = 0;
   /** Die Werte des Tages, aus Wetterkarte oder eigenem Wetter */
   readonly sky: Sky;
@@ -77,6 +78,7 @@ export class Air {
     this.cache.clear();
     this.behind.clear();
     this.bad = [];
+    this.badBehind = [];
   }
 
   /** Wie dicht hohe Wolken vor der Sonne stehen, 0..1. */
@@ -158,17 +160,20 @@ export class Air {
 
   /**
    * Zelle `i` der hinteren Reihe. Sie steht um eine halbe Zelle versetzt und hat eigene Zufallskanäle,
-   * die vordere Reihe bleibt davon unberührt. Hier darf es länger nichts geben: Die vordere trägt ja.
+   * die vordere Reihe bleibt davon unberührt.
    */
   private rearCell(i: number): Thermal | null {
-    let found = this.behind.get(i);
-    if (found !== undefined) return found;
-    const r = (channel: number) => hash(this.seed, i, 1100 + channel);
-    const cellSize = T.cellSize * this.sky.spacing;
-    const x = (i + 0.5) * cellSize + (r(1) - 0.5) * 2 * T.jitter;
+    for (let k = this.badBehind.length; k <= i; k++) this.buildRear(k);
+    return this.behind.get(i) ?? null;
+  }
+
+  /** Auch hinten folgen höchstens zwei tote Zellen aufeinander: Wer dort tief ist, kommt nicht mehr hinüber. */
+  private buildRear(i: number): void {
+    const r = (channel: number) => hash(this.seed, i, 1150 + channel);
+    const middle = i + 0.5;
+    const x = middle * T.cellSize * this.sky.spacing + (r(1) - 0.5) * 2 * T.jitter;
     const period = T.minPeriod + r(3) * (T.maxPeriod - T.minPeriod);
-    const stands = i >= 1 && this.world.surfaceAt(x) !== 'water' && (i % 2 === 0 || !this.sky.clouds || !streetAt(this.world, x));
-    found = !stands ? null : {
+    const there: Thermal = {
       id: REAR + i,
       x,
       z: TUNING.circle.radius * (1 + (r(2) < 0.5 ? -1 : 1) * (T.minOffset + (T.maxOffset - T.minOffset) * r(6))),
@@ -177,8 +182,20 @@ export class Air {
       period,
       offset: r(7) - this.started / period,
     };
-    this.behind.set(i, found);
-    return found;
+    const stands = i >= 1 && this.world.surfaceAt(x) !== 'water' && (i % 2 === 0 || !this.sky.clouds || !streetAt(this.world, x));
+    let thermal = stands ? there : null;
+    // Auch hier soll der Einstieg gelingen: Der erste Bart ist frisch, wenn man ankommt, dafür nur gewöhnlich stark.
+    if (thermal && i === 1) thermal = { ...thermal, ...freshFor(arrivals(x, this.started), period), strength: Math.min(there.strength, T.strength) };
+    let bad = this.missed(thermal, x);
+    if (i >= 3 && deadEnd(bad, this.badBehind[i - 1], this.badBehind[i - 2])) {
+      const at = this.landNear(middle, x);
+      if (at !== null) {
+        thermal = { ...there, ...freshFor(arrivals(at, this.started), period), x: at, strength: Math.max(there.strength, T.strength * STAND_IN) };
+        bad = this.missed(thermal, at);
+      }
+    }
+    this.behind.set(i, thermal);
+    this.badBehind[i] = bad;
   }
 
   /** `lane`: 0 ist die gewohnte Reihe, 1 die hintere. */

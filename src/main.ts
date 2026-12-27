@@ -292,7 +292,7 @@ function start(next: Route, from: Checkpoint | null = null): void {
     page = null;
     start(next, from);
   };
-  if (!from && offerLesson(level, loadLessons(), openLesson, offeredStart)) {
+  if (!from && offerLesson(level, !!planeOf(flownWith(next).plane)?.flaps, loadLessons(), openLesson, offeredStart)) {
     page = 'offer';
     return input.clear();
   }

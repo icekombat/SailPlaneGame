@@ -138,6 +138,8 @@ export class Guide {
   /** Nach jedem Rechenschritt aufrufen. */
   advance(dt: number): void {
     const { step } = this;
+    // Der Tastendruck eben kann schon den nächsten Schritt begonnen haben, und der wartet selbst auf etwas.
+    if (this.waiting) return;
     if (step) {
       this.seconds += dt;
       if (!step.until || step.until(this.game, this.seconds)) this.next();
