@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Air } from '../src/air/air';
-import { cloudBase } from '../src/air/day';
+import { cloudBase, thermalPower } from '../src/air/day';
 import { streetOnLeg } from '../src/air/streets';
 import { isRegion, REGION_IDS, regionForDay, REGIONS } from '../src/config/regions';
 import { Game } from '../src/core/game';
@@ -120,10 +120,40 @@ describe('Regionen', () => {
     expect(relief('alpen')).toBeGreaterThan(700);
   });
 
+  it('Bayerischer Wald: die Bärte kommen spät, dann aber kräftig, und Felder sind rar', () => {
+    const { bayerwald, rhoen } = REGIONS;
+    expect(thermalPower(11, bayerwald) * bayerwald.thermals).toBeLessThan(thermalPower(11, rhoen) * rhoen.thermals * 0.8);
+    expect(thermalPower(15, bayerwald) * bayerwald.thermals).toBeGreaterThan(thermalPower(15, rhoen) * rhoen.thermals * 1.1);
+    expect(bayerwald.ground.field).toBeLessThan(0.2);
+  });
+
+  it('Thüringer Wald: erst das flache Becken, dann ein langer Kamm', () => {
+    let ridges = 0;
+    for (let seed = 0; seed < 20; seed++) {
+      const world = new World(seed, REGIONS.thueringen);
+      for (let leg = 0; leg < 6; leg++) {
+        const ridge = ridgeOnLeg(world, leg);
+        if (!ridge) continue;
+        ridges++;
+        expect(ridge.to - ridge.from).toBeGreaterThan(8000);
+        for (let x = world.airfield(leg).x; x < ridge.from; x += 200) expect(world.heightAt(x)).toBeLessThan(60);
+      }
+    }
+    expect(ridges).toBeGreaterThan(90);
+  });
+
   it('wechseln jeden Tag und kommen alle an die Reihe', () => {
-    const days = Array.from({ length: 12 }, (_, i) => regionForDay(new Date(2026, 11, 25 + i, 23, 30)));
+    const days = Array.from({ length: REGION_IDS.length }, (_, i) => regionForDay(new Date(2027, 0, 1 + i, 23, 30)));
     days.slice(1).forEach((id, i) => expect(id).not.toBe(days[i]));
     expect(new Set(days).size).toBe(REGION_IDS.length);
+    const turn = Array.from({ length: 30 }, (_, i) => regionForDay(new Date(2026, 11, 17 + i)));
+    turn.slice(1).forEach((id, i) => expect(id).not.toBe(turn[i]));
+  });
+
+  it('behalten für vergangene Tage die alte Tagesstrecke', () => {
+    // Vor den beiden neuen Regionen gerechnet: Tagesnummer durch zwölf.
+    const days = [[2026, 8, 1], [2026, 11, 26], [2026, 11, 27], [2026, 11, 28], [2026, 11, 31]] as const;
+    expect(days.map(([y, m, d]) => regionForDay(new Date(y, m, d)))).toEqual(['alb', 'harz', 'sachsen', 'rhoen', 'schwarzwald']);
   });
 
   it('erkennen nur echte Namen', () => {

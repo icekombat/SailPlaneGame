@@ -50,11 +50,13 @@ export interface Region {
   /** Wie oft ein Bart fehlt, 0..1 */
   gaps: number;
   base: number;
+  /** Die Thermik erwacht spät: Um 11 Uhr fehlt dieser Anteil, ab 14 Uhr ist sie voll da. */
+  late?: number;
   /** Anteile der Geländearten außerhalb von Plätzen und Hängen */
   ground: { field: number; forest: number; heath: number; water: number; village: number };
 }
 
-export type RegionId = 'kueste' | 'seen' | 'heide' | 'brandenburg' | 'teuto' | 'harz' | 'sachsen' | 'rhoen' | 'eifel' | 'alb' | 'schwarzwald' | 'alpen';
+export type RegionId = 'kueste' | 'seen' | 'heide' | 'brandenburg' | 'teuto' | 'harz' | 'sachsen' | 'thueringen' | 'rhoen' | 'eifel' | 'bayerwald' | 'alb' | 'schwarzwald' | 'alpen';
 
 const HILLY_RIDGE = { offset: 4200, minLength: 4600, maxLength: 6400, minHeight: 230, maxHeight: 340, up: 1700, down: 1700, waves: 1, peaks: null };
 
@@ -185,6 +187,23 @@ export const REGIONS: Record<RegionId, Region> = {
     base: 1,
     ground: { field: 0.36, forest: 0.5, heath: 0, water: 0, village: 0.14 },
   },
+  thueringen: {
+    id: 'thueringen',
+    name: 'Thüringer Wald',
+    text: 'Vor dir liegt das flache Becken, dann der Rennsteig: ein langer, schmaler Kamm, der bei Wind weit trägt.',
+    lon: 10.75,
+    lat: 50.72,
+    hills: [34, 12],
+    plain: 16,
+    ridges: 0.9,
+    streets: 0.08,
+    ridge: { offset: 3200, minLength: 8600, maxLength: 9200, minHeight: 290, maxHeight: 370, up: 900, down: 1500, waves: 2.4, peaks: null },
+    street: { minLength: 5200, maxLength: 7000 },
+    thermals: 0.98,
+    gaps: 0.24,
+    base: 1.04,
+    ground: { field: 0.56, forest: 0.24, heath: 0, water: 0, village: 0.2 },
+  },
   rhoen: {
     id: 'rhoen',
     name: 'Rhön',
@@ -221,6 +240,27 @@ export const REGIONS: Record<RegionId, Region> = {
     gaps: 0.2,
     base: 1.02,
     ground: { field: 0.46, forest: 0.32, heath: 0, water: 0.08, village: 0.14 },
+  },
+  bayerwald: {
+    id: 'bayerwald',
+    name: 'Bayerischer Wald',
+    text: 'Runde Waldberge und kaum ein Feld. Die Bärte kommen spät, dann aber kräftig.',
+    lon: 13.2,
+    lat: 49.05,
+    hills: [200, 55],
+    plain: 34,
+    ridges: 0.7,
+    streets: 0.1,
+    ridge: {
+      offset: 3400, minLength: 7600, maxLength: 8800, minHeight: 440, maxHeight: 560, up: 2000, down: 2000, waves: 1,
+      peaks: { spacing: 3800, notch: 0.62, flat: 0.28, first: 0.7, lee: 45, wave: true },
+    },
+    street: { minLength: 5200, maxLength: 7000 },
+    thermals: 1.16,
+    gaps: 0.28,
+    base: 1.16,
+    late: 0.35,
+    ground: { field: 0.15, forest: 0.73, heath: 0, water: 0.03, village: 0.09 },
   },
   alb: {
     id: 'alb',
@@ -283,8 +323,20 @@ export const REGIONS: Record<RegionId, Region> = {
 
 export const REGION_IDS = Object.keys(REGIONS) as RegionId[];
 
+const dayNumber = (year: number, month: number, day: number) => Math.floor(Date.UTC(year, month, day) / 864e5);
+
+/**
+ * Bis Ende 2026 lief die Tagesstrecke durch zwölf Regionen. Diese Reihenfolge bleibt für alle
+ * vergangenen Tage stehen, sonst hätte jeder alte Tag nachträglich eine andere Strecke.
+ */
+const FIRST_TWELVE: readonly RegionId[] = ['kueste', 'seen', 'heide', 'brandenburg', 'teuto', 'harz', 'sachsen', 'rhoen', 'eifel', 'alb', 'schwarzwald', 'alpen'];
+const ALL_FROM = dayNumber(2027, 0, 1);
+
 /** Jeden Tag geht es in eine andere Gegend. */
-export const regionForDay = (date: Date): RegionId =>
-  REGION_IDS[Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 864e5) % REGION_IDS.length];
+export const regionForDay = (date: Date): RegionId => {
+  const day = dayNumber(date.getFullYear(), date.getMonth(), date.getDate());
+  const list = day < ALL_FROM ? FIRST_TWELVE : REGION_IDS;
+  return list[day % list.length];
+};
 
 export const isRegion = (name: unknown): name is RegionId => typeof name === 'string' && Object.hasOwn(REGIONS, name);

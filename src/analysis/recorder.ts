@@ -27,7 +27,7 @@ export function airAt(game: Game): AirKind | null {
   const base = cloudBase(hour, region);
   const agl = alt - world.heightAt(x);
   const { thermals, wind } = WEATHER[s.weather];
-  const power = thermalPower(hour) * thermals * region.thermals * air.sunlight(s.time);
+  const power = thermalPower(hour, region) * thermals * region.thermals * air.sunlight(s.time);
   const parts: Record<AirKind, number> = {
     thermal: 0,
     ridge: ridgeLift(world, x, agl, windPower(hour) * wind),
