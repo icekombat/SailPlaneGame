@@ -28,6 +28,7 @@ import { NOTHING, TROPHY_POINTS, TUB_BADGES, type Memories } from './render/base
 import { Takeoff } from './render/base/takeoff';
 import { Renderer } from './render/renderer';
 import { updateGuide } from './ui/guide';
+import { pressKeys, updateKeybar } from './ui/keybar';
 import { Hud } from './ui/hud';
 import type { Flight } from './ui/profile';
 import { closeReport, showReport } from './ui/report';
@@ -568,7 +569,10 @@ function frame(now: number): void {
       while (rest >= TUNING.step) {
         renderer.remember();
         if (run && !page) {
-          if (!run.tick(controls)) {
+          const flew = run.tick(controls);
+          // Beim Vormachen leuchten die Tasten des Lehrers.
+          pressKeys(run.demo ? run.last : controls);
+          if (!flew) {
             rest = 0;
             break;
           }
@@ -576,7 +580,10 @@ function frame(now: number): void {
             endLesson(run.lesson, run.outcome);
             break;
           }
-        } else game.step(controls);
+        } else {
+          game.step(controls);
+          pressKeys(controls);
+        }
         recorder?.record();
         flightRecorder?.record();
         badges?.step();
@@ -597,7 +604,8 @@ function frame(now: number): void {
   sound.base(onField ? 'front' : behind ? 'behind' : 'away', baseHour(new Date()), onField ? hotPlace() : null);
   sound.update(game, dt, !paused);
   hud.update(game, dt, sound.muted);
-  updateGuide(page ? null : run);
+  updateGuide(page ? null : run, renderer.planeAt, paused);
+  updateKeybar({ game, level, run: page ? null : run, flight: !page && !lesson });
   keepAwake(!paused && !page && game.state.phase !== 'ready' && game.state.phase !== 'finished');
   tour.updateHud();
 }

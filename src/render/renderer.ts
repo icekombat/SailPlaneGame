@@ -48,6 +48,8 @@ export class Renderer {
   private previous = { x: 0, alt: 0 };
   /** Abstand des gezeichneten Flugzeugs von seiner echten Position, in Pixeln */
   private offset = { x: 0, y: 0 };
+  /** Wo das Flugzeug zuletzt gezeichnet wurde, für die Anzeige darüber */
+  readonly planeAt = { x: 0, y: 0 };
   private ring = 0;
   private flex = 0;
   private shake = 0;
@@ -256,6 +258,8 @@ export class Renderer {
 
     // Während der Fahrt hängen die Flächen wie am Boden. Von dort biegen sie sich beim Start nach oben.
     this.flex = film ? -0.3 : this.flex + (clamp(g.lift / 140, -0.4, 1.1) - this.flex) * approach(6, dt);
+    this.planeAt.x = px;
+    this.planeAt.y = py;
     drawGlider(ctx, px, py, size, { heading: g.heading, pitch: g.pitch, bank: g.bank, brakes: g.brakes, flex: film?.flex ?? (grounded ? -0.3 : this.flex) }, this.brighter(p), this.look);
   }
 
