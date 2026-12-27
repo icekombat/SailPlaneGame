@@ -5,6 +5,7 @@ import { clamp, lerp, smoothstep } from '../core/math';
 import { hash } from '../core/random';
 import type { Camera } from './camera';
 import { css, mix, type Palette, type RGB } from './palette';
+import { depthOf, rows } from './depth';
 import { sunPosition } from './sky';
 
 type Ctx = CanvasRenderingContext2D;
@@ -133,10 +134,11 @@ function beginFrame(seed: number) {
   if (cache.size > 36) for (const [id, c] of cache) if (frame - c.used > 120) cache.delete(id);
 }
 
-export function drawCloud(ctx: Ctx, cam: Camera, p: Palette, seed: number, base: number, hour: number, look: CloudLook, light: RGB = p.cloudLight, shade: RGB = p.cloudShade): void {
+export function drawCloud(ctx: Ctx, cam: Camera, p: Palette, seed: number, base: number, hour: number, look: CloudLook, light: RGB = p.cloudLight, shade: RGB = p.cloudShade, depth = 0): void {
   if (look.alpha <= 0.01) return;
   const x = cam.sx(look.x);
-  const y = cam.sy(base);
+  const back = depthOf(cam, depth);
+  const y = cam.sy(base) + back.drop;
   if (x + look.w * 1.4 * cam.scale < 0 || x - look.w * 1.4 * cam.scale > cam.width) return;
   const sun = sunPosition(cam, hour);
   const dx = clamp((sun.x - x) / (cam.width * 0.3), -1, 1);
@@ -165,17 +167,24 @@ export function drawCloud(ctx: Ctx, cam: Camera, p: Palette, seed: number, base:
     cache.set(look.id, c);
   }
   c.used = frame;
-  const kx = (look.w * cam.scale) / c.w;
-  const ky = (look.h * cam.scale) / c.h;
+  const kx = (look.w * cam.scale * back.size) / c.w;
+  const ky = (look.h * cam.scale * back.size) / c.h;
   // Eine vorgegebene Deckkraft bleibt erhalten.
   const faded = ctx.globalAlpha;
-  ctx.globalAlpha = faded * look.alpha * (1 - 0.3 * look.fray);
+  ctx.globalAlpha = faded * look.alpha * (1 - 0.3 * look.fray) * back.alpha;
   ctx.drawImage(c.canvas, x - c.ox * kx, y - c.oy * ky, c.canvas.width * kx, c.canvas.height * ky);
   ctx.globalAlpha = faded;
 }
 
 /** Frische Wolken sind prall mit glatter Basis, zerfallende lösen sich in Fetzen auf. */
-export function drawClouds(ctx: Ctx, cam: Camera, p: Palette, air: Air, seed: number, time: number, hour: number): void {
+export function drawClouds(ctx: Ctx, cam: Camera, p: Palette, air: Air, seed: number, time: number, hour: number, lane = 0): void {
   beginFrame(seed);
-  for (const look of cloudsBetween(air, seed, time, hour, cam.left - 900, cam.right + 900)) drawCloud(ctx, cam, p, seed, cloudBase(hour, air.world.regionAt(look.x)), hour, look);
+  if (air.rules.lanes) budget = 3;
+  for (const row of rows(air.rules.lanes, lane)) {
+    // Die Straßen gehören beiden Reihen und stehen bei der eigenen.
+    for (const look of cloudsBetween(air, seed, time, hour, cam.left - 900, cam.right + 900, row.lane, row.depth <= 0.5)) {
+      // Straßen wandern beim Wechsel nicht mit.
+      drawCloud(ctx, cam, p, seed, cloudBase(hour, air.world.regionAt(look.x)), hour, look, undefined, undefined, look.id >= 100000 && look.id < 200000 ? 0 : row.depth);
+    }
+  }
 }

@@ -198,6 +198,10 @@ export class Sound {
     game.events.on('released', ({ quality }) => signals()?.released(quality));
     game.events.on('tap', ({ quality }) => signals()?.tap(quality));
     game.events.on('stall', () => signals()?.stall());
+    game.events.on('lane', ({ allowed }) => signals()?.lane(allowed));
+    game.events.on('flap', ({ flap }) => signals()?.width(flap === 1 ? 1 : flap === 0 ? 0 : -1));
+    game.events.on('turn', () => signals()?.lane(true));
+    game.events.on('width', ({ width }) => signals()?.width(width));
     game.events.on('airfieldPassed', () => signals()?.airfieldPassed());
     game.events.on('touchdown', ({ result }) => signals()?.touchdown(result));
   }

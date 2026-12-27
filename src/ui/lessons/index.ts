@@ -9,6 +9,10 @@ import { cloud } from './cloud';
 import { slope } from './slope';
 import { street } from './street';
 import { wave } from './wave';
+import { weg } from './weg';
+import { weite } from './weite';
+import { seite } from './seite';
+import { klappen } from './klappen';
 import { loading } from './loading';
 import { numbers } from './numbers';
 import { sink } from './sink';
@@ -22,6 +26,10 @@ export const VIEWS: Record<LessonId, LessonView> = {
   cloud, blue, street, slope, wave,
   glide, speed, final,
   loading, ballast, numbers,
+  weg,
+  weite,
+  seite,
+  klappen,
 };
 
 const arrow = (id: string) => `<marker id="art-${id}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path class="${id}-tip" d="M0 0 L10 5 L0 10Z"/></marker>`;

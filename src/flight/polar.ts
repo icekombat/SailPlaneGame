@@ -35,6 +35,7 @@ export interface Performance {
   circleSpeed: number;
   circleSink: number;
   exitSpeed: number;
+  flaps?: true;
 }
 
 export const CLUB_PERFORMANCE: Performance = {
@@ -86,6 +87,7 @@ export function polarOf(plane: Plane, water = 0): Performance {
     circleSpeed: slowSpeed * Math.sqrt(n),
     circleSink: slowSink * n ** 1.5,
     exitSpeed: (C.exitSpeed / F.bestSpeed) * bestSpeed,
+    ...(plane.flaps ? { flaps: true as const } : {}),
   };
 }
 

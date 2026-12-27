@@ -164,13 +164,13 @@ export class Renderer {
     ctx.save();
     ctx.translate(Math.sin(this.clock * 71) * this.shake * 14, Math.cos(this.clock * 83) * this.shake * 14);
     const cover = film ? film.cover(game.air.cover(s.time)) : game.air.cover(s.time);
-    const p = drawHorizon({ ctx, cam, world: game.world, x: circle ? circle.cx : x, light: paletteAt(hour), seed: s.seed, hour, clock: this.clock, clouds: sky.clouds, cover });
+    const p = drawHorizon({ ctx, cam, world: game.world, x: circle ? circle.cx : x, light: paletteAt(hour), seed: s.seed, hour, clock: this.clock, clouds: sky.clouds, puffs: sky.clouds && !game.rules.lanes, cover });
     // Was der Platz noch nicht zeigt, kommt während der Fahrt weich dazu.
     ctx.globalAlpha = film?.air ?? 1;
-    drawClouds(ctx, cam, p, game.air, s.seed, s.time, hour);
+    drawClouds(ctx, cam, p, game.air, s.seed, s.time, hour, g.lane);
     if (waving) drawWaves(ctx, cam, p, game.world, s.seed, hour, this.clock, this.aids.air);
     if (sky.showers) drawShowers(ctx, cam, game.world, p, s.seed, s.time, hour, sky.showers);
-    drawThermalHints(ctx, cam, p, game.air, game.world, s.seed, s.time, hour, this.aids.air);
+    drawThermalHints(ctx, cam, p, game.air, game.world, s.seed, s.time, hour, this.aids.air, g.lane);
     ctx.globalAlpha = 1;
     drawTerrain(ctx, cam, game.world, p, s.seed, this.clock);
     drawCloudShadows(ctx, cam, p, game);
@@ -187,7 +187,7 @@ export class Renderer {
     film?.ground(ctx, p);
     if (s.phase === 'launch') this.drawCable(p, x, alt);
     if (this.ghost.active) this.drawGhost(p, x, alt, alpha, dt);
-    const cloud = cloudAt(game.air, s.seed, x, alt, s.time);
+    const cloud = cloudAt(game.air, s.seed, x, alt, s.time, s.glider.lane);
     this.fog.behind(ctx, cam, p, cloud, cam.sx(x) + this.offset.x, cam.sy(alt) + this.offset.y, x, alt, this.clock, dt);
     this.drawPlane(p, x, alt, dt);
     drawMarks(ctx, cam, marks, this.clock, 'front');
@@ -220,17 +220,21 @@ export class Renderer {
 
     if (circle) {
       const R = TUNING.circle.radius;
+      // Ein enger Kreis sieht auch enger aus.
+      const wide = (circle.radius ?? R) / R;
       const grow = clamp(circle.time / 0.45, 0, 1);
-      const rx = lerp(R * cam.scale, RING_X * cam.ui, grow * grow * (3 - 2 * grow));
+      const rx = lerp(R * cam.scale, RING_X * cam.ui * wide, grow * grow * (3 - 2 * grow));
       const ry = rx * ELEVATION_SIN;
       const cx = cam.sx(circle.cx);
       const cy = cam.sy(alt) - (circle.cz - R) * cam.scale * ELEVATION_SIN - R * cam.scale * ELEVATION_SIN;
       const px = cx + Math.sin(circle.angle) * rx;
-      const py = cy + Math.cos(circle.angle) * ry;
+      // Rechtsherum läuft der Kreis gespiegelt.
+      const turn = circle.turn ?? 1;
+      const py = cy + Math.cos(circle.angle) * ry * turn;
       // Beim Eindrehen weich aus der Geradeausposition in den Kreis übergehen.
       this.offset.x = px - cam.sx(x);
-      this.offset.y = py - cam.sy(alt) - (1 - grow) * (cy + ry - cam.sy(alt));
-      if (this.aids.ring) drawThermalRing(ctx, cx, cy, rx, ry, circle.samples, circle.angle, cam.ui, this.ring);
+      this.offset.y = py - cam.sy(alt) - (1 - grow) * (cy + ry * turn - cam.sy(alt));
+      if (this.aids.ring) drawThermalRing(ctx, cx, cy, rx, ry * turn, circle.samples, circle.angle, cam.ui, this.ring);
     } else {
       const fade = 1 - approach(4, dt);
       this.offset.x *= fade;

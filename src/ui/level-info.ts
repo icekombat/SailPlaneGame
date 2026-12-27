@@ -13,7 +13,14 @@ const AIDS: Record<keyof Aids, Row> = {
   verdict: ['Urteil beim Zentrieren', 'Zum Beispiel „Perfekt!“ oder „Falsche Seite“'],
 };
 
-const RULES: Record<keyof Rules, Row> = {
+const SKILLS = {
+  lanes: ['Weg wählen', 'In die andere Wolkenreihe wechseln, mit Q oder „Andere Reihe“'],
+  widths: ['Kreis verstellen', 'Eng steigt kräftig, weit sinkt weniger: ↑ ↓ oder ▲ ▼ beim Kreisen'],
+  turns: ['Drehrichtung', 'Links oder rechts herum: mit Q oder „Andersherum“ beim Kreisen'],
+  flaps: ['Wölbklappen', 'Manche Flugzeuge: passend zum Tempo gestellt sinkt man etwas weniger (F)'],
+} as const satisfies Partial<Record<keyof Rules, Row>>;
+
+const RULES: Record<Exclude<keyof Rules, keyof typeof SKILLS>, Row> = {
   stall: ['Strömungsabriss', 'Zu langsam: Erst schüttelt es, dann kippt die Nase weg'],
   veil: ['Wetterwechsel', 'Hohe Wolken schwächen die Thermik eine Weile'],
   drift: ['Seitenwind im Bart', 'Der Kern wandert beim Steigen, zentriere oft nach'],
@@ -59,7 +66,9 @@ function group(table: HTMLTableElement, title: string, rows: Row[], has: (level:
 export function fillLevelInfo(table: HTMLTableElement, current: Level): void {
   table.replaceChildren();
   const aids = Object.keys(AIDS) as Array<keyof Aids>;
-  const rules = Object.keys(RULES) as Array<keyof Rules>;
+  const rules = Object.keys(RULES) as Array<keyof typeof RULES>;
+  const skills = Object.keys(SKILLS) as Array<keyof typeof SKILLS>;
+  group(table, 'Selbst entscheiden', skills.map((k) => SKILLS[k]), (id, i) => LEVELS[id].rules[skills[i]], current);
   group(table, 'Erschwernisse', rules.map((k) => RULES[k]), (id, i) => LEVELS[id].rules[rules[i]], current);
   group(table, 'Hilfen', aids.map((k) => AIDS[k]), (id, i) => LEVELS[id].aids[aids[i]], current);
 }

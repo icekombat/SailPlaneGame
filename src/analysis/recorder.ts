@@ -42,11 +42,12 @@ export function airAt(game: Game): AirKind | null {
 /** Steigen auf einem Kreis genau um den Kern des nächsten Barts, 0 wenn dort nichts steigt. */
 function possibleLift({ air, state: s }: Game): number {
   const { alt } = s.glider;
-  const thermal = air.nearest(s.circle!.cx, alt, s.time);
+  const thermal = air.nearest(s.circle!.cx, alt, s.time, undefined, s.glider.lane);
   if (!thermal || air.stage(thermal, s.time).lift <= 0.05) return 0;
   const core = air.core(thermal, s.time, alt);
   const r = TUNING.circle.radius;
-  return (air.liftAt(core.x - r, alt, s.time, core.z) + air.liftAt(core.x + r, alt, s.time, core.z)) / 2;
+  const at = (x: number) => air.liftAt(x, alt, s.time, core.z, s.glider.lane);
+  return (at(core.x - r) + at(core.x + r)) / 2;
 }
 
 /** Schreibt einen Flug für die Auswertung mit. Nach jedem Simulationsschritt `record()` aufrufen. */

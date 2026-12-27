@@ -60,7 +60,7 @@ export function surroundings(game: Game): Surroundings {
     roll: phase === 'rollout' && result?.kind !== 'crash' ? clamp(speed * 1.5, 0, 1) : 0,
     winch: phase === 'launch' ? 1 : 0,
     ground: 1 - smoothstep(60, 320, height),
-    fog: airborne ? cloudAt(game.air, game.state.seed, g.x, g.alt, game.state.time).fog : 0,
+    fog: airborne ? cloudAt(game.air, game.state.seed, g.x, g.alt, game.state.time, g.lane).fog : 0,
   };
 }
 

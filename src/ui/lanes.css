@@ -1,0 +1,26 @@
+/* Die kleine Anzeige beider Wolkenreihen: oben die eigene, darunter die andere, wie im Bild. */
+#lanes { position: absolute; right: max(22px, env(safe-area-inset-right)); top: 92px; width: 264px; padding: 6px 10px 5px; border-radius: 12px; background: var(--glass); font-size: 12px; line-height: 1.2; }
+#lanes[hidden] { display: none; }
+/* In der Flugschule steht oben rechts das Ziel. */
+body.lesson #lanes { top: 112px; }
+#lanes canvas { display: block; position: static; width: 100%; height: 52px; }
+#lanes-key { display: block; opacity: 0.85; text-align: right; }
+#lanes-key:empty { display: none; }
+/* Am Handy hochkant links über den Knöpfen (rechts steht die Reisekarte), quer unten in der Mitte. */
+@media (pointer: coarse) {
+  #lanes { width: min(220px, 58vw); padding: 3px 8px; top: auto; right: auto; left: max(12px, env(safe-area-inset-left)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 182px); }
+  #lanes canvas { height: 40px; }
+  body.lesson #lanes { top: auto; }
+}
+@media (pointer: coarse) and (max-height: 480px) {
+  #lanes { width: clamp(170px, 27vw, 230px); right: auto; left: calc(max(12px, env(safe-area-inset-left)) + 236px); bottom: max(10px, env(safe-area-inset-bottom)); }
+  #lanes canvas { height: 38px; }
+}
+/* Wasser und „Andere Reihe“ teilen sich sonst ein Feld. Geradeaus ist der Platz von „Weiter“ frei. */
+@media (pointer: coarse) {
+  body[data-phase='flying'] .pad #side-key { grid-area: exit; }
+  body[data-phase='circling'] .pad.right:has(#water-key:not([hidden])) #side-key { translate: 0 calc(-100% - 8px); }
+}
+@media (pointer: coarse) {
+  .pad button#side-key { font-size: 10px; }
+}

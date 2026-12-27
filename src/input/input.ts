@@ -1,13 +1,14 @@
 import type { Controls } from '../core/state';
 
 type Hold = 'up' | 'down' | 'brakes';
-type Press = 'action' | 'exit' | 'pause' | 'mute' | 'restart' | 'dump';
+type Press = 'action' | 'exit' | 'pause' | 'mute' | 'restart' | 'dump' | 'side' | 'tighter' | 'wider' | 'flap';
 
 const HOLD_KEYS: Record<string, Hold> = {
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'brakes', KeyA: 'brakes', KeyB: 'brakes',
 };
 const PRESS_KEYS: Record<string, Press> = {
   Space: 'action', Enter: 'action', ArrowRight: 'exit', KeyD: 'exit', Escape: 'pause', KeyP: 'pause', KeyM: 'mute', KeyR: 'restart', KeyL: 'dump',
+  KeyQ: 'side', KeyE: 'side', ShiftLeft: 'side', ShiftRight: 'side', KeyF: 'flap',
 };
 
 /** Sammelt Tastatur und Bildschirmtasten zu einer gemeinsamen Eingabe. */
@@ -58,6 +59,8 @@ export class Input {
       this.held.add(id);
       // Drücken oder Ziehen heißt beim Kreisen: weiterfliegen.
       if (hold !== 'brakes') this.pressed.add('exit');
+      // Wo sich der Kreis verstellen lässt, gilt stattdessen dies.
+      if (hold !== 'brakes') this.pressed.add(hold === 'up' ? 'tighter' : 'wider');
     } else this.held.delete(id);
   }
 
@@ -73,12 +76,17 @@ export class Input {
 
   /** Einmalige Tastendrücke gelten nur für den ersten Schritt danach. */
   controls(): Controls {
+    const tighter = this.take('tighter');
+    const wider = this.take('wider');
     return {
+      ...(tighter === wider ? {} : { nudge: tighter ? -1 : 1 }),
       stick: Number(this.isHeld('up')) - Number(this.isHeld('down')),
       brakes: this.isHeld('brakes'),
       action: this.take('action'),
       exit: this.take('exit'),
       dump: this.take('dump'),
+      side: this.take('side'),
+      flap: this.take('flap'),
     };
   }
 

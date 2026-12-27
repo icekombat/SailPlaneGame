@@ -2,11 +2,11 @@ import type { Game } from '../core/game';
 import { NO_CONTROLS, type Controls } from '../core/state';
 
 /** Alles, was man im Flug drücken kann. In Texten steht dafür `{down}`, die Oberfläche setzt Taste oder Knopf ein. */
-export type Key = 'up' | 'down' | 'action' | 'exit' | 'brakes' | 'dump';
-export const KEYS: readonly Key[] = ['up', 'down', 'action', 'exit', 'brakes', 'dump'];
+export type Key = 'up' | 'down' | 'action' | 'exit' | 'brakes' | 'dump' | 'side' | 'flap';
+export const KEYS: readonly Key[] = ['up', 'down', 'action', 'exit', 'brakes', 'dump', 'side', 'flap'];
 
 /** Worauf der Fluglehrer zeigt */
-export type Spot = 'alt' | 'speed' | 'vario' | 'goal' | 'field' | 'water' | 'live';
+export type Spot = 'alt' | 'speed' | 'vario' | 'goal' | 'field' | 'water' | 'live' | 'lanes' | 'flaps';
 
 /**
  * Ein Schritt der geführten Übung. Der Fluglehrer sagt etwas, und je nach `wait` hält das Spiel dabei an:
@@ -43,7 +43,10 @@ export const allow = (c: Controls, keys: readonly Key[]): Controls => ({
   brakes: c.brakes && keys.includes('brakes'),
   action: c.action && keys.includes('action'),
   exit: c.exit && keys.includes('exit'),
+  ...(c.nudge && keys.includes(c.nudge < 0 ? 'up' : 'down') ? { nudge: c.nudge } : {}),
   dump: !!c.dump && keys.includes('dump'),
+  ...(c.side && keys.includes('side') ? { side: true } : {}),
+  ...(c.flap && keys.includes('flap') ? { flap: true } : {}),
 });
 
 /** Führt durch die Schritte einer Übung. Kennt weder Anzeige noch Tastatur. */
@@ -148,8 +151,9 @@ export function obey(guide: Guide, game: Game): Controls {
   if (!step) return NO_CONTROLS;
   if (guide.frozen && step.wait === 'ok') return { ...NO_CONTROLS, action: true };
   const c = { ...NO_CONTROLS };
-  if (step.key === 'up') c.stick = 1;
-  else if (step.key === 'down') c.stick = -1;
+  // Beim Kreisen verstellt derselbe Druck die Weite, wo die Stufe das kennt.
+  if (step.key === 'up') Object.assign(c, { stick: 1, nudge: -1 });
+  else if (step.key === 'down') Object.assign(c, { stick: -1, nudge: 1 });
   else if (step.key === 'brakes') c.brakes = true;
   else if (step.key && guide.frozen) c[step.key] = true;
   return guide.frozen ? c : { ...c, ...step.student?.(game) };

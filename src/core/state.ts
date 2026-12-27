@@ -13,6 +13,12 @@ export interface Controls {
   exit: boolean;
   /** Wasserventile öffnen oder schließen */
   dump?: boolean;
+  /** Zur Seite: geradeaus in die andere Wolkenreihe wechseln */
+  side?: boolean;
+  /** Kreis enger (-1) oder weiter (1) stellen */
+  nudge?: -1 | 1;
+  /** Wölbklappe eine Stellung weiter */
+  flap?: boolean;
 }
 
 export const NO_CONTROLS: Controls = { stick: 0, brakes: false, action: false, exit: false };
@@ -44,6 +50,12 @@ export interface Glider {
   water?: number;
   /** Ventile offen */
   dumping?: boolean;
+  /** In welcher Wolkenreihe: 0 vorn, 1 hinten, dazwischen beim Wechsel */
+  lane?: number;
+  laneTarget?: number;
+  /** Stellung der Wölbklappe und was sie gerade am Sinken ändert, siehe flight/flaps.ts */
+  flap?: -1 | 0 | 1;
+  flapDrag?: number;
 }
 
 export interface Circle {
@@ -57,6 +69,15 @@ export interface Circle {
   time: number;
   /** Zuletzt gemessenes Steigen je Kreisrichtung */
   samples: Array<number | null>;
+  /** Eng (-1), normal oder weit (1) */
+  width?: -1 | 0 | 1;
+  /** Was gerade wirklich geflogen wird, gleitet weich zur gewählten Weite */
+  radius?: number;
+  period?: number;
+  sinkFactor?: number;
+  /** 1: linksherum, -1: rechtsherum. `turn` läuft beim Umdrehen weich hinterher. */
+  side?: 1 | -1;
+  turn?: number;
 }
 
 export type LandingKind = 'airfield' | 'outlanding' | 'crash';

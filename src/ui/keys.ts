@@ -12,15 +12,18 @@ const NAMES: Record<Key, readonly [string, string]> = {
   exit: ['→', 'Weiter'],
   brakes: ['←', 'Klappen'],
   dump: ['L', 'Wasser'],
+  side: ['Q', 'Andere Reihe'],
+  flap: ['F', 'Wölbklappe'],
 };
 export const KEY_ACTS: Record<Key, string> = {
-  up: 'langsamer', down: 'schneller', action: 'kreisen', exit: 'weiterfliegen', brakes: 'Klappen', dump: 'Wasser ablassen',
+  up: 'langsamer', down: 'schneller', action: 'kreisen', exit: 'weiterfliegen', brakes: 'Klappen', dump: 'Wasser ablassen', side: 'Reihe wechseln', flap: 'Wölbklappe',
 };
 
-/** Während man kreist, heißt derselbe Knopf am Handy „Zentrieren“. */
-export const keyName = (key: Key, circling = false): string => (touch && key === 'action' && circling ? 'Zentrieren' : NAMES[key][touch ? 1 : 0]);
+/** Während man kreist, heißen dieselben Knöpfe am Handy anders. */
+export const keyName = (key: Key, circling = false): string =>
+  touch && circling && key === 'action' ? 'Zentrieren' : touch && circling && key === 'side' ? 'Andersherum' : NAMES[key][touch ? 1 : 0];
 
-const SLOT = /\{(up|down|action|exit|brakes|dump)\}/g;
+const SLOT = /\{(up|down|action|exit|brakes|dump|side|flap)\}/g;
 
 /** Setzt für `{down}` und so weiter den Namen der Taste ein. */
 export const withKeys = (text: string, circling = false): string => text.replace(SLOT, (_, key: Key) => (touch && !'▲▼'.includes(keyName(key)) ? `„${keyName(key, circling)}“` : keyName(key, circling)));
@@ -60,8 +63,12 @@ export const overview = (onTouch = touch): readonly KeyHelp[] =>
         { keys: ['▼'], text: 'Nase runter: schneller' },
         { keys: ['Kreisen'], text: 'kreisen, im Kreis zentrieren, an der Winde ausklinken' },
         { keys: ['Weiter'], text: 'aus dem Kreis weiterfliegen' },
+        { keys: ['▲', '▼'], text: 'Pilot und Nach Gehör: beim Kreisen enger oder weiter' },
+        { keys: ['Andersherum'], text: 'Nach Gehör: beim Kreisen die Drehrichtung wechseln' },
+        { keys: ['Wölbklappe'], text: 'Nach Gehör, manche Flugzeuge: Flügelform zum Tempo passend stellen' },
         { keys: ['Klappen'], text: 'halten: steiler sinken, zum Landen' },
         { keys: ['Wasser'], text: 'Wasser ablassen, wenn du welches dabeihast' },
+        { keys: ['Andere Reihe'], text: 'Pilot und Nach Gehör: zur anderen Wolkenreihe wechseln' },
         { keys: ['❚❚'], text: 'Pause' },
       ]
     : [
@@ -69,8 +76,12 @@ export const overview = (onTouch = touch): readonly KeyHelp[] =>
         { keys: ['↓', 'S'], text: 'Nase runter: schneller' },
         { keys: ['Leertaste'], text: 'kreisen, im Kreis zentrieren, an der Winde ausklinken' },
         { keys: ['→', 'D'], text: 'aus dem Kreis weiterfliegen' },
+        { keys: ['↑', '↓'], text: 'Pilot und Nach Gehör: beim Kreisen enger oder weiter' },
+        { keys: ['Q', 'E'], text: 'Nach Gehör: beim Kreisen die Drehrichtung wechseln' },
+        { keys: ['F'], text: 'Nach Gehör, manche Flugzeuge: Wölbklappe passend zum Tempo stellen' },
         { keys: ['←', 'A'], text: 'halten: Bremsklappen, zum Landen' },
         { keys: ['L'], text: 'Wasser ablassen, wenn du welches dabeihast' },
+        { keys: ['Q', 'E'], text: 'Pilot und Nach Gehör: zur anderen Wolkenreihe wechseln' },
         { keys: ['P', 'Esc'], text: 'Pause' },
         { keys: ['M'], text: 'Ton an und aus' },
         { keys: ['R'], text: 'Neustart' },

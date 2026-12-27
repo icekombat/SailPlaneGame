@@ -15,6 +15,10 @@ import { speed } from './speed';
 import { steer } from './steer';
 import { street } from './street';
 import { wave } from './wave';
+import { weg } from './weg';
+import { weite } from './weite';
+import { seite } from './seite';
+import { klappen } from './klappen';
 
 export * from './lesson';
 
@@ -35,6 +39,9 @@ export const CHAPTERS: readonly Chapter[] = [
 ];
 
 export const LESSONS: readonly Lesson[] = CHAPTERS.flatMap((c) => c.lessons);
+
+/** Für die höheren Stufen: freiwillig, nach dem Alleinflug offen, zählt extra. */
+export const ADVANCED: readonly Lesson[] = [weg, weite, seite, klappen];
 
 /** Freiwillige Zugaben. Sie öffnen sich mit der genannten Lektion und zählen nicht zum Fortschritt. */
 export const EXTRAS: ReadonlyArray<{ lesson: Lesson; after: Lesson }> = [{ lesson: numbers, after: loading }];

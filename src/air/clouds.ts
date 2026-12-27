@@ -46,10 +46,12 @@ const lookOf = (id: number, x: number, strength: number, stage: ThermalStage): C
   ({ id, x, fray: stage.fray, alpha: stage.alpha, ...cloudSize(strength, stage) });
 
 /** Alle Haufenwolken zwischen zwei Orten, die der Bärte und die der Wolkenstraßen. */
-export function cloudsBetween(air: Air, seed: number, time: number, hour: number, from: number, to: number): CloudLook[] {
+/** `lane`: welche Reihe. `streets`: Wolkenstraßen gehören beiden Reihen und werden nur einmal gebraucht. */
+export function cloudsBetween(air: Air, seed: number, time: number, hour: number, from: number, to: number, lane = 0, streets = true): CloudLook[] {
   // Bei Blauthermik bleibt der Himmel leer, in Übungen ganz ohne Thermik auch.
   if (!air.sky.clouds || air.world.regionAt((from + to) / 2).thermals <= 0) return [];
-  const out = air.thermalsBetween(from, to).map((t) => lookOf(t.id, t.x, t.strength, air.stage(t, time)));
+  const out = air.thermalsBetween(from, to, lane).map((t) => lookOf(t.id, t.x, t.strength, air.stage(t, time)));
+  if (!streets) return out;
   const spacing = TUNING.world.airfieldSpacing;
   const alpha = smoothstep(0.05, 0.45, thermalPower(hour));
   for (let leg = Math.floor(from / spacing); leg <= Math.floor(to / spacing); leg++) {
@@ -83,11 +85,11 @@ export interface InCloud {
 const CLEAR: InCloud = { fog: 0, height: 0, rain: false };
 
 /** Wie dicht die Wolke an dieser Stelle ist. Sie hat dieselbe Form wie die gemalte. */
-export function cloudAt(air: Air, seed: number, x: number, alt: number, time: number): InCloud {
+export function cloudAt(air: Air, seed: number, x: number, alt: number, time: number, lane = 0): InCloud {
   const hour = hourAt(time);
   const up = alt - cloudBase(hour, air.world.regionAt(x));
   if (up <= 0 || !air.sky.clouds) return CLEAR;
-  const looks = cloudsBetween(air, seed, time, hour, x - 1000, x + 1000);
+  const looks = cloudsBetween(air, seed, time, hour, x - 1000, x + 1000, Math.round(lane));
   for (const shower of showersOnLeg(seed, Math.floor(x / TUNING.world.airfieldSpacing), time, air.sky.showers)) looks.push(showerCloud(shower));
   let best = CLEAR;
   for (const c of looks) {

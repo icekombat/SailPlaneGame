@@ -65,11 +65,13 @@ export interface Horizon {
   clock: number;
   /** Ob Wolken am Himmel sind */
   clouds: boolean;
+  /** Gemalte Wölkchen in der Ferne; mit zwei Wolkenreihen bleiben sie weg */
+  puffs?: boolean;
   cover: number;
 }
 
 /** Malt Himmel und Ferne und liefert die Farben, die auch für den Vordergrund gelten. */
-export function drawHorizon({ ctx, cam, world, x, light, seed, hour, clock, clouds, cover }: Horizon): Palette {
+export function drawHorizon({ ctx, cam, world, x, light, seed, hour, clock, clouds, puffs = clouds, cover }: Horizon): Palette {
   const cross = world.crossing(x, REACH);
   const a = (cross?.from ?? world.regionAt(x)).id;
   const b = (cross?.to ?? world.regionAt(x)).id;
@@ -81,7 +83,7 @@ export function drawHorizon({ ctx, cam, world, x, light, seed, hour, clock, clou
 
   if (t <= 0.002 || t >= 0.998) {
     const only = t < 0.5 ? a : b;
-    drawBackdrop(ctx, cam, airOver(only, light), seed, hour, clock, only, clouds);
+    drawBackdrop(ctx, cam, airOver(only, light), seed, hour, clock, only, puffs);
   } else {
     const high = Math.min(cam.height, cam.groundLine + 12);
     const sink = cam.height * 0.2;
@@ -94,7 +96,7 @@ export function drawHorizon({ ctx, cam, world, x, light, seed, hour, clock, clou
     ];
     layers.forEach(({ region, gone, alpha }, n) => {
       const c = sheet(n, ctx, cam, high);
-      drawBackdrop(c, cam, airOver(region, light), seed, hour, clock, region, clouds);
+      drawBackdrop(c, cam, airOver(region, light), seed, hour, clock, region, puffs);
       ctx.globalAlpha = alpha;
       ctx.drawImage(c.canvas, 0, 0, c.canvas.width, high * ratio, 0, sink * gone, cam.width, high);
     });

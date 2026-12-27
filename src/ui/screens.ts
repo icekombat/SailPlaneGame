@@ -93,7 +93,7 @@ export function onMenu(handler: (choice: MenuChoice) => void): void {
   });
 }
 
-const SCREENS = ['title', 'school', 'lesson', 'workshop', 'lesson-end', 'free', 'planes', 'tour', 'tour-stage', 'import', 'report', 'badges', 'levels', 'result'] as const;
+const SCREENS = ['title', 'school', 'lesson', 'workshop', 'lesson-end', 'free', 'planes', 'tour', 'tour-stage', 'import', 'report', 'badges', 'levels', 'result', 'offer'] as const;
 
 /** Zeigt genau einen der Bildschirme, bei null nur das Spiel. */
 export function showScreen(name: (typeof SCREENS)[number] | null): void {

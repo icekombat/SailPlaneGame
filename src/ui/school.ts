@@ -1,5 +1,5 @@
 import type { Game } from '../core/game';
-import { CHAPTERS, EXTRAS, isFlight, LESSONS, type Lesson, type LessonId, type Outcome, verdict } from '../school/lessons';
+import { ADVANCED, CHAPTERS, EXTRAS, isFlight, LESSONS, type Lesson, type LessonId, type Outcome, verdict } from '../school/lessons';
 import { EXAM, examOffered, needs, newKeys, nextLesson, stateOf, type Learned } from '../school/progress';
 import { SCRIPT } from '../school/script';
 import type { Key } from '../school/steps';
@@ -33,7 +33,7 @@ export function showSchool(learned: Learned): void {
     part.append(title, ...chapter.lessons.map((lesson) => station(lesson, String(++n), learned, next)));
     for (const { lesson, after } of EXTRAS) if (chapter.lessons.includes(after)) part.append(station(lesson, '+', learned, next, true));
     return part;
-  }));
+  }), advanced(learned));
   el('exam-note').hidden = !examOffered(learned);
   showScreen('school');
   const screen = el('school');
@@ -43,6 +43,17 @@ export function showSchool(learned: Learned): void {
   // Am Handy muss man rollen: Die nächste Lektion soll gleich zu sehen sein.
   if (button.getBoundingClientRect().bottom > screen.clientHeight * 0.85) button.scrollIntoView({ block: 'center' });
   redraw();
+}
+
+/** Ein eigenes Feld unter dem Lernweg: Es gehört nicht zum Weg bis zum Ziel und zählt nicht mit. */
+function advanced(learned: Learned): HTMLElement {
+  const part = document.createElement('section');
+  part.className = 'advanced';
+  const title = document.createElement('h3');
+  const count = ADVANCED.filter((l) => learned.done.has(l.id)).length;
+  title.textContent = `Für Fortgeschrittene · freiwillig · ${count} von ${ADVANCED.length}`;
+  part.append(title, ...ADVANCED.map((lesson) => station(lesson, '+', learned, null, true)));
+  return part;
 }
 
 function redraw(): void {
@@ -86,7 +97,7 @@ function station(lesson: Lesson, n: string, learned: Learned, next: LessonId | n
   const name = document.createElement('b');
   name.textContent = lesson.name;
   text.append(name);
-  const note = extra ? 'Zugabe, freiwillig' : kind === 'next' ? 'Hier geht’s weiter' : kind === 'open' ? 'noch offen' : '';
+  const note = extra && ADVANCED.includes(lesson) ? 'Für höhere Stufen' : extra ? 'Zugabe, freiwillig' : kind === 'next' ? 'Hier geht’s weiter' : kind === 'open' ? 'noch offen' : '';
   if (note) {
     const small = document.createElement('small');
     small.textContent = note;
@@ -122,7 +133,7 @@ export function showLesson(lesson: Lesson): void {
   const flight = isFlight(lesson);
   set('lesson-title', lesson.name);
   const chapter = CHAPTERS.find((c) => c.lessons.includes(lesson));
-  set('lesson-stage', chapter ? `${chapter.name} · Lektion ${LESSONS.indexOf(lesson) + 1} von ${LESSONS.length}` : 'Zugabe');
+  set('lesson-stage', chapter ? `${chapter.name} · Lektion ${LESSONS.indexOf(lesson) + 1} von ${LESSONS.length}` : ADVANCED.includes(lesson) ? 'Für Fortgeschrittene' : 'Zugabe');
   drawLesson(el('lesson-art'), lesson.id);
   set('lesson-idea', lesson.idea);
   const fresh = newKeys(lesson.id);

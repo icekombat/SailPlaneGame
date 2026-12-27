@@ -66,11 +66,13 @@ export class GhostPlane {
     const size = view.size * SIZE;
     const agl = g.alt - world.heightAt(g.x);
     // Kreist er, dann wie der Spieler auf dem vergrößerten Kreis. Die Schräglage verrät es.
-    const grow = smoothstep(0, 0.65, g.bank) * clamp(agl / 40, 0, 1);
+    // Rechtsherum liegt er andersherum schräg und alles ist gespiegelt.
+    const way = Math.sign(g.bank) || 1;
+    const grow = smoothstep(0, 0.65, Math.abs(g.bank)) * clamp(agl / 40, 0, 1);
     const flown = TUNING.circle.radius * scale;
     const ring = lerp(flown, this.ringX * ui, grow);
-    const px = cam.sx(g.x) + grow * (ring - flown) * Math.sin(g.heading);
-    const py = cam.sy(g.alt) + grow * (ring * Math.cos(g.heading) - flown) * ELEVATION_SIN - size * 0.45 * (1 - clamp(agl / 20, 0, 1));
+    const px = cam.sx(g.x) + grow * way * (ring - flown) * Math.sin(g.heading);
+    const py = cam.sy(g.alt) + grow * way * (ring * Math.cos(g.heading) - flown) * ELEVATION_SIN - size * 0.45 * (1 - clamp(agl / 20, 0, 1));
 
     const outside = Math.max(-px, px - cam.width);
     const marker = clamp(outside / (30 * ui), 0, 1);

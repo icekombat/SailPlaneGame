@@ -4,8 +4,8 @@ import type { Key, Spot, Step } from '../school/steps';
 import { holds, keyName, keyNodes, spoken, touch } from './keys';
 
 const el = (id: string) => document.getElementById(id)!;
-const BUTTONS: Record<Key, string> = { up: "[data-hold='up']", down: "[data-hold='down']", brakes: "[data-hold='brakes']", action: "[data-press='action'].big", exit: "[data-press='exit']", dump: '#water-key' };
-const SPOTS: Record<Spot, string> = { alt: '#alt', speed: '#speed', vario: '#dial', goal: '#goal', field: '#field', water: '#water', live: '#lesson-live' };
+const BUTTONS: Record<Key, string> = { up: "[data-hold='up']", down: "[data-hold='down']", brakes: "[data-hold='brakes']", action: "[data-press='action'].big", exit: "[data-press='exit']", dump: '#water-key', side: '#side-key', flap: '#flaps' };
+const SPOTS: Record<Spot, string> = { alt: '#alt', speed: '#speed', vario: '#dial', goal: '#goal', field: '#field', water: '#water', live: '#lesson-live', lanes: '#lanes', flaps: '#flaps' };
 const PRAISE = ['Gut so!', 'Genau!', 'Prima!', 'Sehr schön!'];
 /** So weit um das Flugzeug herum darf nichts liegen. */
 const CLEAR = 55;
@@ -32,13 +32,13 @@ const upright = matchMedia('(pointer: coarse) and (orientation: portrait)');
 /** Woran die Blase zeigt. Am Handy steht das Wasser auf seinem Knopf statt neben dem Instrument. */
 function spotOf(spot: Spot): HTMLElement | null {
   const found = document.querySelector<HTMLElement>(spot === 'water' && touch ? '#water-key' : SPOTS[spot]);
-  return found?.closest<HTMLElement>('#panel dl > div, #dial, #goal, #field, #water, #water-key, #lesson-live') ?? null;
+  return found?.closest<HTMLElement>('#panel dl > div, #dial, #goal, #field, #water, #water-key, #lesson-live, #lanes, #flaps') ?? null;
 }
 
 function mark(step: Step | null): void {
   for (const old of document.querySelectorAll('.lit')) old.classList.remove('lit', 'hold');
   if (step?.key && touch) {
-    const button = document.querySelector(`#touch ${BUTTONS[step.key]}`);
+    const button = document.querySelector(step.key === 'flap' ? BUTTONS[step.key] : `#touch ${BUTTONS[step.key]}`);
     button?.classList.add('lit');
     button?.classList.toggle('hold', holds(step));
   }

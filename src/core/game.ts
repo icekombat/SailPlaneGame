@@ -3,16 +3,18 @@ import { cloudAt } from '../air/clouds';
 import { hourAt } from '../air/day';
 import { weatherFor, type WeatherKind } from '../air/weather';
 import { regionUnder, type Custom } from '../air/custom';
-import { enterCircle, exitCircle, stepCircle, tapCentre } from '../circling/circling';
+import { enterCircle, exitCircle, reverseCircle, setWidth, stepCircle, tapCentre } from '../circling/circling';
 import type { Plane } from '../config/planes';
 import { REGIONS, type Region } from '../config/regions';
 import { CALM, type Rules } from '../config/rules';
 import { TUNING } from '../config/tuning';
 import { equip, stepBallast } from '../flight/ballast';
 import { readVario, stepFlight } from '../flight/flight';
+import { maySwitch, startSwitch, stepSwitch, switching } from '../flight/lane';
 import { release, stepLaunch } from '../flight/launch';
 import { performanceOf } from '../flight/polar';
 import { stepWithStall } from '../flight/stall';
+import { flapDrag, nextFlap } from '../flight/flaps';
 import { judgeLanding } from '../scoring/scoring';
 import { World } from '../world/world';
 import type { Route } from '../world/route';
@@ -105,9 +107,11 @@ export class Game {
         }
         break;
       case 'flying':
+        this.stepFlaps(controls, false);
         this.stepFlying(controls, dt);
         break;
       case 'circling':
+        this.stepFlaps(controls, true);
         this.stepCircling(controls, dt);
         break;
       case 'rollout':
@@ -120,12 +124,19 @@ export class Game {
 
   private watchCloud(): void {
     const { seed, time, glider } = this.state;
-    const { fog } = cloudAt(this.air, seed, glider.x, glider.alt, time);
+    const { fog } = cloudAt(this.air, seed, glider.x, glider.alt, time, glider.lane);
     // Am Rand flackert es sonst zwischen drinnen und draußen.
     const inside = fog > (this.inCloud ? 0.1 : 0.45);
     if (inside === this.inCloud) return;
     this.inCloud = inside;
     this.events.emit('cloud', { inside });
+  }
+
+  private stepFlaps(controls: Controls, circling: boolean): void {
+    const g = this.state.glider;
+    if (!this.rules.flaps || !g.plane?.flaps) return;
+    if (controls.flap) this.events.emit('flap', { flap: nextFlap(g) });
+    g.flapDrag = flapDrag(g, circling);
   }
 
   private watchSky(): void {
@@ -138,8 +149,13 @@ export class Game {
   private stepFlying(controls: Controls, dt: number): void {
     const s = this.state;
     const g = s.glider;
-    // Im Strömungsabriss lässt sich nicht einkreisen.
-    if (controls.action && g.stall <= 0) {
+    if (controls.side && this.rules.lanes) {
+      const allowed = maySwitch(g, g.alt - this.world.heightAt(g.x));
+      if (allowed) startSwitch(g);
+      this.events.emit('lane', { allowed });
+    }
+    // Im Strömungsabriss und mitten im Wechsel lässt sich nicht einkreisen.
+    if (controls.action && g.stall <= 0 && !switching(g)) {
       g.slow = 0;
       enterCircle(s);
       this.enter('circling');
@@ -147,9 +163,11 @@ export class Game {
       return;
     }
     const before = g.alt;
-    const lift = this.air.liftAt(g.x, g.alt, s.time);
+    const from = g.x;
+    const lift = this.air.liftAt(g.x, g.alt, s.time, undefined, g.lane);
     if (!this.rules.stall) stepFlight(g, controls, lift, dt);
     else if (stepWithStall(g, controls, lift, before - this.world.heightAt(g.x), dt)) this.events.emit('stall', {});
+    stepSwitch(g, from, dt);
     readVario(g, this.rules.lag, dt);
     this.countAirfields();
     this.checkGround((before - g.alt) / dt);
@@ -157,7 +175,10 @@ export class Game {
 
   private stepCircling(controls: Controls, dt: number): void {
     const s = this.state;
-    if (controls.exit) {
+    // Wo sich der Kreis verstellen lässt, führen ▲ und ▼ nicht mehr hinaus.
+    const nudge = this.rules.widths ? controls.nudge : undefined;
+    if (nudge && setWidth(s, nudge)) this.events.emit('width', { width: s.circle!.width! });
+    if (controls.exit && !nudge) {
       exitCircle(s);
       this.enter('flying');
       this.events.emit('circleEnd', {});
@@ -166,6 +187,10 @@ export class Game {
     if (controls.action) {
       const quality = tapCentre(s, this.air);
       if (quality) this.events.emit('tap', { quality });
+    }
+    if (controls.side && this.rules.turns) {
+      reverseCircle(s);
+      this.events.emit('turn', { side: s.circle!.side! });
     }
     stepCircle(s, this.air, controls, dt);
     this.checkGround(Math.max(0, -s.glider.vario));

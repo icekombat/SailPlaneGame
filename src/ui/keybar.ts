@@ -14,7 +14,7 @@ import { down, KEY_ACTS, keyName, overview, touch } from './keys';
 /** So viele eigene Flüge lang bleibt die Leiste in der Stufe „Flugschüler“. */
 const FIRST_FLIGHTS = 5;
 const FLIGHTS_KEY = 'sailplane.keyflights';
-const BUTTONS: Record<Key, string> = { up: "[data-hold='up']", down: "[data-hold='down']", brakes: "[data-hold='brakes']", action: "[data-press='action']", exit: "[data-press='exit']", dump: '#water-key' };
+const BUTTONS: Record<Key, string> = { up: "[data-hold='up']", down: "[data-hold='down']", brakes: "[data-hold='brakes']", action: "[data-press='action']", exit: "[data-press='exit']", dump: '#water-key', side: '#side-key', flap: '#flaps' };
 
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: Node[]) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -26,7 +26,7 @@ const bar = make('div', { id: 'keybar', hidden: true });
 bar.setAttribute('aria-hidden', 'true');
 document.getElementById('hud')!.append(bar);
 
-const button = (key: Key) => document.querySelector<HTMLElement>(`#touch ${BUTTONS[key]}`)!;
+const button = (key: Key) => document.querySelector<HTMLElement>(key === 'flap' ? BUTTONS[key] : `#touch ${BUTTONS[key]}`)!;
 
 /** Bis wann eine Taste noch leuchtet. Ein kurzer Druck bleibt so lange sichtbar, dass man ihn bemerkt. */
 const until: Partial<Record<Key, number>> = {};
@@ -37,12 +37,13 @@ export function pressKeys(c: Controls): void {
 }
 
 let shown = '';
-function fill(keys: readonly Key[]): void {
-  const id = keys.join();
+/** `acts`: wo eine Taste in diesem Flug etwas anderes tut */
+function fill(keys: readonly Key[], acts: Partial<Record<Key, string>>): void {
+  const id = keys.join() + Object.values(acts).join();
   if (id === shown) return;
   shown = id;
   bar.replaceChildren(...keys.map((key) => {
-    const item = make('span', {}, make('kbd', { textContent: keyName(key) }), make('small', { textContent: KEY_ACTS[key] }));
+    const item = make('span', {}, make('kbd', { textContent: keyName(key) }), make('small', { textContent: acts[key] ?? KEY_ACTS[key] }));
     item.dataset.key = key;
     return item;
   }));
@@ -70,7 +71,7 @@ export function updateKeybar({ game, level, run, flight }: KeybarView): void {
 
   let keys: readonly Key[] = [];
   if (run) keys = run.lesson.keys;
-  else if (flight && counted === game && level === 'easy' && flights <= FIRST_FLIGHTS) keys = KEYS.filter((k) => k !== 'dump' || !!game.plane && !document.getElementById('water-key')!.hidden);
+  else if (flight && counted === game && level === 'easy' && flights <= FIRST_FLIGHTS) keys = KEYS.filter((k) => k !== 'side' && k !== 'flap' && (k !== 'dump' || !!game.plane && !document.getElementById('water-key')!.hidden));
 
   const visible = !touch && keys.length > 0 && phase !== 'finished';
   if (bar.hidden === visible) {
@@ -81,7 +82,7 @@ export function updateKeybar({ game, level, run, flight }: KeybarView): void {
   const now = performance.now();
   const lit = (key: Key) => (until[key] ?? 0) > now;
   if (visible) {
-    fill(keys);
+    fill(keys, game.rules.turns && !game.rules.lanes ? { side: 'andersherum' } : {});
     const wanted = run?.guide?.step?.key;
     for (const item of bar.children as HTMLCollectionOf<HTMLElement>) {
       const key = item.dataset.key as Key;

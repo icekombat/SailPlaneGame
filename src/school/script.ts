@@ -143,6 +143,35 @@ export const SCRIPT: Record<LessonId, Script> = {
     rule: 'Schwer durch die Strecke, leicht durch den Aufwind.',
     words: [{ word: 'Wasserballast', means: 'Wasser im Flügel, das man jederzeit ablassen kann.' }],
   },
+  // --- Für Fortgeschrittene, zählt extra ---
+  weite: {
+    name: 'Kreis verstellen',
+    idea: 'Auf dem Fahrrad fährst du Kurven eng oder weit. Auch dein Flugzeug kann beides.',
+    goal: 'Stell den Kreis passend ein und steig auf 1000 m',
+    rule: 'Kräftig und schmal: eng. Schwach und breit: weit.',
+    words: [{ word: 'Enger Kreis', means: 'Du liegst steiler. Du bleibst innen, sinkst aber mehr.' }],
+  },
+  seite: {
+    name: 'Drehrichtung',
+    idea: 'Ein Schraubverschluss geht nur in eine Richtung auf. Beim Kreisen zählt die Seite auch.',
+    goal: 'Dreh richtig herum und steig auf 1000 m',
+    rule: 'Fällt der Ton gleich nach dem Eindrehen? Dann dreh andersherum.',
+    words: [{ word: 'Andersherum', means: 'Aus der Linkskurve in die Rechtskurve rollen, oder zurück.' }],
+  },
+  klappen: {
+    name: 'Wölbklappen',
+    idea: 'Beim Fahrrad wählst du den Gang passend zum Tempo. So ähnlich ist es hier.',
+    goal: 'Stell die Wölbklappe passend und steig auf 1000 m',
+    rule: 'Langsam und beim Kreisen: Kreisen. Schnell: Schnell. Dazwischen: Gleiten.',
+    words: [{ word: 'Wölbklappe', means: 'Ein Teil hinten am Flügel. Er ändert die Flügelform etwas.' }],
+  },
+  weg: {
+    name: 'Weg wählen',
+    idea: 'An der Kasse stellst du dich in die schnellere Schlange. Am Himmel gibt es zwei Reihen Wolken.',
+    goal: 'Wechsle die Reihe und steig auf 1000 m',
+    rule: 'Schau früh, welche Reihe pralle Wolken hat. Wechsle rechtzeitig.',
+    words: [{ word: 'Zweite Reihe', means: 'Wolken weiter hinten, kleiner und tiefer im Bild.' }],
+  },
   // --- Zugabe, zählt nicht zum Fortschritt ---
   numbers: {
     name: 'Die Zahlen dahinter',

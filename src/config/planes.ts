@@ -50,6 +50,8 @@ export interface Plane {
   maxMass: number;
   /** Wasser in Litern, das in die Tanks passt, 0 = keine Tanks */
   tank: number;
+  /** Wölbklappen, die man im Flug verstellt */
+  flaps?: true;
   /** Zulässige Höchstgeschwindigkeit */
   vne: number;
   polar: Polar;
@@ -122,7 +124,7 @@ export const PLANES: Record<PlaneId, Plane> = {
     shape: { tail: 'T', build: 'plastic', wing: 'tapered', accent: RED },
   },
   asw20: {
-    id: 'asw20', name: 'ASW 20', klass: '15-Meter-Klasse', year: 1977, seats: 1,
+    id: 'asw20', name: 'ASW 20', klass: '15-Meter-Klasse', year: 1977, seats: 1, flaps: true,
     span: 15, area: 10.5, length: 6.82, empty: 255, maxMass: 454, tank: 120, vne: 265,
     polar: { mass: 357, glide: 42, glideSpeed: 95, sink: 0.59, sinkSpeed: 84 },
     text: 'Mit Wölbklappen: vorn im Wettbewerb, langsam im Bart.',
@@ -151,28 +153,28 @@ export const PLANES: Record<PlaneId, Plane> = {
     shape: { tail: 'T', build: 'plastic', wing: 'tapered', winglets: true, accent: RED },
   },
   asw27: {
-    id: 'asw27', name: 'ASW 27 B', klass: '15-Meter-Klasse', year: 1995, seats: 1,
+    id: 'asw27', name: 'ASW 27 B', klass: '15-Meter-Klasse', year: 1995, seats: 1, flaps: true,
     span: 15, area: 9, length: 6.55, empty: 235, maxMass: 500, tank: 180, vne: 285,
     polar: { mass: 324, glide: 48, glideSpeed: 100, sink: 0.5, sinkSpeed: 80 },
     text: 'Kleine Flächen für hohes Tempo. Mit vollen Tanks kaum einzuholen.',
     shape: { tail: 'T', build: 'plastic', wing: 'tapered', winglets: true, accent: RED },
   },
   asg29: {
-    id: 'asg29', name: 'ASG 29 (18 m)', klass: '18-Meter-Klasse', year: 2005, seats: 1,
+    id: 'asg29', name: 'ASG 29 (18 m)', klass: '18-Meter-Klasse', year: 2005, seats: 1, flaps: true,
     span: 18, area: 10.5, length: 6.585, empty: 280, maxMass: 600, tank: 170, vne: 270,
     polar: { mass: 355, glide: 50, glideSpeed: 95, sink: 0.47, sinkSpeed: 81 },
     text: 'Schnell im Gleiten und zugleich stark im Bart.',
     shape: { tail: 'T', build: 'plastic', wing: 'tapered', winglets: true, accent: BLUE },
   },
   ash25: {
-    id: 'ash25', name: 'ASH 25 (25 m)', klass: 'Offene Klasse', year: 1986, seats: 2,
+    id: 'ash25', name: 'ASH 25 (25 m)', klass: 'Offene Klasse', year: 1986, seats: 2, flaps: true,
     span: 25, area: 16.31, length: 9, empty: 470, maxMass: 750, tank: 120, vne: 280,
     polar: { mass: 555, glide: 57, glideSpeed: 90, sink: 0.42, sinkSpeed: 75 },
     text: 'Der große Doppelsitzer für Tausend-Kilometer-Flüge zu zweit.',
     shape: { tail: 'T', build: 'plastic', wing: 'tapered', accent: RED },
   },
   asw22: {
-    id: 'asw22', name: 'ASW 22 B (25 m)', klass: 'Offene Klasse', year: 1986, seats: 1,
+    id: 'asw22', name: 'ASW 22 B (25 m)', klass: 'Offene Klasse', year: 1986, seats: 1, flaps: true,
     span: 25, area: 16.31, length: 7.95, empty: 455, maxMass: 750, tank: 220, vne: 280,
     polar: { mass: 538, glide: 60, glideSpeed: 90, sink: 0.41, sinkSpeed: 78 },
     text: 'Offene Klasse: Erlaubt ist, was weit gleitet.',
@@ -180,7 +182,7 @@ export const PLANES: Record<PlaneId, Plane> = {
   },
   // Werte des Herstellers. Die Idaflieg maß 2003 am noch nicht ausgereiften Flugzeug gut 60.
   eta: {
-    id: 'eta', name: 'eta', klass: 'Offene Klasse', year: 2000, seats: 2,
+    id: 'eta', name: 'eta', klass: 'Offene Klasse', year: 2000, seats: 2, flaps: true,
     span: 30.9, area: 18.55, length: 9.6, empty: 710, maxMass: 850, tank: 0, vne: 280,
     polar: { mass: 850, glide: 70, glideSpeed: 108, sink: 0.4, sinkSpeed: 100 },
     text: 'Fast 31 Meter Spannweite. Gebaut, um die 70 zu erreichen.',

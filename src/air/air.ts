@@ -15,6 +15,8 @@ import { RESCUE, rescueLift, rescuesBetween } from './rescue';
 import { cloudBase, hourAt, thermalPower, windPower } from './day';
 
 const T = TUNING.air;
+/** Kennungen der hinteren Reihe beginnen hier */
+export const REAR = 300000;
 /** Ein Ersatzbart ist mindestens so stark, als Anteil eines gewöhnlichen. Er soll helfen, nicht verwöhnen. */
 const STAND_IN = 0.6;
 /** Weil kaum noch Lücken bleiben, tragen die Bärte im Ganzen etwas schwächer, sonst käme man viel weiter als früher. */
@@ -50,6 +52,7 @@ const LIFE = [
 /** Die Luft hängt nur vom Seed und der Zeit ab, gleiche Seeds ergeben also gleiche Tage. */
 export class Air {
   private cache = new Map<number, Thermal | null>();
+  private behind = new Map<number, Thermal | null>();
   /** Je Zelle: für welche Tempos sie beim Ankommen nicht trägt */
   private bad: boolean[][] = [];
   private started = 0;
@@ -72,6 +75,7 @@ export class Air {
   startAt(time: number): void {
     this.started = time;
     this.cache.clear();
+    this.behind.clear();
     this.bad = [];
   }
 
@@ -152,12 +156,38 @@ export class Air {
     return { thermal: stands ? there : null, there };
   }
 
-  thermalsBetween(x0: number, x1: number): Thermal[] {
+  /**
+   * Zelle `i` der hinteren Reihe. Sie steht um eine halbe Zelle versetzt und hat eigene Zufallskanäle,
+   * die vordere Reihe bleibt davon unberührt. Hier darf es länger nichts geben: Die vordere trägt ja.
+   */
+  private rearCell(i: number): Thermal | null {
+    let found = this.behind.get(i);
+    if (found !== undefined) return found;
+    const r = (channel: number) => hash(this.seed, i, 1100 + channel);
+    const cellSize = T.cellSize * this.sky.spacing;
+    const x = (i + 0.5) * cellSize + (r(1) - 0.5) * 2 * T.jitter;
+    const period = T.minPeriod + r(3) * (T.maxPeriod - T.minPeriod);
+    const stands = i >= 1 && this.world.surfaceAt(x) !== 'water' && (i % 2 === 0 || !this.sky.clouds || !streetAt(this.world, x));
+    found = !stands ? null : {
+      id: REAR + i,
+      x,
+      z: TUNING.circle.radius * (1 + (r(2) < 0.5 ? -1 : 1) * (T.minOffset + (T.maxOffset - T.minOffset) * r(6))),
+      strength: T.strength * (TUNING.lane.weakest + TUNING.lane.spread * r(4)),
+      radius: T.radius * (0.9 + 0.35 * r(5)),
+      period,
+      offset: r(7) - this.started / period,
+    };
+    this.behind.set(i, found);
+    return found;
+  }
+
+  /** `lane`: 0 ist die gewohnte Reihe, 1 die hintere. */
+  thermalsBetween(x0: number, x1: number, lane = 0): Thermal[] {
     const out: Thermal[] = [];
     const from = Math.floor((x0 - T.jitter) / (T.cellSize * this.sky.spacing));
     const to = Math.ceil((x1 + T.jitter) / (T.cellSize * this.sky.spacing));
     for (let i = from; i <= to; i++) {
-      const t = this.cell(i);
+      const t = lane ? this.rearCell(i) : this.cell(i);
       if (t) out.push(t);
     }
     return out;
@@ -179,19 +209,23 @@ export class Air {
   core(thermal: Thermal, time: number, alt: number): { x: number; z: number } {
     if (thermal.rescue) return { x: thermal.x, z: thermal.z };
     const a = time * 0.3 + thermal.id * 1.7;
+    // Wo man die Seite wählt, rücken Kerne vor der Kreismitte ein Stück weiter nach vorn: Rechtsherum
+    // passt der Kreis dort viel besser. Die Einstiegsbärte bleiben, wo sie sind.
+    const easy = thermal.id === 1 || thermal.id === 2 || thermal.id === 5;
+    const across = this.rules.turns && !easy && thermal.z < TUNING.circle.radius ? TUNING.circle.across * TUNING.circle.radius : 0;
     return {
       x: thermal.x + this.lean(thermal.x, alt, time) + Math.sin(a) * T.coreDrift,
-      z: thermal.z + Math.sin(a * 0.8 + 2) * T.coreDrift,
+      z: thermal.z - across + Math.sin(a * 0.8 + 2) * T.coreDrift,
     };
   }
 
   /** Nächster Bart, solange man noch in seiner Reichweite ist. */
-  nearest(x: number, alt: number, time: number, reach = 420): Thermal | null {
+  nearest(x: number, alt: number, time: number, reach = 420, lane = 0): Thermal | null {
     let best: Thermal | null = null;
     let nearest = reach;
     // Schräg im Wind steht der Bart unten weit vor seiner Wolke.
     const foot = x - this.lean(x, alt, time);
-    for (const t of this.thermalsBetween(foot - reach, foot + reach)) {
+    for (const t of this.thermalsBetween(foot - reach, foot + reach, Math.round(lane))) {
       const d = Math.abs(t.x - foot);
       if (d > nearest) continue;
       nearest = d;
@@ -218,18 +252,11 @@ export class Air {
     return 1 - smoothstep(lerp(-90, TUNING.cloud.fadeFrom * h, cloud), TUNING.cloud.fadeTo * h * cloud, aboveBase);
   }
 
-  /** Vertikale Luftbewegung. Ohne z gilt der Flug mitten durch den Bart. */
-  liftAt(x: number, alt: number, time: number, z?: number): number {
-    const hour = hourAt(time);
-    const sky = this.sky;
-    const region = this.world.regionAt(x);
-    const power = thermalPower(hour, region) * sky.thermals * region.thermals * this.sunlight(time) * (this.plain ? 1 : FAIR_POWER);
-    const base = cloudBase(hour, region);
-    const foot = 0.35 + 0.65 * smoothstep(60, 300, alt);
+  /** Zählt Bärte einer Reihe und das Sinken um sie herum zu `lift`. */
+  private addThermals(lift: number, lane: number, x: number, alt: number, time: number, z: number | undefined, power: number, base: number, foot: number): number {
     const { torn } = this.rules;
     const rough = torn ? TUNING.torn : { radius: 1, strength: 1, ringSink: 1 };
-    let lift = -T.ambientSink * Math.min(1, power * 2);
-    for (const t of this.thermalsBetween(x - 900, x + 900)) {
+    for (const t of this.thermalsBetween(x - 900, x + 900, lane)) {
       const stage = this.stage(t, time);
       const core = this.core(t, time, alt);
       const dz = z === undefined ? 0 : z - core.z;
@@ -239,7 +266,23 @@ export class Air {
       lift += t.strength * rough.strength * gust * power * stage.lift * foot * this.topOut(t, stage, alt - base) * Math.exp(-(d * d) / (2 * s * s));
       if (stage.lift > 0) lift -= T.ringSink * rough.ringSink * power * stage.lift * Math.exp(-(((d - 2.7 * s) / s) ** 2));
     }
-    if (!this.plain) lift += rescueLift(this.world, x, alt - this.world.heightAt(x), power, z === undefined ? 0 : z - TUNING.circle.radius);
+    return lift;
+  }
+
+  /** Vertikale Luftbewegung. Ohne z gilt der Flug mitten durch den Bart. */
+  liftAt(x: number, alt: number, time: number, z?: number, lane = 0): number {
+    const hour = hourAt(time);
+    const sky = this.sky;
+    const region = this.world.regionAt(x);
+    const power = thermalPower(hour, region) * sky.thermals * region.thermals * this.sunlight(time) * (this.plain ? 1 : FAIR_POWER);
+    const base = cloudBase(hour, region);
+    const foot = 0.35 + 0.65 * smoothstep(60, 300, alt);
+    let lift = -T.ambientSink * Math.min(1, power * 2);
+    // Beim Wechsel zählen beide Reihen, je nachdem, wie weit man schon drüben ist.
+    if (lane <= 0) lift = this.addThermals(lift, 0, x, alt, time, z, power, base, foot);
+    else if (lane >= 1) lift = this.addThermals(lift, 1, x, alt, time, z, power, base, foot);
+    else lift = (1 - lane) * this.addThermals(lift, 0, x, alt, time, z, power, base, foot) + lane * this.addThermals(lift, 1, x, alt, time, z, power, base, foot);
+    if (!this.plain) lift += rescueLift(this.world, x, alt - this.world.heightAt(x), power, z === undefined ? 0 : (this.rules.turns ? Math.abs(z) : z) - TUNING.circle.radius);
     if (sky.clouds) lift += streetLift(this.world, x, alt, base, power);
     if (sky.showers) lift += showerLift(this.seed, x, alt, base, time, sky.showers);
     if (sky.waves) lift += waveLift(this.world, x, alt, alt - this.world.heightAt(x), base) * Math.min(1, windPower(hour));

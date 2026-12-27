@@ -41,6 +41,14 @@ export const TUNING = {
     speedBonus: 230,
   },
 
+  flaps: {
+    /** Mehr oder weniger Sinken je Stufe daneben: höchstens 8 % zwischen passend und ganz falsch */
+    step: 0.04,
+    /** Darunter passt „Kreisen“, darüber „Schnell“, als Vielfaches der Fahrt des besten Gleitens */
+    slow: 0.92,
+    fast: 1.35,
+  },
+
   circle: {
     radius: 110,
     period: 2.1,
@@ -53,6 +61,16 @@ export const TUNING = {
     shiftGood: 70,
     shiftBad: 45,
     exitSpeed: 400,
+    /** Zusätzliches Sinken, solange man von einer Drehrichtung in die andere rollt */
+    reverseSink: 25,
+    /** So weit rücken Kerne davor nach vorn, in Kreisradien, wo man die Drehrichtung wählt */
+    across: 0.3,
+    /** Eng, normal, weit. `sink` ist das Vielfache des Eigensinkens: steil kostet, flach spart. */
+    widths: [
+      { radius: 70, period: 1.7, sink: 1.75 },
+      { radius: 110, period: 2.1, sink: 1 },
+      { radius: 165, period: 2.8, sink: 0.45 },
+    ],
   },
 
   air: {
@@ -93,6 +111,22 @@ export const TUNING = {
     /** Schwankung der Bartstärke durch Böen, als Anteil */
     gust: 0.28,
     gustRate: 1.4,
+  },
+  /** Zweite Wolkenreihe hinter der gewohnten */
+  lane: {
+    /** Abstand der Reihen in die Tiefe, für die Anzeige */
+    distance: 900,
+    /** Sekunden für den Wechsel */
+    seconds: 2.5,
+    /** Anteil, um den man dabei langsamer vorankommt */
+    detour: 0.08,
+    /** Zusätzliches Sinken dabei, in der Kurve */
+    sink: 12,
+    /** Tiefer wird nicht gewechselt */
+    minHeight: 150,
+    /** Hinten sind die Bärte unterschiedlicher als vorn: mal schwach, mal ungewöhnlich stark */
+    weakest: 0.4,
+    spread: 2.2,
   },
   stall: {
     /** Zu langsam unterhalb dieses Anteils von bestSpeed. Voll gezogen pendelt sich pullRatio ein. */

@@ -33,13 +33,13 @@ export const LEVELS = {
     name: 'Pilot',
     text: 'Aufwinde sind unsichtbar. Zu langsam reißt die Strömung ab, manchmal verschwindet die Sonne.',
     aids: { air: false, trail: false, hints: false, ring: true, needle: true, arrival: true, verdict: true },
-    rules: { ...CALM, stall: true, veil: true },
+    rules: { ...CALM, stall: true, veil: true, lanes: true, widths: true },
   },
   pro: {
     name: 'Nach Gehör',
     text: 'Nur der Ton hilft, und er hinkt nach. Enge Bärte wandern mit dem Wind. Ton an!',
     aids: { air: false, trail: false, hints: false, ring: false, needle: false, arrival: false, verdict: false },
-    rules: { drift: true, lag: true, torn: true, stall: true, veil: true },
+    rules: { drift: true, lag: true, torn: true, stall: true, veil: true, lanes: true, widths: true, turns: true, flaps: true },
   },
 } as const satisfies Record<string, { name: string; text: string; aids: Aids; rules: Rules }>;
 
