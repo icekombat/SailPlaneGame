@@ -1,0 +1,33 @@
+/* Die Kurve in der Halle: ein Knopf am Schild, darüber eine Tafel. */
+#planes .curve-open { justify-self: start; min-height: 34px; margin-top: 4px; padding: 5px 14px; border: 0; border-radius: 9px; background: #173250; color: #fff; font-size: 14px; font-weight: 650; }
+@media (pointer: coarse) { #planes .curve-open { min-height: 44px; } }
+
+.curve-panel { position: fixed; z-index: 4; inset: 0; display: grid; place-items: safe center; padding: 8px; background: rgb(8 18 30 / 70%); overflow-y: auto; touch-action: pan-y; }
+.curve-panel[hidden] { display: none; }
+.curve-card { display: grid; gap: 8px; width: min(560px, 100%, (100vh - 250px) * 1.35); min-width: min(330px, 100%); padding: 10px; border-radius: 14px; background: #fffdf4; color: var(--ink); box-shadow: 0 14px 34px rgb(0 0 0 / 45%); text-align: center; }
+.curve-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; }
+.curve-head h3 { font-size: 18px; line-height: 1.2; }
+#planes .curve-close { min-height: 44px; padding: 6px 16px; border: 0; border-radius: 9px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 650; }
+.curve-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.curve-compare { font-size: 14px; font-weight: 650; }
+.curve-compare select { min-height: 44px; max-width: 190px; padding: 0 8px; border: 1px solid #b9ab88; border-radius: 9px; background: #fff; color: var(--ink); font: inherit; }
+.curve-tools .tanks { background: #e1d8bf; }
+.curve-tools .tanks[hidden] { display: none; }
+#planes .curve-tools .tanks button { min-height: 40px; color: var(--ink); background: none; }
+#planes .curve-tools .tanks button[aria-pressed='true'] { background: #2b62b5; color: #fff; }
+#planes .curve-note { min-height: 0; margin: 0; font-size: 13px !important; line-height: 1.3; }
+/* Flaches Querformat: Zeichnung links, der Rest daneben */
+@media (max-height: 520px) and (orientation: landscape) {
+  .curve-card { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); width: min(760px, 100%); align-items: center; }
+  .curve-head { grid-column: 1 / -1; }
+  .curve-holder { grid-row: 2 / span 2; max-width: calc((100vh - 165px) * 1.35); justify-self: center; width: 100%; }
+  .curve-holder .polar .pc-legend { font-size: 10.5px; line-height: 1.2; }
+  .curve-holder .polar button.pc-numbers { min-height: 36px; }
+  .curve-card { gap: 4px; padding: 7px 10px; }
+}
+/* Am Handy steht der Knopf neben den zwei Sätzen, damit das Schild nicht höher wird. */
+@media (max-width: 760px) and (orientation: portrait), (max-height: 520px) and (orientation: landscape) {
+  .hall-power { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
+  .hall-power p { grid-column: 1; }
+  #planes .curve-open { grid-column: 2; grid-row: 1 / span 2; align-self: center; width: 76px; margin: 0; padding: 5px 6px; line-height: 1.2; }
+}

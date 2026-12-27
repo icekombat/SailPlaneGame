@@ -11,7 +11,7 @@
 .polar .pc-icon, .polar .pc-icon path, .polar .pc-icon circle { fill: none; stroke: #b9cde2; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 .polar .pc-main { --tone: #fff; }
-.polar .pc-other { --tone: #a9cdf5; }
+.polar .pc-other { --tone: #ff9fb8; }
 .polar .pc-light { --tone: #7fe08f; }
 .polar .pc-heavy { --tone: #ffa14d; }
 .polar .pc-wet { --tone: #5fb4f0; }
