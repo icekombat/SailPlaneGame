@@ -20,6 +20,22 @@ export function placeSigns(): void {
     // Ebenso am unteren Rand auf sehr flachen Bildschirmen
     sign.style.marginTop = `${Math.min(0, innerHeight - 8 - (top + height + 9 + sign.offsetHeight))}px`;
   }
+  clearTable();
+}
+
+/**
+ * Auf fast quadratischen Bildschirmen stößt das Schild der Schwierigkeit an das des Kartentischs.
+ * Dann rückt es ein Stück tiefer, und wo dort „Losfliegen“ steht, auch nach links.
+ */
+function clearTable(): void {
+  const sign = (place: Place) => title.querySelector<HTMLElement>(`[data-place='${place}'] > .sign`)!;
+  const level = sign('level');
+  const [own, table, fly] = [level, sign('free'), sign('fly')].map((s) => s.getBoundingClientRect());
+  const down = table.bottom + 5 - own.top;
+  if (down <= 0 || own.left >= table.right || own.right <= table.left) return;
+  level.style.marginTop = `${parseFloat(level.style.marginTop) + Math.min(down, Math.max(0, innerHeight - 8 - own.bottom))}px`;
+  const aside = Math.min(own.right + 5 - fly.left, own.left - 8);
+  if (aside > 0) level.style.marginLeft = `${parseFloat(level.style.marginLeft) - aside}px`;
 }
 
 /** Ort unter der Maus oder dem Tastaturfokus */

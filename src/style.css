@@ -76,25 +76,6 @@ kbd { display: inline-block; min-width: 28px; margin-right: 5px; padding: 3px 8p
 .screen .levels button { white-space: nowrap; padding: 8px 18px; border-radius: 9px; background: none; color: #fff; font-size: 16px; font-weight: 600; }
 .screen .levels button:hover { background: rgb(255 255 255 / 12%); }
 .screen .levels button[aria-pressed='true'] { background: #fff; color: var(--ink); }
-.picker { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 26px; width: min(720px, 100%); }
-#germany { width: 252px; }
-#germany .land { fill: rgb(150 190 120 / 55%); stroke: #fff; stroke-width: 2; stroke-linejoin: round; }
-#germany .river { fill: none; stroke: #8fc7ee; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; opacity: 0.85; }
-#germany .spot { cursor: pointer; }
-#germany .reach { fill: transparent; }
-#germany .dot { fill: #fff; stroke: var(--ink); stroke-width: 2.5; }
-#germany .spot:hover .dot, #germany .current .dot { fill: var(--sun); }
-#region-list { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-#region-text { min-height: 2.6em; margin: 12px 2px 0; font-size: 16px; line-height: 1.3; text-align: left; }
-.screen #region-list button { padding: 9px 14px; background: var(--glass); color: #fff; font-size: 16.5px; text-align: left; }
-#region-list b { font-weight: 600; }
-#weather-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
-.screen #weather-list button { padding: 7px 13px; border-radius: 9px; background: var(--glass); color: #fff; font-size: 15px; }
-#weather-list b { font-weight: 600; }
-#free .picker button:hover { background: rgb(42 68 98 / 80%); }
-#free .picker button[aria-pressed='true'] { background: #fff; color: var(--ink); }
-#free { background: rgb(14 32 54 / 62%); }
-#free .quiet { min-height: auto; }
 .screen button.info { flex: none; width: 34px; height: 34px; padding: 0; border-radius: 50%; background: var(--glass); color: #fff; box-shadow: inset 0 0 0 2px rgb(255 255 255 / 70%); font: italic 700 19px/1 Georgia, serif; }
 .screen button.info:hover { background: rgb(42 68 98 / 80%); }
 /* Nur die Tabelle rollt, „Zurück“ bleibt immer sichtbar. */
@@ -187,7 +168,6 @@ body.lesson.with-field #field { display: flex; top: 100px; }
 #touch, #pause-button { display: none; }
 @media (pointer: coarse) { .keys, .keys-only { display: none; } }
 @media (max-width: 760px) and (orientation: portrait) {
-  #free .quiet { font-size: 14.5px !important; }
   #badge-list, .lesson-page { grid-template-columns: 1fr; }
   #lesson-list { columns: 1; }
   .lesson-page { gap: 10px; }
@@ -198,13 +178,6 @@ body.lesson.with-field #field { display: flex; top: 100px; }
   #lesson .lesson-goal { font-size: 14.5px; }
   #lesson .actions { gap: 7px; }
   #lesson .actions button { padding-block: 10px; }
-  .picker { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .picker > div { display: contents; }
-  #germany { width: 104px; justify-self: center; }
-  #weather-list { grid-column: 1 / -1; justify-content: center; margin-top: 4px; }
-  #region-list { gap: 5px; }
-  .screen #region-list button { padding: 5px 9px; border-radius: 8px; font-size: min(15px, 4vw); white-space: nowrap; }
-  #region-text { grid-column: 1 / -1; min-height: 2.5em; margin: 0; font-size: 14.5px !important; text-align: center; }
   .screen .actions .second { padding-inline: 18px; font-size: 17px; }
   #level-table { font-size: 14px; }
   #level-table td, #level-table th { padding-inline: 4px; }
@@ -221,12 +194,6 @@ body.lesson.with-field #field { display: flex; top: 100px; }
   #result dl { grid-template-columns: 1fr 1fr; width: min(560px, 90vw); gap: 2px 26px; font-size: 14px; }
   .screen button { padding: 9px 30px; font-size: 17px; }
   .screen button.small { padding: 6px 18px; font-size: 15px; }
-  #germany { width: 152px; }
-  #region-list { grid-template-columns: repeat(3, 1fr); gap: 5px; }
-  .screen #region-list button { padding: 6px 9px; border-radius: 8px; font-size: 13.5px; }
-  #region-text { min-height: 2.4em; margin-top: 6px; font-size: 13.5px !important; }
-  #weather-list { margin-top: 7px; gap: 5px; }
-  .screen #weather-list button { padding: 5px 9px; font-size: 13px; }
   #lesson-list { width: min(680px, 100%); }
   #lesson-list section { gap: 5px; padding-bottom: 9px; }
   #lesson-list h3 { font-size: 14px; }

@@ -158,23 +158,25 @@
       </div>
     </section>
 
+    <!-- Freier Flug: der Kartentisch aus der Nähe, siehe src/ui/table.ts -->
     <section id="free" class="screen" hidden>
-      <h2>Freier Flug</h2>
-      <div class="picker">
-        <svg id="germany" aria-hidden="true"></svg>
-        <div>
-          <div id="region-list" role="group" aria-label="Region"></div>
+      <div class="table-top">
+        <canvas id="table-paint" aria-hidden="true"></canvas>
+        <h2>Freier Flug</h2>
+        <div id="region-list" role="group" aria-label="Region"></div>
+        <div id="weather-list" role="group" aria-label="Wetter"></div>
+        <div class="clipboard">
+          <h3 id="region-name"></h3>
           <p id="region-text" aria-live="polite"></p>
-          <div id="weather-list" role="group" aria-label="Wetter"></div>
+          <p id="free-best" class="quiet"></p>
+          <div id="plane-list" role="group" aria-label="Flugzeug"></div>
         </div>
-      </div>
-      <div id="plane-list" role="group" aria-label="Flugzeug"></div>
-      <p id="free-best" class="quiet"></p>
-      <div class="actions">
-        <button data-menu="go">Losfliegen</button>
-        <button data-menu="surprise" class="second">Überrasch mich</button>
-        <button data-menu="import" class="second">Echter Flug</button>
-        <button data-menu="back" class="second">Zurück</button>
+        <button data-menu="import" class="logbook"><canvas aria-hidden="true"></canvas><span><b>Echter Flug</b><small>Aus der IGC-Datei nachfliegen</small></span></button>
+        <div class="table-actions">
+          <button data-menu="go">Losfliegen</button>
+          <button data-menu="surprise">Überrasch mich</button>
+          <button data-menu="back">Zurück</button>
+        </div>
       </div>
     </section>
 
