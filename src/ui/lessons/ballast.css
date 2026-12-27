@@ -16,6 +16,8 @@
 .bw-names small { font-size: 11.5px; }
 .bw-lead { margin-top: 5px; color: #ffd36b; font-weight: 700; }
 .bw-lead.bw-behind { color: #ffb27a; }
+.bw-curve { margin: 5px -8px -4px; }
+.bw-curve[hidden] { display: none; }
 /* Jetzt ist der Augenblick: Die Taste zum Ablassen leuchtet, am Rechner beim Instrument und am Handy bei den Daumen. */
 body:has(.bw.bw-now) :is(#water, #water-key) { box-shadow: 0 0 0 3px #ffd36b; }
 @media (pointer: coarse), (max-width: 760px), (max-height: 480px) {
@@ -26,7 +28,14 @@ body:has(.bw.bw-now) :is(#water, #water-key) { box-shadow: 0 0 0 3px #ffd36b; }
   .bw-names small { font-size: 10px; }
   .bw-lead { margin-top: 2px; font-size: 12px; }
   .bw-oben span { font-size: 9.5px; }
+  .bw-curve { margin: 3px -4px -3px; }
 }
 @media (max-height: 480px) {
   .bw { height: 54px; }
+}
+/* Flaches Querformat: Balken und Kurve stehen nebeneinander, sonst wird es zu hoch. */
+@media (max-height: 480px) and (orientation: landscape) {
+  #lesson-live:has(.bw) { display: grid; grid-template-columns: 124px 128px; column-gap: 8px; align-items: center; width: auto; }
+  #lesson-live:has(.bw) > p { grid-column: 1; }
+  #lesson-live:has(.bw) > .bw-curve { grid-area: 1 / 2 / span 3 / 3; margin: 0; }
 }

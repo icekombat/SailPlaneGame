@@ -1,6 +1,8 @@
 import './numbers.css';
 import { PLANES, type Plane } from '../../config/planes';
-import { CHOICES, DAYS, explain, figures, outlook, payloadRange, refit, START_BUILD, weigh, type Build, type Day } from '../../school/numbers';
+import { curveOf, rangeFor } from '../../flight/curve';
+import { polarChart } from '../polar-chart';
+import { CHOICES, DAYS, explain, figures, outlook, payloadRange, polarAt, refit, START_BUILD, weigh, type Build, type Day } from '../../school/numbers';
 import { lookOf, outlinePath } from '../../render/shape';
 import { label } from './art';
 import type { LessonView, Workshop } from './view';
@@ -55,6 +57,9 @@ function dayCard(day: Day, n: number): string {
     <p class="load-goal"><span>Ziel: ${number(day.goal, 1)} ${unit}</span><span><i>Von oben: </i><span class="load-size"></span></span></p><p class="load-why"></p></section>`;
 }
 
+/** Ein fester Ausschnitt für alle Einstellungen, damit man die Kurve wandern sieht */
+const RANGE = rangeFor(CHOICES.flatMap((id) => [0, Infinity].map((payload) => curveOf(polarAt(refit(PLANES[id], payload || payloadRange(PLANES[id]).min))))));
+
 const workshop: Workshop = (root, solved) => {
   let build = START_BUILD;
   const done = new Set<Day['id']>();
@@ -68,10 +73,12 @@ const workshop: Workshop = (root, solved) => {
       <dl class="load-figures"><div><dt>Beste Fahrt</dt><dd></dd></div><div><dt>Gleitzahl</dt><dd></dd></div><div><dt>Sinkt mindestens</dt><dd></dd></div></dl>
     </div>
     <div class="load-days">${DAYS.map((day, i) => dayCard(day, i + 1)).join('')}</div>
+    <div class="load-curve"></div>
     <p class="load-said" role="status"></p>
   </div>`;
   const find = <T extends Element = HTMLElement>(selector: string, inside: Element = root) => inside.querySelector<T>(selector)!;
   const slider = find<HTMLInputElement>('input[type=range]');
+  const chart = polarChart(find('.load-curve'), { numbers: true });
   const picked = () => find<HTMLInputElement>(`input[value=${build.plane.id}]`);
 
   const showDay = (day: Day) => {
@@ -110,6 +117,17 @@ const workshop: Workshop = (root, solved) => {
     find('.load-sum').textContent = `${mass} kg : ${number(plane.area, 2)} m² =`;
     find('.load-result b').textContent = number(load);
     [`${number(bestSpeed)} km/h`, number(glide, 1), `${sink.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m/s`].forEach((text, i) => (root.querySelectorAll('dd')[i].textContent = text));
+    // Ohne Wasser liegt die Kurve weiter links. Sie bleibt gestrichelt stehen.
+    chart.update({
+      range: RANGE,
+      curves: [
+        { curve: curveOf(polarAt(build)), tone: 'heavy', name: water ? 'mit Wasser' : 'jetzt' },
+        ...(water ? [{ curve: curveOf(polarAt({ plane, payload: person })), tone: 'main' as const, faint: true, name: 'ohne Wasser' }] : []),
+      ],
+      line: true,
+      far: true,
+      long: true,
+    });
     DAYS.forEach(showDay);
   };
 

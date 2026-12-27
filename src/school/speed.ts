@@ -49,6 +49,8 @@ interface Run {
   points: Point[];
   /** Sekunden, die das nächste Tempo schon gehalten ist */
   held: number;
+  /** Was statt der Seitenansicht zu sehen ist: 0 nichts, 1 die Kurve, 2 dazu die Linie fürs Weiteste */
+  chart: 0 | 1 | 2;
   /** Bis hierhin ist gezählt */
   time: number;
   /** Der Ring für den Flug allein und wo er begann */
@@ -65,7 +67,7 @@ const plant = (game: Game, run: Run, speed: number) => {
 export function runOf(game: Game): Run {
   const { time, phase, glider: g } = game.state;
   let run = runs.get(game);
-  if (!run) runs.set(game, (run = { points: [], held: 0, time, ring: null }));
+  if (!run) runs.set(game, (run = { points: [], held: 0, chart: 0, time, ring: null }));
   const passed = time - run.time;
   run.time = time;
   const range = RANGES[run.points.length];
@@ -77,9 +79,16 @@ export function runOf(game: Game): Run {
   } else if (!run.ring && aloneSince(game) !== null) {
     const drop = RING_AHEAD / (PLANE.polar.glide * GLIDE);
     run.ring = { x: g.x + RING_AHEAD, alt: g.alt - drop, from: { x: g.x, alt: g.alt } };
+    run.chart = 0;
   }
   return run;
 }
+
+/** Schaltet beim Beginn eines Schritts um, was die Anzeige zeigt. */
+const show = (chart: 1 | 2) => (game: Game) => {
+  runOf(game).chart = chart;
+  return true;
+};
 
 /** Fehlt nach dem Loslassen noch das dritte Fähnchen, steckt der Lehrer es selbst. */
 function finishFlags(game: Game): void {
@@ -138,9 +147,11 @@ export const speed: FlightLesson = {
       right: MIDDLE,
       wrong: 'Schau auf die Fähnchen: Welches steckt am weitesten weg?',
     },
-    { say: 'Richtig, dazwischen! Flieg jetzt so durch den Ring.', until: (_, s) => s > 3 },
+    // Erst jetzt, nach dem Erlebnis, werden aus den drei Fähnchen Punkte einer Kurve.
+    { say: 'Richtig! Das ist deine Kurve: Du hast sie selbst erflogen.', spot: 'live', until: (_, s) => s > 6, when: show(1) },
+    { say: 'Wo der gelbe Strich sie streift, kommst du am weitesten. Flieg so durch den Ring!', spot: 'live', wait: 'ok', when: show(2) },
   ],
-  success: 'Du bist durch den Ring geglitten. Zu langsam oder zu schnell hätte nicht gereicht.',
+  success: 'Du bist durch den Ring geglitten. Die Kurve dazu hast du selbst erflogen.',
   weather: 'blue',
   seed: 6,
   region: calm(REGIONS.seen),

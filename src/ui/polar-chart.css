@@ -1,0 +1,48 @@
+/* Die Kurve Tempo gegen Sinken: überall derselbe dunkle Grund, damit man sie wiedererkennt. */
+.polar { display: grid; gap: 4px; width: 100%; padding: 6px 6px 8px; border-radius: 12px; background: #173250; color: #fff; text-align: center; text-shadow: none; }
+.polar svg { display: block; width: 100%; height: auto; overflow: visible; }
+.polar path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.polar text { fill: #fff; font-size: 13px; font-weight: 700; }
+.polar .pc-dim { fill: #b9cde2; font-weight: 600; }
+.polar .pc-num { fill: #d5e3f2; font-size: 11px; font-weight: 600; }
+.polar .pc-axis { stroke: #b9cde2; stroke-width: 2; }
+.polar .pc-grid { stroke: rgb(255 255 255 / 14%); stroke-width: 1; }
+.polar .pc-tick { stroke: #b9cde2; stroke-width: 1.5; }
+.polar .pc-icon, .polar .pc-icon path, .polar .pc-icon circle { fill: none; stroke: #b9cde2; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+.polar .pc-main { --tone: #fff; }
+.polar .pc-other { --tone: #ff9fb8; }
+.polar .pc-light { --tone: #7fe08f; }
+.polar .pc-heavy { --tone: #ffa14d; }
+.polar .pc-wet { --tone: #5fb4f0; }
+.polar .pc-slow { --tone: #a9cdf5; }
+.polar .pc-fast { --tone: #ffab7a; }
+.polar .pc-mid { --tone: #a6ec9a; }
+.polar .pc-curve { stroke: var(--tone); stroke-width: 3.5; }
+.polar .pc-curve.pc-faint { stroke-width: 2.5; stroke-dasharray: 6 5; opacity: 0.75; }
+.polar .pc-draw { stroke-dasharray: 1; animation: pc-draw 1.6s ease-in-out both; }
+@keyframes pc-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.polar .pc-line { stroke: #ffd36b; stroke-width: 2.5; stroke-dasharray: 7 5; }
+.polar circle.pc-dot { fill: var(--tone); stroke: #173250; stroke-width: 1.5; }
+.polar text.pc-tag { fill: var(--tone); }
+.polar .pc-spot { fill: #173250; stroke: #ffd36b; stroke-width: 2.5; }
+.polar text.pc-far { fill: #ffd36b; }
+.polar text.pc-long { fill: #c9e4ff; }
+.polar .pc-leader { stroke: #c9e4ff; stroke-width: 1.2; }
+.polar .pc-you circle { fill: #ffd36b; stroke: #14263b; stroke-width: 2; }
+.polar .pc-you text { fill: #ffd36b; paint-order: stroke; stroke: #173250; stroke-width: 3px; }
+
+.polar .pc-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; margin: 0; font-size: 12.5px; font-weight: 700; line-height: 1.3; }
+.polar .pc-legend:empty { display: none; }
+.polar .pc-legend span::before { content: ''; display: inline-block; width: 14px; height: 4px; margin-right: 5px; vertical-align: 2px; border-radius: 2px; background: var(--tone); }
+.polar button.pc-numbers { justify-self: center; min-height: 30px; padding: 3px 14px; border: 0; border-radius: 9px; background: rgb(255 255 255 / 16%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 40%); color: #fff; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
+.polar button.pc-numbers:focus-visible { outline: 3px solid #ffd36b; }
+@media (pointer: coarse) { .polar button.pc-numbers { min-height: 44px; } }
+
+.polar.pc-mini { gap: 1px; padding: 3px 3px 4px; border-radius: 9px; }
+.pc-mini text { font-size: 10px; }
+.pc-mini .pc-curve { stroke-width: 2.5; }
+.pc-mini .pc-legend { gap: 0 8px; font-size: 10.5px; }
+.pc-mini .pc-legend span::before { width: 9px; margin-right: 3px; }
+
+@media (prefers-reduced-motion: reduce) { .polar .pc-draw { animation: none; } }

@@ -3,6 +3,7 @@ import { CLUB, waterFor, type PlaneChoice } from '../config/planes';
 import { planeName, planeOf, type Aircraft } from '../meta/hangar';
 import { Hall, isNarrow, seenSpan, type HallView, type Room, type Row } from '../render/base/hangar-inside';
 import { lookOf } from '../render/shape';
+import { hallCurvePanel } from './hall-curve';
 import { afterSwipe, clampIndex, nearest, reachKm, ROW, stalls } from './hangar-row';
 import { clubFacts, facts, make, type Facts } from './planes';
 import { showScreen, type MenuChoice } from './screens';
@@ -12,6 +13,8 @@ const screen = el('planes');
 const canvas = el<HTMLCanvasElement>('hall-view');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const hall = new Hall();
+const curve = hallCurvePanel(screen);
+screen.querySelector('.hall-power')!.append(curve.button);
 
 let view: HallView;
 let aircraft: Aircraft;
@@ -31,6 +34,7 @@ export function showPlanes(chosen: Aircraft, outside: HallView): void {
   aircraft = chosen;
   view = outside;
   index = Math.max(0, ROW.indexOf(chosen.plane));
+  curve.hide();
   showScreen('planes');
   // Erst beschriften, dann messen: Wie hoch das Schild ist, hängt vom Text ab.
   sign();
@@ -43,6 +47,7 @@ export function showPlanes(chosen: Aircraft, outside: HallView): void {
 /** Nach dem Einfüllen oder Ablassen */
 export function updateHallWater(chosen: Aircraft): void {
   aircraft = chosen;
+  curve.set({ plane: ROW[index], wet: aircraft.wet });
   for (const button of el('hall-water').querySelectorAll<HTMLElement>('[data-menu]')) {
     button.setAttribute('aria-pressed', String((button.dataset.menu === 'ballast:full') === chosen.wet));
   }
@@ -115,6 +120,7 @@ function sign(): void {
   const { km, cm } = meaning(values);
 
   el('hall-name').textContent = planeName(choice);
+  curve.set({ plane: choice, wet: aircraft.wet });
   el('hall-about').textContent = plane ? `${plane.klass} · Erstflug ${plane.year} · ${plane.seats === 2 ? 'zwei Sitze' : 'ein Sitz'}` : 'Erfunden · für Tagesstrecke und Flugschule';
   el('hall-text').textContent = plane?.text ?? 'Darauf ist das Spiel abgestimmt. Fast jedes echte Muster gleitet besser.';
   el('hall-km').textContent = `${km} km`;
@@ -184,6 +190,12 @@ calm.addEventListener('change', () => !screen.hidden && wake());
 
 document.addEventListener('keydown', (e) => {
   if (screen.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  // Ist die Kurve offen, gehören die Tasten ihr: Die Halle und das Spiel sehen nichts davon.
+  if (curve.open) {
+    if (e.code === 'Escape') curve.close();
+    if (!(e.target as Element).closest('[data-menu]')) e.stopPropagation();
+    return;
+  }
   const step: Record<string, number> = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: ROW.length - 1 };
   if (e.code in step) {
     e.preventDefault();
@@ -203,6 +215,7 @@ document.addEventListener('keydown', (e) => {
 let wheel = 0;
 let wheeled = 0;
 screen.addEventListener('wheel', (e) => {
+  if (curve.open) return;
   e.preventDefault();
   const now = performance.now();
   // Ein Schwung am Rad soll nicht gleich durch die ganze Halle tragen.

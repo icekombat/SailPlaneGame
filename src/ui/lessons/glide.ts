@@ -1,5 +1,7 @@
 import './glide.css';
+import { PLANES } from '../../config/planes';
 import { TUNING } from '../../config/tuning';
+import { aloneSince } from '../../school/lesson';
 import { glide as lesson, glideOf, GOAL, HEIGHT, rivalFlight, type Glide } from '../../school/glide';
 import { LAND } from './art';
 import type { Live, LessonView } from './view';
@@ -26,6 +28,12 @@ const point = (km: number, height: number) => `${px(km).toFixed(1)} ${py(height)
 /** Alle so viele Kilometer ein Punkt, das reicht für eine glatte Linie. */
 const EVERY = 0.15;
 
+/** Das Bild zum Merken: 1 km hoch, so viele km weit. Es kommt erst, wenn man die Linie selbst erlebt hat. */
+const FAR = PLANES.ls4.polar.glide;
+const bar = (who: string, glide: number, cls: string) =>
+  `<p class="${cls}"><i style="width:${((glide / FAR) * 100).toFixed(0)}%"></i><span>${who}: ${Math.floor(glide)} km weit</span></p>`;
+const RECAP = `<div class="reach" hidden><b>Aus 1 km Höhe:</b>${bar('du', FAR, 'mine')}${bar('altes', PLANES.k8.polar.glide, 'other')}</div>`;
+
 const live: Live = (root) => {
   const other = rivalFlight();
   root.innerHTML = `<div class="glide-live">
@@ -36,7 +44,7 @@ const live: Live = (root) => {
       <circle class="other" r="4"/><circle class="mine" r="5"/><path class="end"/>
     </svg>
     <p class="who"><span class="mine">du</span><span class="other">altes Flugzeug</span></p>
-    <p class="verdict"></p></div>`;
+    <p class="verdict"></p>${RECAP}</div>`;
   const find = <T extends Element>(selector: string) => root.querySelector<T>(selector)!;
   const [otherAhead, otherFlown] = [find('path.other.ahead'), find('path.other:not(.ahead)')];
   const [mineAhead, mineFlown] = [find('path.mine.ahead'), find('path.mine:not(.ahead)')];
@@ -51,6 +59,7 @@ const live: Live = (root) => {
   return (game) => {
     // Nach dem Ende bleibt das letzte Bild stehen.
     if (game.state.phase !== 'flying') return;
+    find<HTMLElement>('.reach').hidden = aloneSince(game) === null;
     const now = glideOf(game);
     const step = Math.round((game.state.time - lesson.time) / TUNING.step) - 1;
     const old = other[Math.min(other.length - 1, Math.max(0, step))];

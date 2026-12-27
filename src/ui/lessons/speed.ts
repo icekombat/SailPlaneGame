@@ -1,4 +1,8 @@
+import { PLANES } from '../../config/planes';
 import type { Game } from '../../core/game';
+import { curveOf, rangeFor } from '../../flight/curve';
+import { polarOf } from '../../flight/polar';
+import { polarChart, type ChartDot } from '../polar-chart';
 import { atRing, CATCH, kilometres, MIDDLE, RANGES, runOf, sinkAt, speedOf } from '../../school/speed';
 import { LAND, plane } from './art';
 import './speed.css';
@@ -22,8 +26,12 @@ const [START, TOP, GROUND] = [22, 20, 92];
 const px = (km: number) => START + km * 6.6;
 /** Beim Flug zum Ring hängt er hier */
 const [RING_X, RING_Y] = [262, 62];
-const TONES = ['slow', 'fast', 'mid'];
+const TONES = ['slow', 'fast', 'mid'] as const;
 const GLIDER = 'M-13 1 L-11 -6 L-8 -6 L-6 -1 L3 -2 Q9 -2 12 1 Q7 3 0 2 L-13 2Z M-1 -1 L-8 -8 L-5 -8 L4 -1Z';
+
+const CURVE = curveOf(polarOf(PLANES.ls4));
+/** So stehen die Beschriftungen der drei Punkte, ohne sich zu treffen */
+const SIDES = ['left', 'left', 'below'] as const;
 
 const live: Live = (root) => {
   root.innerHTML = `<div class="speed-live">
@@ -33,7 +41,9 @@ const live: Live = (root) => {
       <g class="way" visibility="hidden"><ellipse class="ring" cx="${RING_X}" cy="${RING_Y}" rx="7" ry="14"/><text x="${RING_X}" y="108">Ziel</text><path class="trail"/></g>
       <path class="line"/><path class="end"/><path class="self" d="${GLIDER}"/>
     </svg>
-    <p></p></div>`;
+    <p></p><div class="speed-curve" hidden></div></div>`;
+  const chart = polarChart(root.querySelector<HTMLElement>('.speed-curve')!, { toggle: true });
+  let shown = 0;
   const find = (selector: string) => root.querySelector(selector)!;
   const [line, end, self, way, trail, flags, ring, text, box] = ['.line', '.end', '.self', '.way', '.trail', '.flags', '.ring', 'p', '.speed-live'].map(find);
   const marks = [...root.querySelectorAll('.flag')];
@@ -44,7 +54,17 @@ const live: Live = (root) => {
 
   return (game) => {
     if (game.state.phase !== 'flying') return;
-    const { points, ring: goal } = runOf(game);
+    const { points, ring: goal, chart: stage } = runOf(game);
+    if (stage !== shown) {
+      shown = stage;
+      root.querySelector<HTMLElement>('.speed-curve')!.hidden = !stage;
+      if (stage) {
+        const dots = points.map((at, i): ChartDot => ({ at, tone: TONES[i], side: SIDES[i], label: i === MIDDLE && stage === 2 ? '' : RANGES[i].name }));
+        chart.update({ range: rangeFor([CURVE]), curves: [{ curve: CURVE, tone: 'main' }], dots, line: stage === 2, far: stage === 2, draw: stage === 1 });
+      }
+    }
+    root.querySelector('.speed-live')!.classList.toggle('charted', !!stage);
+    if (stage) return;
     flags.setAttribute('display', goal ? 'none' : 'inline');
     way.setAttribute('visibility', goal ? 'visible' : 'hidden');
     const speed = speedOf(game);
