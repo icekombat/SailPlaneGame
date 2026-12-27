@@ -5,19 +5,23 @@ import { clamp } from '../core/math';
 import { NO_CONTROLS } from '../core/state';
 import { brakeDistance, landingWindow } from '../flight/approach';
 import { performanceOf } from '../flight/polar';
-import { above, calm, told, type FlightLesson } from './lesson';
+import { above, aloneSince, calm, told, type FlightLesson } from './lesson';
+import type { Step } from './steps';
 
-const BEFORE = 5000;
-const HEIGHT = 700;
+const BEFORE = 6000;
+/** Hoch genug, damit auch langes Ausprobieren der Klappen nicht zu kurz endet */
+const HEIGHT = 1000;
 /** Ab hier gilt der Rat zum Abfangen, eine Sekunde vor dem Boden. Für Wirkung reichen die letzten 20 m. */
 export const FLARE = 150;
-/** So tief wird nicht mehr gekreist */
-const LAST_CIRCLE = 150;
+/** Hier hält der Lehrer zum Abfangen an */
+const FREEZE = 100;
 /** Außerhalb dieser Fahrten zieht oder drückt jemand zur falschen Zeit. */
 const SLOW = 370;
 const FAST = 510;
 /** Wer noch schneller aufsetzt, ist auf die Bahn gestürzt statt gelandet. */
 const TOO_FAST = 600;
+/** So lange läuft das Ausrollen, bevor geurteilt wird */
+const ROLLED = 1.4;
 
 /** Was gerade zu tun ist */
 export type Cue = 'wait' | 'now' | 'hurry' | 'hold' | 'short' | 'flare' | 'late' | 'lost' | 'down';
@@ -47,39 +51,84 @@ export function landingPlan({ state: { glider: g, phase }, world }: Game) {
 }
 
 const COACH: Record<Cue, string> = {
-  wait: 'Gleich ist es so weit. Warte, bis der Punkt auf der Bahn liegt',
-  now: 'Der Punkt liegt auf der Bahn: Jetzt Bremsklappen ziehen und halten!',
-  hurry: 'Schnell, Bremsklappen ziehen! Die Bahn ist gleich zu Ende',
-  hold: 'Gut so, weiter halten. Kurz vor dem Boden kommt die Nase hoch',
-  short: 'Zu kurz! Klappen loslassen, dann gleitest du wieder weiter',
-  flare: 'Jetzt abfangen: Nase hoch, Klappen weiter halten!',
-  late: 'Zu spät, du kommst über die Bahn hinaus. Durchstarten geht nicht',
-  lost: 'Zu tief, die Bahn erreichst du nicht mehr. Fang ab und setz weich auf',
-  down: 'Aufgesetzt! Jetzt rollst du aus',
+  wait: 'Noch warten. Wird der Punkt grün, halte {brakes}.',
+  now: 'Der Punkt ist grün: Halte jetzt {brakes}!',
+  hurry: 'Schnell, halte {brakes}! Die Bahn ist gleich zu Ende.',
+  hold: 'Gut so, halte {brakes} weiter.',
+  short: 'Zu kurz! Lass {brakes} los, dann gleitest du weiter.',
+  flare: 'Jetzt {up}, und halte {brakes} dabei weiter!',
+  late: 'Die Bahn ist gleich vorbei. Halte trotzdem {brakes}.',
+  lost: 'Das reicht nicht mehr. Nimm unten die Nase hoch.',
+  down: 'Aufgesetzt! Jetzt rollst du aus.',
 };
 
 /** Fahrt kurz vor dem Aufsetzen, beim Ausrollen ist sie schon weg. */
 const speeds = new WeakMap<Game, number>();
+/** Ab dem Loslassen der Klappen zählt die Seitenansicht wieder. */
+const tried = new WeakSet<Game>();
+/** Der Schüler probiert gerade die Klappen aus, das ist weit vor dem Platz kein Fehler. */
+export const trying = (game: Game) => aloneSince(game) === null && !tried.has(game);
 
-/** Landen: Gleitweg mit den Bremsklappen regeln, abfangen, aufsetzen */
+const flying = ({ state: { phase } }: Game) => phase === 'flying';
+/** Kurz vor dem Boden und nah genug, um noch auf der Bahn zu landen */
+const nearGround = (game: Game) => {
+  const { x, from, height } = landingPlan(game);
+  return flying(game) && height < FREEZE && x > from - 150;
+};
+
+const STEPS: readonly Step[] = [
+  { say: 'Da vorn ist der Flugplatz. Wir sind noch viel zu hoch.', spot: 'live', wait: 'ok' },
+  {
+    say: 'Halte {brakes}: Klappen fahren aus den Flügeln, und du sinkst steiler.',
+    key: 'brakes', spot: 'alt', wait: 'key', wrong: 'Fast! Diesmal brauchst du {brakes}.',
+    until: (game, s) => !flying(game) || (s > 1.6 && game.state.glider.brakes > 0.8) || s > 8,
+  },
+  {
+    say: 'Lass {brakes} los. Schon gleitest du wieder flach weiter.',
+    when: (game) => (tried.add(game), true),
+    until: (game, s) => !flying(game) || (s > 2 && game.state.glider.brakes < 0.1),
+  },
+  { say: 'Der Punkt zeigt, wo du aufsetzt. Wird er grün, halte {brakes}.', spot: 'live', wait: 'ok', when: flying },
+  {
+    say: 'Der Punkt ist grün: Halte {brakes} bis ganz unten!',
+    key: 'brakes', spot: 'live',
+    when: (game) => flying(game) && ['now', 'hurry', 'hold'].includes(landingPlan(game).cue),
+    until: (game) => !flying(game) || nearGround(game),
+    student: (game) => ({ brakes: landingPlan(game).cue !== 'short' }),
+  },
+  {
+    say: 'Jetzt {up}! Nase hoch, damit es weich wird.',
+    key: 'up', wait: 'key',
+    // Wer hier noch die Klappen hält, macht alles richtig und bekommt diesen Satz.
+    wrong: 'Halte {brakes} weiter und drück dazu {up}.',
+    when: nearGround,
+    until: (game) => !flying(game),
+    student: () => ({ brakes: true }),
+  },
+];
+
+/** Landen: erst die Klappen ausprobieren, dann selbst anfliegen, unten abfangen */
 export const landing: FlightLesson = {
   ...told('landing'),
   keys: ['up', 'down', 'brakes'],
+  pace: 0.65,
+  steps: STEPS,
+  marks: (game) => {
+    const { from } = landingPlan(game);
+    return [{ kind: 'arrow', x: from + 250, alt: game.world.heightAt(from) + 30, text: 'Landebahn' }];
+  },
   success: ({ state: { result } }) => result?.soft
-    ? 'Butterweich! Lieber etwas zu hoch ankommen, mit den Klappen regeln, unten abfangen. In echt fängt man erst wenige Meter über dem Boden ab, hier läuft die Zeit schneller.'
-    : 'Du stehst auf der Bahn, aber das hat gerumst. Nimm die Nase etwas früher hoch: Abfangen macht aus dem steilen Anflug ein weiches Aufsetzen.',
+    ? 'Butterweich! Du bist mit den Klappen sanft auf der Bahn gelandet.'
+    : 'Toll, du stehst auf der Bahn! Nimm unten die Nase hoch, dann rumst es nicht.',
   failures: {
-    ground: 'Zu kurz: Du hast vor der Bahn aufgesetzt. Zieh die Klappen etwas später. Rutscht der Punkt vor die Bahn, lass sie los, dann gleitest du weiter.',
-    past: 'Zu weit: Du bist über die Bahn hinausgeflogen, und durchstarten geht nicht. Zieh die Klappen etwas früher und halte sie bis zum Boden.',
-    low: 'Zu schnell und zu hart! Mit der Nase nach unten wirst du nur schneller. Lass die Klappen die Arbeit machen und nimm unten die Nase hoch.',
-    late: 'So tief kreist man nicht mehr. Flieg geradeaus auf die Bahn zu und regle deine Höhe mit den Bremsklappen.',
+    ground: 'Zu kurz: Du warst vor der Bahn am Boden. Halte {brakes} erst, wenn der Punkt grün ist.',
+    past: 'Zu weit: Du bist über die Bahn hinaus. Ist der Punkt grün, halte {brakes} bis unten.',
+    low: 'Zu schnell: So kann man nicht landen. Lass {down} los und sinke mit {brakes}.',
   },
   weather: 'blue',
   seed: 7,
   region: calm(REGIONS.heide),
-  field: true,
   time: 6.5 * TUNING.day.secondsPerHour,
-  longest: 45,
   start: (game) => above(game, landingPlan(game).from - BEFORE, HEIGHT),
   progress: (game) => {
     const { x, from } = landingPlan(game);
@@ -87,17 +136,16 @@ export const landing: FlightLesson = {
   },
   end: (game) => landingPlan(game).to,
   judge: (game) => {
-    const { phase, glider: g, result, time } = game.state;
-    const { x, to, height } = landingPlan(game);
-    if (phase === 'flying' || phase === 'circling') {
+    const { phase, phaseTime, glider: g, result } = game.state;
+    if (phase === 'flying') {
       speeds.set(game, g.speed);
-      if (x > to) return 'past';
-      return time - landing.time > landing.longest! || (phase === 'circling' && height < LAST_CIRCLE) ? 'late' : null;
+      return landingPlan(game).x > landingPlan(game).to ? 'past' : null;
     }
-    // Erst ausrollen lassen, dann reden.
-    if (phase !== 'finished' || !result) return null;
-    if (result.surface !== 'airfield') return 'ground';
-    return result.kind === 'crash' || speeds.get(game)! > TOO_FAST ? 'low' : 'done';
+    // Erst ausrollen lassen, dann reden. Ganz bis zum Stand darf es nicht gehen, falls noch ein Schritt offen ist.
+    if (!result || (phase === 'rollout' && phaseTime < ROLLED)) return null;
+    if (result.kind === 'crash' && result.surface === 'airfield') return 'low';
+    if (speeds.get(game)! > TOO_FAST) return 'low';
+    return result.surface === 'airfield' ? 'done' : 'ground';
   },
   style: 'own',
   pilot: (game) => () => {
@@ -107,14 +155,12 @@ export const landing: FlightLesson = {
     return { ...NO_CONTROLS, brakes, stick: brakes && height < 90 ? 1 : 0 };
   },
   coach: (game) => {
-    const { phase, glider: g, time } = game.state;
+    const { glider: g } = game.state;
     const { cue, height } = landingPlan(game);
-    if (phase === 'circling') return 'Zum Landen kreist du nicht. Flieg weiter geradeaus auf die Bahn zu';
     if (cue === 'wait' || cue === 'hold') {
-      if (g.speed > FAST) return 'Zu schnell! Nase wieder hoch, sinken lassen dich die Bremsklappen';
-      if (g.speed < SLOW && height > FLARE + 50) return 'Zu langsam! Die Nase kommt erst kurz vor dem Boden hoch';
+      if (g.speed > FAST) return 'Zu schnell! Lass {down} los.';
+      if (g.speed < SLOW && height > FLARE + 50) return 'Zu langsam! Lass {up} los, erst unten kommt die Nase hoch.';
     }
-    if (cue === 'wait' && time - landing.time < 4) return 'Du bist hoch genug: Ohne Klappen gleitest du weit über die Bahn hinaus';
     return COACH[cue];
   },
 };
