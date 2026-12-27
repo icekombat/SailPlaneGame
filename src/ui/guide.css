@@ -81,10 +81,11 @@ body.guided #hint { display: none; }
   #guide-key span { padding: 3px 12px; border-radius: 20px; background: #ffd36b; }
   /* Der echte Knopf leuchtet und bekommt einen Zeiger. */
   .pad button.lit { position: relative; outline-offset: 4px; background: #ffd36b; color: var(--ink); }
-  .pad button.lit::after { content: ''; position: absolute; left: 50%; bottom: calc(100% + 12px); width: 30px; height: 22px; translate: -50% 0; background: #ffd36b; clip-path: polygon(0 0, 100% 0, 50% 100%); filter: drop-shadow(0 0 3px #000); animation: point 0.5s ease-in-out infinite alternate; pointer-events: none; }
-  .pad:first-child button.lit::after { left: calc(100% + 6px); bottom: auto; top: 50%; width: 15px; height: 30px; translate: 0 -50%; clip-path: polygon(100% 0, 100% 100%, 0 50%); animation-name: point-side; }
+  /* Er zeigt von der Seite, darüber stehen die Blase und oft ein zweiter Knopf. */
+  .pad button.lit::after { content: ''; position: absolute; right: calc(100% + 6px); top: 50%; width: 15px; height: 30px; translate: 0 -50%; background: #ffd36b; clip-path: polygon(0 0, 0 100%, 100% 50%); filter: drop-shadow(0 0 3px #000); animation: point 0.5s ease-in-out infinite alternate; pointer-events: none; }
+  .pad:first-child button.lit::after { left: calc(100% + 6px); right: auto; clip-path: polygon(100% 0, 100% 100%, 0 50%); animation-name: point-side; }
   .pad button.lit.hold::before { content: 'halten'; position: absolute; left: 50%; bottom: -7px; translate: -50% 0; padding: 1px 8px; border-radius: 9px; background: var(--ink); color: #ffd36b; font-size: 11.5px; line-height: 1.35; }
-  @keyframes point { to { margin-bottom: 8px; } }
+  @keyframes point { to { margin-right: 5px; } }
   @keyframes point-side { to { margin-left: 5px; } }
 }
 /* Großer Touch-Bildschirm: unten ist Platz, oben stehen die Wolken. */

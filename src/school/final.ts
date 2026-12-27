@@ -55,7 +55,7 @@ export const final: FlightLesson = {
       until: (game) => game.state.phase === 'circling',
     },
     {
-      say: 'Jetzt reicht es, sogar mit Polster! Flieg mit {exit} nach Hause.',
+      say: 'Jetzt reicht es, sogar mit Höhe übrig! Flieg mit {exit} nach Hause.',
       key: 'exit',
       spot: 'field',
       wait: 'key',
@@ -68,7 +68,7 @@ export const final: FlightLesson = {
     // Gelandet ist nur, wer ohne das Zeichen des Lehrers losflog.
     if (game.state.phase === 'rollout') return 'Du bist heil daheim. Deine Höhe hat bis zum Platz gereicht.';
     if (height > PLENTY) return 'Sicher daheim! Du hattest viel Höhe übrig, so lange musst du nicht kreisen.';
-    return height < 150 ? 'Daheim, aber das war knapp! Mit etwas mehr Polster fliegt es sich ruhiger.' : 'Daheim mit Höhe übrig, genau richtig!';
+    return height < 150 ? 'Daheim, aber das war knapp! Steig beim nächsten Mal etwas höher.' : 'Daheim mit Höhe übrig, genau richtig!';
   },
   weather: 'cumulus',
   // Hier steht genau ein Bart, gut acht Kilometer vor dem Platz. Ein See hält den Rest des Wegs ruhig.

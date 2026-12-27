@@ -88,7 +88,10 @@ export const solo: FlightLesson = {
     const { phase, phaseTime, glider: g, result } = game.state;
     if (phase === 'flying') {
       flights.set(game, { speed: g.speed, brakes: g.brakes });
-      return g.x > landingPlan(game).to ? 'past' : null;
+      if (g.x > landingPlan(game).to) return 'past';
+      // Ohne Aufwind reicht es sicher nicht mehr. Bis zum Boden zuzusehen, lehrt nichts.
+      const lost = g.x > thermalOf(game).x + 900 && spare(game) < -40 && g.brakes < 0.1 && g.speed < FAST;
+      return lost ? 'ground' : null;
     }
     // Erst ausrollen lassen, dann reden.
     if (!result || (phase === 'rollout' && phaseTime < ROLLED)) return null;
@@ -145,7 +148,7 @@ export const solo: FlightLesson = {
     if (spare(game) < 0) {
       if (g.lift > 40) return 'Es steigt! Drück {action} und hol dir Höhe.';
       if (height < 120) return 'Ganz tief! Nimm unten die Nase hoch.';
-      if (x > thermalOf(game).x + 600 && x < from) return 'Das reicht nicht bis zum Platz. Gleich nochmal!';
+      if (x > thermalOf(game).x + 600 && x < from) return 'Das reicht nicht bis zum Platz. Gleich versuchst du es neu.';
     }
     return 'Ruhig weiter, alles gut.';
   },

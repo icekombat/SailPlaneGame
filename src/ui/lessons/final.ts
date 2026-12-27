@@ -36,7 +36,7 @@ const live: Live = (root) => {
     glide.setAttribute('d', `M${x} ${py(height)} L${tip} ${py(Math.max(0, arrival))}`);
     end.setAttribute('d', arrival < 0 ? `M${tip} ${GROUND} m-5 -5 l10 10 m0 -10 l-10 10` : '');
     self.setAttribute('transform', `translate(${x} ${py(height)})`);
-    text.textContent = arrival < 0 ? 'Deine Höhe reicht noch nicht' : tone === 'ok' ? 'Reicht, mit Polster!' : 'Reicht nur ganz knapp';
+    text.textContent = arrival < 0 ? 'Deine Höhe reicht noch nicht' : tone === 'ok' ? 'Reicht, mit Höhe übrig!' : 'Reicht nur ganz knapp';
   };
 };
 

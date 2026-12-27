@@ -194,7 +194,7 @@ export function updateGuide(run: LessonRun | null, plane: { x: number; y: number
     el('guide-key').classList.toggle('down', held);
     const text = holds(step) ? (held ? 'weiter halten' : 'gedrückt halten') : touch ? 'antippen' : 'drücken';
     const label = el('guide-key').querySelector('span')!;
-    const full = touch ? `„${keyName(step.key)}“ ${text}` : text;
+    const full = touch ? `„${keyName(step.key, run!.game.state.phase === 'circling')}“ ${text}` : text;
     if (label.textContent !== full) label.textContent = full;
   }
   shade.style.setProperty('--x', `${plane.x}px`);

@@ -82,7 +82,7 @@ export const sink: FlightLesson = {
       say: 'Und jetzt? Schau auf den Zeiger.', spot: 'vario', wait: 'answer', options: ['Ich steige', 'Ich sinke'], right: 1,
       wrong: 'Schau genau: Der Zeiger zeigt nach unten.', when: (game) => between(game, SINK.first, 750),
     },
-    question('Ab jetzt ohne Säule. Hör hin: Steigst du gerade?', true, (game) => inside(game, SINK.first + SINK.gap / 2)),
+    question('Jetzt leuchtet die Luft nicht mehr. Hör hin: Steigst du gerade?', true, (game) => inside(game, SINK.first + SINK.gap / 2)),
     question('Und jetzt? Steigst du gerade?', false, (game) => between(game, SINK.first + SINK.gap, 900)),
     question('Letzte Frage: Steigst du gerade?', true, (game) => inside(game, SINK.first + 1.5 * SINK.gap)),
   ],

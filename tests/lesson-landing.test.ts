@@ -9,8 +9,8 @@ type Keys = Partial<Controls>;
 /** Was der Schüler tut, sobald er die Klappen ausprobiert hat. Null: genau das, was der Lehrer sagt. */
 type Habit = (run: LessonRun, plan: ReturnType<typeof landingPlan>) => Keys | null;
 
-const GREEN = 4;
-const FLARE_STEP = 5;
+const GREEN = 5;
+const FLARE_STEP = 6;
 
 /** Fliegt wie jemand, der bis dahin folgt und dann seine eigenen Fehler macht. */
 function fly(habit: Habit, run = new LessonRun(landing)) {

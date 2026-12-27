@@ -89,6 +89,7 @@ const STEPS: readonly Step[] = [
     until: (game, s) => !flying(game) || (s > 2 && game.state.glider.brakes < 0.1),
   },
   { say: 'Der Punkt zeigt, wo du aufsetzt. Wird er grün, halte {brakes}.', spot: 'live', wait: 'ok', when: flying },
+  { say: 'Unten brauchst du zwei Finger: {brakes} weiter halten, {up} dazu.', wait: 'ok', when: flying },
   {
     say: 'Der Punkt ist grün: Halte {brakes} bis ganz unten!',
     key: 'brakes', spot: 'live',
@@ -122,7 +123,7 @@ export const landing: FlightLesson = {
     : 'Toll, du stehst auf der Bahn! Nimm unten die Nase hoch, dann rumst es nicht.',
   failures: {
     ground: 'Zu kurz: Du warst vor der Bahn am Boden. Halte {brakes} erst, wenn der Punkt grün ist.',
-    past: 'Zu weit: Du bist über die Bahn hinaus. Ist der Punkt grün, halte {brakes} bis unten.',
+    past: 'Zu weit! Halte {brakes} bis unten, auch während du {up} drückst.',
     low: 'Zu schnell: So kann man nicht landen. Lass {down} los und sinke mit {brakes}.',
   },
   weather: 'blue',

@@ -166,7 +166,7 @@
 
 /* --- Werkstatt: dieselbe Tafel, als Rahmen um die ganze Seite --- */
 #workshop-body { width: min(980px, 100%); }
-#workshop-done:disabled { opacity: 0.45; cursor: default; }
+#workshop-done:disabled { visibility: hidden; }
 .screen.room#workshop { border: 12px solid transparent; background: var(--tex-slate, none) center / cover padding-box, var(--tex-frame, none) 0 0 / 512px border-box; background-color: #234539; box-shadow: inset 0 0 60px rgb(4 20 14 / 60%); }
 
 /* Handy hochkant */

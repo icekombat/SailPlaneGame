@@ -66,7 +66,7 @@ export const circle: FlightLesson = {
       until: (game, seconds) => seconds > 2.5 || !game.state.circle,
     },
     {
-      say: 'Jetzt ist der Ton am höchsten. Drück noch einmal {action}, dann rückt der Kreis dorthin.', key: 'action', spot: 'vario', wait: 'key',
+      say: 'Jetzt ist der Ton am höchsten. Drück {action}, dann rückt der Kreis dorthin.', key: 'action', spot: 'vario', wait: 'key',
       wrong: 'Fast! Diesmal brauchst du {action}.', when: atTop,
     },
     { say: 'Super, jetzt steigst du schneller. Mach das ruhig noch einmal beim höchsten Ton.', until: (_, seconds) => seconds > 3.5 },

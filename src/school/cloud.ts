@@ -79,7 +79,7 @@ export const cloud: FlightLesson = {
       right: GOOD,
       wrong: 'Die ist ganz zerrupft. Welche ist dicht und unten glatt?',
     },
-    { say: 'Genau, flieg darunter. Diesmal ohne leuchtende Säule.', until: (game) => game.state.phase === 'circling' || game.state.glider.x > good.x - 850 },
+    { say: 'Genau, flieg darunter. Diesmal leuchtet die Luft nicht.', until: (game) => game.state.phase === 'circling' || game.state.glider.x > good.x - 850 },
   ],
   marks: (game) => {
     const { phase, time, glider: g } = game.state;

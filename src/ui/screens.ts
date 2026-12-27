@@ -70,7 +70,11 @@ const button = (choice: MenuChoice, parent: string) => el(parent).querySelector<
 /** Meldet jeden Menüknopf genau einmal, egal ob mit Maus, Finger oder Tastatur. */
 export function onMenu(handler: (choice: MenuChoice) => void): void {
   const menuButton = (e: Event) => (e.target as Element).closest?.<HTMLElement>('[data-menu]');
+  // Wer beim Fliegen noch eine Taste hält, während die Tafel erscheint, soll beim Loslassen dort nichts auslösen.
+  let began: Element | null | undefined = null;
+  document.addEventListener('pointerdown', (e) => (began = menuButton(e)), true);
   document.addEventListener('click', (e) => {
+    if (e.detail > 0 && menuButton(e) !== began) return;
     const choice = menuButton(e)?.dataset.menu;
     // Ein Doppeltipp soll nicht auch noch den Knopf treffen, der danach an derselben Stelle erscheint.
     if (choice && e.detail < 2) handler(choice as MenuChoice);

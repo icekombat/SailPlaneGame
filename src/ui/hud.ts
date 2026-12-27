@@ -167,7 +167,9 @@ export class Hud {
     // Im Gebirge nützt der beste Gleitwinkel nichts, wenn ein Gipfel im Weg steht.
     const blocked = world.region.ridge.peaks && !over ? missingHeight(g, world, start - g.x, 30) : 0;
     const arrival = arrivalHeight(g, Math.max(0, start - g.x), world.heightAt(field.x));
-    this.el('field-name').textContent = over ? `Platz ${field.index}` : `Platz ${field.index} in ${km(Math.max(0, start - g.x) / 1000)} km`;
+    // Neulinge lesen „Platz 1“ sonst wie eine Rangliste.
+    const name = this.lesson ? 'Flugplatz' : `Platz ${field.index}`;
+    this.el('field-name').textContent = over ? name : `${name} in ${km(Math.max(0, start - g.x) / 1000)} km`;
     this.el('field-arrival').textContent = landing === 'now' ? 'Jetzt landen?' : tooHigh ? 'Zu hoch zum Landen' : over ? 'Über der Bahn' : blocked > 0 ? `Berg im Weg, ${signed(-Math.ceil(blocked / 10) * 10)} m` : arrival >= 0 ? `Reicht, ${tens(arrival)} m übrig` : `Es fehlen ${tens(-arrival)} m`;
     const state = !this.aids.arrival ? '' : tooHigh ? 'tight' : over || (arrival > 120 && blocked <= 0) ? 'ok' : arrival > -50 && blocked < 80 ? 'tight' : 'short';
     // Einzeln umschalten: Der Fluglehrer hängt hier seine eigene Klasse an.
