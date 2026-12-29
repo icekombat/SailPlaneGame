@@ -123,7 +123,7 @@ export const TUNING = {
     /** Zusätzliches Sinken dabei, in der Kurve */
     sink: 12,
     /** Tiefer wird nicht gewechselt */
-    minHeight: 150,
+    minHeight: 80,
     /** Hinten sind die Bärte unterschiedlicher als vorn: mal schwach, mal ungewöhnlich stark */
     weakest: 0.4,
     spread: 2.2,

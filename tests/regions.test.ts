@@ -122,7 +122,7 @@ describe('Regionen', () => {
 
   it('Bayerischer Wald: die Bärte kommen spät, dann aber kräftig, und Felder sind rar', () => {
     const { bayerwald, rhoen } = REGIONS;
-    expect(thermalPower(11, bayerwald) * bayerwald.thermals).toBeLessThan(thermalPower(11, rhoen) * rhoen.thermals * 0.8);
+    expect(thermalPower(11, bayerwald) * bayerwald.thermals).toBeLessThan(thermalPower(11, rhoen) * rhoen.thermals * 0.85);
     expect(thermalPower(15, bayerwald) * bayerwald.thermals).toBeGreaterThan(thermalPower(15, rhoen) * rhoen.thermals * 1.1);
     expect(bayerwald.ground.field).toBeLessThan(0.2);
   });

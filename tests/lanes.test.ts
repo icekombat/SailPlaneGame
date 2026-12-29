@@ -86,7 +86,7 @@ describe('der Wechsel', () => {
     expect(behind).toBeLessThan(250);
   });
 
-  it('geht nicht unter 150 m, nicht beim Kreisen und nicht in den höheren Stufen ohne zweite Reihe', () => {
+  it('geht nicht dicht über dem Boden, nicht beim Kreisen und nicht in den höheren Stufen ohne zweite Reihe', () => {
     for (const game of [flying(TUNING.lane.minHeight - 20), flying(900, false)]) {
       game.step({ ...NO_CONTROLS, side: true });
       run(game, 1);

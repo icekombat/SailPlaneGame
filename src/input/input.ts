@@ -13,7 +13,7 @@ const HOLD_KEYS: Record<string, Hold> = {
 };
 const PRESS_KEYS: Record<string, Press> = {
   Space: 'action', Enter: 'action', ArrowRight: 'exit', KeyD: 'exit', Escape: 'pause', KeyP: 'pause', KeyM: 'mute', KeyR: 'restart', KeyL: 'dump',
-  KeyQ: 'side', KeyE: 'side', ShiftLeft: 'side', ShiftRight: 'side', KeyF: 'flap',
+  KeyQ: 'side', KeyE: 'side', KeyF: 'flap',
 };
 
 /** Sammelt Tastatur und Bildschirmtasten zu einer gemeinsamen Eingabe. */
