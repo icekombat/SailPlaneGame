@@ -250,7 +250,7 @@ export class Hud {
     for (const shower of showersOnLeg(s.seed, Math.floor(g.x / TUNING.world.airfieldSpacing), s.time, game.air.sky.showers)) {
       const d = shower.x - g.x;
       if (shower.strength > 0.3 && d > -850 && d < 2600)
-        return d < 850 ? 'Regen! Schnell hindurch' : 'Schauer voraus: Davor steigt es. Abwarten oder schnell hindurch?';
+        return d < 850 ? 'Regen! Ruhig geradeaus hindurch' : 'Schauer voraus: Davor steigt es. Abwarten oder mit genug Höhe hindurch?';
     }
     if (game.air.sky.clouds && street && g.x < street.to - 900 && thermalPower(s.hour) > 0.3)
       return g.alt > cloudBase(s.hour, game.world.regionAt(s.glider.x)) * 0.62 ? 'Wolkenstraße! Einfach geradeaus, das ganze Band trägt' : 'Wolkenstraße: Weiter oben trägt sie';
