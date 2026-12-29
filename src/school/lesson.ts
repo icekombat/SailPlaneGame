@@ -103,8 +103,8 @@ export const above = (game: Game, x: number, height: number) => ({ x, alt: game.
 export function circling(game: Game, action: string): string | null {
   const { circle, phase } = game.state;
   if (phase !== 'circling' || !circle) return null;
-  if (circle.time < TUNING.circle.period) return 'Du kreist. Hör zu: Wo ist der Ton am höchsten?';
-  return `Beim höchsten Ton ${action}: So rückt dein Kreis in die Mitte des Aufwinds`;
+  if (circle.time < TUNING.circle.period) return 'Du kreist. Wo zeigt das Vario das stärkste Steigen?';
+  return `Beim stärksten Steigen ${action}. So rückt dein Kreis in die Mitte des Aufwinds`;
 }
 
 const build = (lesson: Lesson, plane?: LessonPlane) => {

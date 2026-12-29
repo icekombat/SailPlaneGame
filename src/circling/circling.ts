@@ -116,12 +116,18 @@ export function tapCentre(s: GameState, air: Air): TapQuality | null {
   return quality;
 }
 
-export function exitCircle(s: GameState): void {
+export function exitCircle(s: GameState, heightAboveGround: number): void {
   const g = s.glider;
-  // Zum Losfliegen wird etwas Höhe in Fahrt getauscht.
+  // Beim Ausleiten höchstens die halbe verbleibende Höhe auf einmal in Fahrt
+  // tauschen. Den Rest holt sich das Flugzeug im normalen Geradeausflug.
   const { exitSpeed } = performanceOf(g);
-  g.alt -= Math.max(0, exitSpeed ** 2 - g.speed ** 2) / (2 * TUNING.flight.gravity);
-  g.speed = Math.max(g.speed, exitSpeed);
+  if (g.speed < exitSpeed) {
+    const twiceGravity = 2 * TUNING.flight.gravity;
+    const needed = (exitSpeed ** 2 - g.speed ** 2) / twiceGravity;
+    const available = Math.max(0, heightAboveGround) / 2;
+    g.alt -= Math.min(needed, available);
+    g.speed = needed <= available ? exitSpeed : Math.sqrt(g.speed ** 2 + available * twiceGravity);
+  }
   if (g.heading > Math.PI) g.heading -= 2 * Math.PI;
   s.circle = null;
 }

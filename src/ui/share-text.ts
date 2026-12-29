@@ -41,7 +41,8 @@ const LOCAL = /^(localhost|.*\.(localhost|local|lan|test)|127\..*|0\.0\.0\.0|10\
 /** Adresse zum Mitfliegen, oder null, wenn das Spiel nur auf diesem Rechner läuft. */
 export function shareLink(place: Pick<Location, 'protocol' | 'hostname' | 'origin' | 'pathname'>, info: ShareInfo): string | null {
   if (!/^https?:$/.test(place.protocol) || !place.hostname.includes('.') || LOCAL.test(place.hostname)) return null;
-  return place.origin + place.pathname + (info.day ? '' : replayQuery(info));
+  // Ein Link auf die Startseite würde bereits morgen eine andere Tagesstrecke anbieten.
+  return place.origin + place.pathname + replayQuery(info);
 }
 
 export function shareText(info: ShareInfo, link: string | null): string {
@@ -50,7 +51,7 @@ export function shareText(info: ShareInfo, link: string | null): string {
     `Endanflug: ${km(result.km)} km, ${result.points} Punkte, ${LANDINGS[result.kind]}`,
     `${routeName(info)} · ${conditions(info)}`,
   ];
-  if (link) lines.push(link);
-  else if (!info.day) lines.push(`Zum Nachfliegen: ${replayQuery(info)}`);
+  if (info.day) lines.push(`Zum Nachfliegen im freien Flug mit dem Vereinsflugzeug: ${link ?? replayQuery(info)}`);
+  else lines.push(link ?? `Zum Nachfliegen: ${replayQuery(info)}`);
   return lines.join('\n');
 }

@@ -35,8 +35,28 @@ describe('Geführte Schritte', () => {
     expect(run.guide!.mistakes).toBe(1);
     expect(run.tick(push)).toBe(true);
     expect(run.guide!.frozen).toBe(false);
+    expect(run.guide!.mistakes).toBe(0);
     for (let i = 0; i < 62; i++) run.tick(push);
     expect(run.guide!.finished).toBe(true);
+  });
+
+  it('nach kurzem Tippen in der ersten Lektion wartet der Lehrer und der Flug geht nahtlos weiter', () => {
+    const run = new LessonRun(steer);
+    const student = createStudent(run);
+    for (let i = 0; i < 10 && run.guide!.step?.key !== 'down'; i++) run.tick(student());
+    expect(run.tick(push)).toBe(true);
+    for (let i = 0; i < 120; i++) run.tick(NO_CONTROLS);
+    expect(run.guide!.frozen).toBe(true);
+    expect(run.guide!.step?.key).toBe('down');
+    expect(run.guide!.mistakes).toBe(1);
+    expect(run.game.state.time).toBeLessThan(1);
+    const x = run.game.state.glider.x;
+    expect(run.tick(NO_CONTROLS)).toBe(false);
+    expect(run.game.state.glider.x).toBe(x);
+    expect(run.tick(push)).toBe(true);
+    expect(run.guide!.mistakes).toBe(0);
+    for (let i = 0; i < 120 * 60 && !run.outcome; i++) run.tick(student());
+    expect(run.outcome).toBe('done');
   });
 
   it('nach einem Tastenschritt wird der nächste wartende Schritt nicht übersprungen', () => {

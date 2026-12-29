@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { LESSONS } from '../src/school/lessons';
-import { covers, ENOUGH, examOffered, missingBefore, needs, newKeys, nextLesson, stateOf, type Learned } from '../src/school/progress';
+import { afterLesson, covers, ENOUGH, examOffered, missingBefore, needs, newKeys, nextLesson, stateOf, type Learned } from '../src/school/progress';
 
 const learned = (done: string[] = [], tries: Record<string, number> = {}): Learned => ({ done: new Set(done), tries });
 const open = (l: Learned) => LESSONS.filter(({ id }) => stateOf(id, l) === 'open').map(({ id }) => id);
 
 describe('Lernweg', () => {
+  it('bleibt nach dem Reihenwechsel bei den freiwilligen Übungen und springt bei Fehlern nicht zu Lektion 1', () => {
+    expect(afterLesson('weg', learned([...covers('solo'), 'weg']), true)).toBe('weite');
+    expect(afterLesson('weg', learned(), false)).toBeNull();
+    expect(afterLesson('weg', learned(['weg']), true)).toBe('steer');
+  });
   it('am Anfang ist nur die erste Lektion offen, danach öffnet jede die nächste', () => {
     const done: string[] = [];
     for (const { id } of LESSONS) {

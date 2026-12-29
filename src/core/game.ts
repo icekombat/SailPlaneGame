@@ -179,7 +179,7 @@ export class Game {
     const nudge = this.rules.widths ? controls.nudge : undefined;
     if (nudge && setWidth(s, nudge)) this.events.emit('width', { width: s.circle!.width! });
     if (controls.exit && !nudge) {
-      exitCircle(s);
+      exitCircle(s, s.glider.alt - this.world.heightAt(s.glider.x));
       this.enter('flying');
       this.events.emit('circleEnd', {});
       return;
@@ -192,8 +192,11 @@ export class Game {
       reverseCircle(s);
       this.events.emit('turn', { side: s.circle!.side! });
     }
+    // Beim Eindrehen tauscht das Flugzeug Höhe und Fahrt. Fürs Aufsetzen
+    // zählt das tatsächliche Sinken, nicht der energiekompensierte Variowert.
+    const before = s.glider.alt;
     stepCircle(s, this.air, controls, dt);
-    this.checkGround(Math.max(0, -s.glider.vario));
+    this.checkGround((before - s.glider.alt) / dt);
   }
 
   private countAirfields(): void {

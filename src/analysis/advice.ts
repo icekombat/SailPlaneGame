@@ -28,12 +28,12 @@ const metres = (v: number) => `${Math.round(v / 10) * 10} m`;
 const percent = (v: number) => `${Math.round(v * 100)} %`;
 
 /** Höchstens ein Lob und ein Rat, beide mit den Zahlen, auf denen sie beruhen. */
-export const adviceFor = (a: FlightAnalysis): Advice => ({ good: praise(a), next: hint(a) });
+export const adviceFor = (a: FlightAnalysis, lag = false): Advice => ({ good: praise(a), next: hint(a, lag) });
 
 function praise(a: FlightAnalysis): string | null {
   const saved = a.climbs.find((c) => c.startAgl !== null && c.startAgl < 200 && c.gain > 400);
   if (saved) return `Stark gerettet: Bei km ${number(saved.km)} warst du nur noch ${metres(saved.startAgl!)} über dem Boden und bist wieder ${metres(saved.gain)} gestiegen.`;
-  if (a.centring?.basis === 'possible' && a.centring.share >= 0.8) return `Sauber zentriert: Du hast ${percent(a.centring.share)} des möglichen Steigens mitgenommen.`;
+  if ((a.meanClimb ?? 0) > 0 && a.centring?.basis === 'possible' && a.centring.share >= 0.8) return `Sauber zentriert: Du hast ${percent(a.centring.share)} des möglichen Steigens mitgenommen.`;
   const line = a.gains.reduce<FlightAnalysis['gains'][number] | null>((best, g) => (g.metres > (best?.metres ?? 0) ? g : best), null);
   const carried = line && `Gut genutzt: ${number(line.metres / 1000)} km weit hat dich ${line.air ? CARRIERS[line.air] : 'die Luft'} geradeaus getragen.`;
   if (line && line.metres >= 4000 && line.metres >= a.km * 250) return carried;
@@ -58,12 +58,17 @@ function tipped({ km, height, left, passed }: NonNullable<FlightAnalysis['tippin
   return `${start} Auf den ${number(left)} km bis zur Landung brachte kein Aufwind mehr Höhe.`;
 }
 
-function hint(a: FlightAnalysis): string | null {
+function hint(a: FlightAnalysis, lag: boolean): string | null {
+  if (a.circleLoss) {
+    const { km, height } = a.circleLoss;
+    return `Beim Kreisen bei km ${number(km)} hast du ${metres(height)} verloren. Wenn du eine ganze Runde lang sinkst, verlasse den Kreis und suche neues Steigen.`;
+  }
   if (a.circling < 0.1 && a.crossed && a.crossed.rate >= 2)
     return `Du bist ${a.circling ? 'kaum' : 'nie'} gekreist. Bei km ${number(a.crossed.km)} stieg die Luft mit ${number(a.crossed.rate)} m/s: Kreise an so einer Stelle ein.`;
   if (a.tipping) return tipped(a.tipping);
   const share = a.centring?.basis === 'possible' ? a.centring.share : 1;
-  const centre = `Beim Kreisen hast du ${percent(share)} des möglichen Steigens erreicht. Zentriere genau dann, wenn der Ton am höchsten ist.`;
+  const timing = lag ? 'Der Ton hinkt nach. Zentriere in der nächsten Runde kurz vor dem höchsten Ton.' : 'Zentriere genau dann, wenn der Ton am höchsten ist.';
+  const centre = `Beim Kreisen hast du ${percent(share)} des möglichen Steigens erreicht. ${timing}`;
   if (share < 0.55) return centre;
   const pair = patient(a.climbs);
   if (pair) return `Bei km ${number(pair[0].km)} stieg es nur mit ${number(pair[0].rate)} m/s, im nächsten Bart mit ${number(pair[1].rate)} m/s. Wer hoch genug ist, lässt schwache Bärte stehen.`;

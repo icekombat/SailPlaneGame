@@ -6,8 +6,12 @@ import { TUNING } from '../src/config/tuning';
 import { NO_CONTROLS, type Controls } from '../src/core/state';
 import { Game } from '../src/core/game';
 import { createInstructor } from '../src/school/instructor';
+import { LessonRun } from '../src/school/run';
+import { weite } from '../src/school/weite';
+import { seite } from '../src/school/seite';
+import { klappen } from '../src/school/klappen';
 import { legFeature } from '../src/world/ridges';
-import { calm, CHAPTERS, flyRival, isFlight, judgeLesson, LESSONS, lessonGame, LONGEST, startLesson, verdict, type FlightLesson, type Outcome } from '../src/school/lessons';
+import { ADVANCED, calm, CHAPTERS, flyRival, isFlight, judgeLesson, LESSONS, lessonGame, LONGEST, startLesson, verdict, type FlightLesson, type Outcome } from '../src/school/lessons';
 import { blue } from '../src/school/blue';
 import { cloud } from '../src/school/cloud';
 import { wave } from '../src/school/wave';
@@ -27,11 +31,21 @@ function fly(lesson: FlightLesson, pilot: (game: Game) => () => Controls) {
 }
 
 describe('Flugschule', () => {
-  it.each(FLIGHTS)('$name: der Fluglehrer schafft die Übung in kurzer Zeit', (lesson) => {
+  it.each([...FLIGHTS, ...ADVANCED.filter(isFlight)])('$name: der Fluglehrer schafft die Übung in kurzer Zeit', (lesson) => {
     const flight = fly(lesson, (game) => createInstructor(lesson, game));
     expect(flight.outcome).toBe('done');
     expect(flight.seconds).toBeGreaterThan(8);
     expect(flight.seconds).toBeLessThan(0.7 * (lesson.longest ?? LONGEST));
+  });
+
+  it.each([weite, seite, klappen])('$name: der Lehrer kreist einmal unter jeder der beiden Wolken', (lesson) => {
+    const run = new LessonRun(lesson, true);
+    const turns: number[] = [];
+    run.game.events.on('circleStart', () => turns.push(run.game.state.glider.x));
+    for (let i = 0; i < 120 * 90 && !run.outcome; i++) run.tick(NO_CONTROLS);
+    expect(run.outcome).toBe('done');
+    expect(turns).toHaveLength(2);
+    expect(turns[1] - turns[0]).toBeGreaterThan(2000);
   });
 
   it('wer nicht einkreist, fliegt am Aufwind vorbei', () => {

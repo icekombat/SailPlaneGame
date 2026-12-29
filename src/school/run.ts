@@ -50,7 +50,7 @@ export class LessonRun {
     this.last = c;
     this.log.push(c);
     this.game.step(c);
-    this.guide?.advance(TUNING.step);
+    this.guide?.advance(TUNING.step, c);
     this.release();
     if (this.checkpoint === null && this.lesson.resume?.(this.game)) {
       this.mark();

@@ -18,7 +18,7 @@ export interface Climb {
 
 /** Was eine Aufwindart gebracht hat. */
 export interface Gain {
-  /** null = trug geradeaus, ohne dass die Art bekannt ist */
+  /** null = keine Aufwindart erkennbar */
   air: AirKind | null;
   gain: number;
   /** Geradeaus getragene Strecke */
@@ -56,6 +56,8 @@ export interface FlightAnalysis {
   /** Geradeaus ohne Landeanflug. `ratio` ist null, wenn dabei keine Höhe verloren ging. */
   glide: { metres: number; ratio: number | null } | null;
   loss: Loss | null;
+  /** Größter Verlust beim Kreisen ab einer vollen Runde */
+  circleLoss: { km: number; height: number } | null;
   centring: Centring | null;
   /** Stärkster Bart, der nur durchflogen wurde. `rate` ist das Steigen der Luft in m/s. */
   crossed: { km: number; rate: number } | null;
@@ -76,8 +78,10 @@ export function analyse(log: FlightLog): FlightAnalysis {
   const segments = segmentsOf(log, energy);
   const last = points[points.length - 1];
   const seconds = points.length ? last.time - points[0].time : 0;
-  const circles = segments.filter((s) => s.kind === 'circle');
+  const circles = segments.filter((s) => s.kind === 'circle').map((s) => ({ ...s, turns: turnsIn(log, s) }));
   const inCircles = circles.reduce((sum, s) => sum + s.seconds, 0);
+  const turns = circles.reduce((sum, s) => sum + s.turns, 0);
+  const worst = circles.filter((s) => s.turns >= 1 && s.gain <= -MIN_LOSS).sort((a, b) => a.gain - b.gain)[0];
   const climbs = climbsIn(log, circles);
   const straight = straightRuns(log, segments);
   return {
@@ -86,24 +90,35 @@ export function analyse(log: FlightLog): FlightAnalysis {
     segments,
     climbs,
     best: bestOf(climbs),
-    meanClimb: inCircles >= log.scale.circle ? (circles.reduce((sum, s) => sum + s.gain, 0) / inCircles) * log.scale.climbToMs : null,
+    meanClimb: turns >= 1 ? (circles.reduce((sum, s) => sum + s.gain, 0) / inCircles) * log.scale.climbToMs : null,
     circling: seconds > 0 ? inCircles / seconds : 0,
     gains: gainsOf(segments),
     glide: glideOf(log, energy, straight),
     loss: worstLoss(log, energy, straight),
+    circleLoss: worst ? { km: kmAt(log, points[worst.from].x), height: -worst.gain } : null,
     centring: centringOf(log, energy, circles),
     crossed: strongestCrossed(log, segments),
     tipping: tippingOf(log),
   };
 }
 
-function climbsIn(log: FlightLog, circles: Segment[]): Climb[] {
-  return circles.filter((s) => s.seconds >= log.scale.circle && s.gain > 0).map((s) => {
+/** Ein Spieler kann die Kreisweite auch mitten im Aufwind ändern. */
+function turnsIn({ points, scale }: FlightLog, s: Segment): number {
+  let turns = 0;
+  for (let i = s.from + 1; i <= s.to; i++) {
+    const p = points[i];
+    if (p.circling) turns += (p.time - points[i - 1].time) / (p.period ?? scale.circle);
+  }
+  return Math.round(turns * 1e6) / 1e6;
+}
+
+function climbsIn(log: FlightLog, circles: (Segment & { turns: number })[]): Climb[] {
+  return circles.filter((s) => s.turns >= 1 && s.gain > 0).map((s) => {
     const start = log.points[s.from];
     return {
       air: s.air,
       km: kmAt(log, start.x),
-      turns: s.seconds / log.scale.circle,
+      turns: s.turns,
       gain: s.gain,
       rate: (s.gain / s.seconds) * log.scale.climbToMs,
       startAgl: start.ground === undefined ? null : start.alt - start.ground,
@@ -121,8 +136,8 @@ function gainsOf(segments: Segment[]): Gain[] {
   const found = new Map<AirKind | null, Gain>();
   for (const s of segments) {
     if (s.kind === 'glide') continue;
-    // Wer kreist, sucht fast immer einen Bart.
-    const air = s.air ?? (s.kind === 'circle' ? 'thermal' : null);
+    // Beim erfolglosen Kreisen ohne gemessenen Aufwind lässt sich keine Thermik belegen.
+    const air = s.air ?? (s.kind === 'circle' && s.gain > 0 ? 'thermal' : null);
     const entry = found.get(air) ?? { air, gain: 0, metres: 0 };
     entry.gain += s.gain;
     if (s.kind === 'line') entry.metres += s.metres;
@@ -210,7 +225,7 @@ function centringOf(log: FlightLog, energy: Float64Array, circles: Segment[]): C
   const { points, scale } = log;
   let possible = 0;
   let reached = 0;
-  let seconds = 0;
+  let turns = 0;
   for (const s of circles.filter(hasCore))
     for (let i = s.from + 1; i <= s.to; i++) {
       const p = points[i];
@@ -218,9 +233,9 @@ function centringOf(log: FlightLog, energy: Float64Array, circles: Segment[]): C
       const dt = p.time - points[i - 1].time;
       possible += p.possible * dt;
       reached += p.lift * dt;
-      seconds += dt;
+      turns += dt / (p.period ?? scale.circle);
     }
-  if (seconds >= 2 * scale.circle) return { share: clamp(reached / possible, 0, 1), basis: 'possible' };
+  if (turns >= 2 - 1e-6) return { share: clamp(reached / possible, 0, 1), basis: 'possible' };
   // Wer das mögliche Steigen kennt, hat dann einfach zu kurz gekreist.
   if (points.some((p) => p.possible !== undefined)) return null;
   return ownCentring(log, energy, circles);

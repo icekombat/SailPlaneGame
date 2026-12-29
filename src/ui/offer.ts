@@ -30,6 +30,13 @@ const offered = (): string[] => {
 let actions: { learn: () => void; fly: () => void } | null = null;
 screen.querySelector('#offer-learn')!.addEventListener('click', () => actions?.learn());
 screen.querySelector('#offer-fly')!.addEventListener('click', () => actions?.fly());
+// Wie bei den Menüknöpfen löst die Tastatur nur den gerade fokussierten Knopf aus.
+screen.addEventListener('keydown', (event) => {
+  if (event.target instanceof HTMLButtonElement && (event.key === 'Enter' || event.key === ' ')) {
+    event.stopPropagation();
+    if (event.repeat) event.preventDefault();
+  }
+});
 
 /**
  * Zeigt das Angebot, wenn es in dieser Stufe etwas Neues gibt, das noch niemand geübt hat: eine Tafel

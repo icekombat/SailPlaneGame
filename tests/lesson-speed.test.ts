@@ -110,7 +110,7 @@ describe('Lektion Das richtige Tempo', () => {
     expect(fly(slow(0.5), run).outcome).toBe('done');
   });
 
-  it('wer die Taste nur antippt und dann nichts tut, darf noch einmal', () => {
+  it('wer die Taste nur antippt, wird vor dem Höhenverlust an das Halten erinnert', () => {
     let tapped = false;
     let student: (() => Controls) | null = null;
     const run = fly((r) => {
@@ -120,8 +120,11 @@ describe('Lektion Das richtige Tempo', () => {
       tapped = true;
       return c;
     });
-    expect(run.outcome).toBe('ground');
-    expect(recover(run)).toBeLessThanOrEqual(2);
+    expect(run.outcome).toBeNull();
+    expect(run.game.state.time).toBeLessThan(1);
+    expect(run.guide!.frozen).toBe(true);
+    expect(run.guide!.mistakes).toBe(1);
+    expect(fly(slow(0.5), run).outcome).toBe('done');
   });
 
   it('wildes Drücken endet nie in einer Sackgasse', () => {

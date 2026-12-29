@@ -10,8 +10,8 @@ import { CLUB, isPlaneId, PLANES } from './config/planes';
 import { isRegion, REGION_IDS, regionForDay, REGIONS, type RegionId } from './config/regions';
 import { TUNING } from './config/tuning';
 import { Game } from './core/game';
-import { NO_CONTROLS, type Controls, type RunResult } from './core/state';
-import { Input } from './input/input';
+import type { Controls, RunResult } from './core/state';
+import { heldControls, Input } from './input/input';
 import { allSeen, allSeenIn, SightWatcher, sightsSeenIn } from './meta/sights';
 import { BADGES, BadgeWatcher, tourDone, type BadgeId } from './meta/badges';
 import { dailySeed, dayKey, dayLabel, dayStreak } from './meta/daily';
@@ -22,7 +22,7 @@ import { loadBadges, loadBest, loadDaily, loadDays, loadLessons, loadLevel, load
 import { rivalGhost } from './meta/rival';
 import { realGhost, type RealFlight } from './meta/real-flights';
 import { ADVANCED, CHAPTERS, EXTRAS, isFlight, LESSONS, lessonGame, type Lesson, type Outcome } from './school/lessons';
-import { covers, EXAM, nextLesson, stateOf, type Learned } from './school/progress';
+import { afterLesson, covers, EXAM, stateOf, type Learned } from './school/progress';
 import { createStudent, LessonRun } from './school/run';
 import { STAGES } from './tour/stages';
 import type { BaseView } from './render/base/airfield';
@@ -276,11 +276,10 @@ function endLesson(done: Lesson, outcome: Outcome): void {
     for (const { lessons, badge } of CHAPTERS) if (lessons.every((l) => known.has(l.id)) && saveBadge(badge)) earned.push(badge);
   } else if (!demo) saveTry(done.id);
   const now = learned();
-  const following = LESSONS[LESSONS.indexOf(done) + 1];
   page = 'lesson-end';
   showLessonEnd(done, {
     outcome, demo, game,
-    next: outcome === 'done' ? nextLesson(now) : following && stateOf(following.id, now) === 'open' ? following.id : null,
+    next: afterLesson(done.id, now, outcome === 'done'),
     retry: run?.canRewind ?? false,
     badges: BADGES.filter((b) => earned.includes(b.id)).map((b) => b.name),
   });
@@ -584,6 +583,7 @@ function choose(choice: MenuChoice): void {
 }
 
 function setPaused(on: boolean): void {
+  if (paused !== on) input.clear();
   paused = on && game.state.phase !== 'ready' && game.state.phase !== 'finished';
   showPause(paused);
 }
@@ -652,7 +652,7 @@ function frame(now: number): void {
         badges?.step();
         sights?.step();
         if (autopilot && run && !run.outcome) controls = autopilot(run);
-        else controls = { ...controls, action: NO_CONTROLS.action, exit: NO_CONTROLS.exit, dump: false };
+        else controls = heldControls(controls);
         rest -= TUNING.step;
       }
     }

@@ -9,7 +9,7 @@ const place = (href: string) => new URL(href);
 
 describe('Teiltext', () => {
   it('nennt bei der Tagesstrecke das Datum', () => {
-    expect(shareText(daily, null)).toBe('Endanflug: 43,2 km, 699 Punkte, am Platz gelandet\nTagesstrecke vom 31. Mai 2026 · Alpen · Starker Wind · Pilot');
+    expect(shareText(daily, null)).toBe('Endanflug: 43,2 km, 699 Punkte, am Platz gelandet\nTagesstrecke vom 31. Mai 2026 · Alpen · Starker Wind · Pilot\nZum Nachfliegen im freien Flug mit dem Vereinsflugzeug: ?seed=20260531&weather=windy&region=alpen');
   });
 
   it('nennt bei freien Flügen die Angaben zum Nachfliegen', () => {
@@ -24,7 +24,9 @@ describe('Teiltext', () => {
 
   it('hängt einen Link nur auf einem echten Host an', () => {
     expect(shareLink(place('https://endanflug.example/spiel/?seed=9#x'), free)).toBe('https://endanflug.example/spiel/?seed=123&weather=windy&region=alpen');
-    expect(shareLink(place('https://endanflug.example/'), daily)).toBe('https://endanflug.example/');
+    const dailyUrl = shareLink(place('https://endanflug.example/'), daily);
+    expect(dailyUrl).toBe('https://endanflug.example/?seed=20260531&weather=windy&region=alpen');
+    expect(shareText(daily, dailyUrl)).toContain(`im freien Flug mit dem Vereinsflugzeug: ${dailyUrl}`);
     for (const href of ['file:///C:/spiel/index.html', 'http://localhost:5173/', 'http://127.0.0.1:5173/', 'http://[::1]:5173/', 'http://192.168.0.7:5173/', 'http://172.20.1.1/', 'http://rechner/', 'http://rechner.local/'])
       expect(shareLink(place(href), free)).toBeNull();
     expect(shareText(free, 'https://endanflug.example/?seed=123')).not.toContain('Nachfliegen');

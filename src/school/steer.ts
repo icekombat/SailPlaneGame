@@ -90,9 +90,9 @@ export const steer: FlightLesson = {
   steps: [
     { say: 'Willkommen an Bord! Ich sitze hinten, und das Flugzeug fliegt gerade von allein.', wait: 'ok' },
     { say: 'Hier siehst du dein Tempo. Segelflieger sagen „Fahrt“ dazu.', spot: 'speed', wait: 'ok' },
-    { say: 'Halte {down} gedrückt. Die Nase geht runter, und du wirst schneller.', key: 'down', spot: 'speed', wait: 'key', wrong: 'Fast! Diesmal brauchst du {down}.', until: (game, s) => s > 1 && kmh(game) > 135 },
+    { say: 'Halte {down} gedrückt. Die Nase geht runter, und du wirst schneller.', key: 'down', spot: 'speed', wait: 'key', keepPressed: true, wrong: 'Halte {down} gedrückt, bis ich „Lass los“ sage.', until: (game, s) => s > 1 && kmh(game) > 135 },
     { say: 'Prima! Lass los, dann wird das Flugzeug von selbst wieder ruhig.', spot: 'speed', until: (game, s) => s > 1.2 && kmh(game) < 108 },
-    { say: 'Jetzt {up} halten. Die Nase geht hoch, und du wirst langsamer.', key: 'up', spot: 'speed', wait: 'key', wrong: 'Fast! Diesmal brauchst du {up}.', until: (game, s) => s > 1 && kmh(game) < 72 },
+    { say: 'Jetzt {up} halten. Die Nase geht hoch, und du wirst langsamer.', key: 'up', spot: 'speed', wait: 'key', keepPressed: true, wrong: 'Halte {up} gedrückt, bis ich „Loslassen“ sage.', until: (game, s) => s > 1 && kmh(game) < 72 },
     { say: 'Genau so. Loslassen genügt, und es fliegt wieder von allein.', until: (game, s) => s > 1.2 && kmh(game) > 80 },
     { say: 'Jetzt kommen Ringe! Für tiefe hältst du {down}, für hohe {up}.', wait: 'ok' },
   ],

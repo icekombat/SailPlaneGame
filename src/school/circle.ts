@@ -61,15 +61,15 @@ export const circle: FlightLesson = {
       when: (game) => game.state.phase === 'flying' && offset(game, CIRCLE) >= -PRESS && offset(game, CIRCLE) < -PRESS + 60,
     },
     {
-      say: 'Hör zu: Der Ton wird im Kreis mal höher, mal tiefer.', spot: 'vario',
+      say: 'Im Kreis ändert sich das Steigen. Achte auf den Ton oder die Zahl.', spot: 'vario',
       when: (game) => (game.state.circle?.time ?? 0) >= TUNING.circle.period,
       until: (game, seconds) => seconds > 2.5 || !game.state.circle,
     },
     {
-      say: 'Jetzt ist der Ton am höchsten. Drück {action}, dann rückt der Kreis dorthin.', key: 'action', spot: 'vario', wait: 'key',
+      say: 'Der höchste Ton und das größte Plus zeigen das stärkste Steigen. Drück jetzt {action}, dann rückt dein Kreis dorthin.', key: 'action', spot: 'vario', wait: 'key',
       wrong: 'Fast! Diesmal brauchst du {action}.', when: atTop,
     },
-    { say: 'Super, jetzt steigst du schneller. Mach das ruhig noch einmal beim höchsten Ton.', until: (_, seconds) => seconds > 3.5 },
+    { say: 'Super, jetzt steigst du schneller. Mach das beim stärksten Steigen noch einmal.', until: (_, seconds) => seconds > 3.5 },
     {
       say: 'Hoch genug! Mit {exit} fliegst du weiter.', key: 'exit', spot: 'alt', wait: 'key', wrong: 'Fast! Zum Weiterfliegen brauchst du {exit}.',
       when: (game) => agl(game) >= TOP,
@@ -87,15 +87,15 @@ export const circle: FlightLesson = {
   longest: 90,
   failures: {
     past: 'Du bist an den Säulen vorbei. Drück {action}, sobald es steigt.',
-    ground: 'Unten angekommen! Kreise nur dort, wo es hell piept.',
-    late: 'Das hat lange gedauert. Tipp {action} nur beim höchsten Ton.',
+    ground: 'Unten angekommen! Kreise dort, wo das Vario ein Plus zeigt.',
+    late: 'Das hat lange gedauert. Tipp {action} beim stärksten Steigen.',
   },
   coach: (game, action) => {
     const { circle: round, phase, glider: g } = game.state;
     if (phase === 'circling' && round) {
       const known = round.samples.filter((v): v is number => v !== null);
       if (round.time > TUNING.circle.period && Math.max(...known) < 0) return 'Hier steigt nichts: {exit} fliegt weiter';
-      return `Beim höchsten Ton ${action}: Dein Kreis rückt dorthin`;
+      return `Beim stärksten Steigen ${action}. Dein Kreis rückt dorthin`;
     }
     if (g.reading > 20) return `Es steigt! ${action}: kreisen`;
     const off = offset(game, CIRCLE);

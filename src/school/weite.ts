@@ -63,16 +63,18 @@ export const weite: FlightLesson = {
   longest: 90,
   pilot: (game) => {
     const s = game.state;
+    // Beim Ausleiten liegt das Flugzeug oft noch mitten unter der ersten Wolke.
+    let target = s.glider.x < NARROW.x + 200 ? NARROW : BROAD;
     return () => {
       const c = { ...NO_CONTROLS };
       if (s.phase === 'flying') {
-        const first = s.glider.x < NARROW.x + 200;
-        c.action = under(game, first ? NARROW : BROAD);
+        c.action = under(game, target);
       } else if (s.phase === 'circling') {
         const narrow = circlingAt(game, NARROW);
         const want = narrow ? -1 : 1;
         if (s.circle!.time > 2.2 && s.circle!.width !== want) c.nudge = want;
         c.exit = narrow && height(game) > HALF;
+        if (c.exit) target = BROAD;
       }
       return c;
     };

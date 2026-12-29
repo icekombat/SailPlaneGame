@@ -48,7 +48,7 @@ export function drawCard(flight: Flight, info: ShareInfo): HTMLCanvasElement {
     x += 38 + text(SEGMENT_NAMES[kind], x + 38, PANEL.y + 35, 20) + 30;
   }
   drawProfile(ctx, { x: PANEL.x + 8, y: PANEL.y + 40, w: PANEL.w - 16, h: PANEL.h - 46 }, flight, 19);
-  if (!info.day) text(`Zum Nachfliegen: ${replayQuery(info)}`, WIDTH / 2, HEIGHT - 13, 19, 550, '#fff', 'center');
+  text(`Zum Nachfliegen${info.day ? ' im freien Flug mit dem Vereinsflugzeug' : ''}: ${replayQuery(info)}`, WIDTH / 2, HEIGHT - 13, 19, 550, '#fff', 'center');
   return canvas;
 }
 

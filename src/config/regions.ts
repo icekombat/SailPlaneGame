@@ -259,7 +259,8 @@ export const REGIONS: Record<RegionId, Region> = {
     thermals: 1.16,
     gaps: 0.28,
     base: 1.16,
-    late: 0.35,
+    // Schwächerer Vormittag, aber vor den ersten Waldbergen noch nutzbar.
+    late: 0.30,
     ground: { field: 0.15, forest: 0.73, heath: 0, water: 0.03, village: 0.09 },
   },
   alb: {

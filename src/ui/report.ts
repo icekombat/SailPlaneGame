@@ -20,7 +20,7 @@ export function showReport(flight: Flight, route: string, shareable = true): voi
   cursor = null;
   const { log, analysis } = flight;
   const enough = log.points.length > 1 && analysis.seconds >= 2 * log.scale.circle;
-  const advice = adviceFor(analysis);
+  const advice = adviceFor(analysis, log.lag);
   set('report-route', route);
   set('report-good', enough ? advice.good ?? '' : 'Für eine Auswertung war der Flug zu kurz.');
   set('report-next', enough ? advice.next ?? '' : '');
@@ -29,7 +29,7 @@ export function showReport(flight: Flight, route: string, shareable = true): voi
   el('report-legend').replaceChildren(...legend(flight));
   el('report-stats').replaceChildren(...(enough ? stats(analysis).map((s) => tile(...s)) : []));
   const gains = analysis.gains.map(({ air, gain, metres }) =>
-    tile(air ? AIR_NAMES[air] : 'Tragende Linie', `${signed(ten(gain))} m`, metres >= 500 ? `${km(metres / 1000)} km geradeaus` : ''));
+    tile(air ? AIR_NAMES[air] : metres ? 'Tragende Linie' : 'Kein Aufwind erkannt', `${signed(ten(gain))} m`, metres >= 500 ? `${km(metres / 1000)} km geradeaus` : metres ? '' : 'Bilanz im Kreis'));
   el('report-gains').replaceChildren(...(enough ? gains : []));
   document.querySelector<HTMLElement>("#report [data-menu='share']")!.hidden = !shareable;
   showScreen('report');
@@ -74,14 +74,14 @@ const CAUSES = { sink: 'in sinkender Luft', fast: 'sehr schnell geflogen' } as c
 function stats(a: FlightAnalysis): Stat[] {
   const out: Stat[] = [];
   if (a.best) out.push([a.best.air === 'thermal' ? 'Bester Bart' : 'Bester Aufwind', `${signed(a.best.rate, 1)} m/s`, `${ten(a.best.gain)} m gewonnen bei km ${km(a.best.km)}`]);
-  if (a.meanClimb !== null) out.push(['Mittleres Steigen', `${signed(a.meanClimb, 1)} m/s`, 'im Schnitt über alle Kreise']);
+  if (a.meanClimb !== null) out.push([a.meanClimb < 0 ? 'Mittleres Sinken' : 'Mittleres Steigen', `${signed(a.meanClimb, 1)} m/s`, 'im Schnitt über alle Kreise']);
   out.push(['Zeit im Kreis', percent(a.circling), a.circling ? `${percent(1 - a.circling)} ging es voran` : 'nur geradeaus geflogen']);
   if (a.centring) out.push(['Zentriert', percent(a.centring.share), a.centring.basis === 'possible' ? 'des möglichen Steigens' : 'deines besten Kreises im Schnitt']);
   if (a.glide) {
     const { ratio } = a.glide;
     out.push(['Gleitzahl', ratio === null || ratio > 99 ? 'über 1:99' : `1:${Math.round(ratio)}`, ratio === null ? 'geradeaus keine Höhe verloren' : 'geradeaus, mit allem Steigen und Sinken']);
   }
-  if (a.loss) out.push(['Größter Höhenverlust', `${signed(-ten(a.loss.height))} m`, `km ${km(a.loss.fromKm)} bis ${km(a.loss.toKm)}${a.loss.cause ? `, ${CAUSES[a.loss.cause]}` : ''}`]);
+  if (a.loss) out.push(['Größter Verlust geradeaus', `${signed(-ten(a.loss.height))} m`, `km ${km(a.loss.fromKm)} bis ${km(a.loss.toKm)}${a.loss.cause ? `, ${CAUSES[a.loss.cause]}` : ''}`]);
   return out;
 }
 

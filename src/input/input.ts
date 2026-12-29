@@ -3,6 +3,11 @@ import type { Controls } from '../core/state';
 type Hold = 'up' | 'down' | 'brakes';
 type Press = 'action' | 'exit' | 'pause' | 'mute' | 'restart' | 'dump' | 'side' | 'tighter' | 'wider' | 'flap';
 
+/** Mehrere Physikschritte pro Bild dürfen einen Tastendruck nicht wiederholen. */
+export function heldControls({ stick, brakes }: Controls): Controls {
+  return { stick, brakes, action: false, exit: false };
+}
+
 const HOLD_KEYS: Record<string, Hold> = {
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'brakes', KeyA: 'brakes', KeyB: 'brakes',
 };
@@ -33,7 +38,7 @@ export class Input {
       const hold = HOLD_KEYS[e.code];
       if (hold) this.hold(hold, e.code, false);
     });
-    addEventListener('blur', () => this.held.clear());
+    addEventListener('blur', () => this.clear());
 
     root.querySelectorAll<HTMLElement>('[data-hold]').forEach((el) => {
       const hold = el.dataset.hold as Hold;
@@ -92,5 +97,6 @@ export class Input {
 
   clear(): void {
     this.pressed.clear();
+    this.held.clear();
   }
 }

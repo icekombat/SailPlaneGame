@@ -29,11 +29,11 @@ export const SCRIPT: Record<LessonId, Script> = {
   sink: {
     name: 'Sinken und Steigen',
     idea: 'Geh auf einer Rolltreppe hinunter, die nach oben fährt. Ist sie schneller als du, kommst du trotzdem höher.',
-    goal: 'Hör heraus, wann es steigt',
+    goal: 'Erkenne am Zeiger oder am Ton, wann es steigt',
     rule: 'Du sinkst immer ein wenig. Steigt die Luft schneller, steigst du mit.',
     words: [
       { word: 'Aufwind', means: 'Luft, die nach oben steigt.' },
-      { word: 'Vario', means: 'Das runde Instrument. Es zeigt und piept, ob du steigst.' },
+      { word: 'Vario', means: 'Das runde Instrument. Ein Plus und ein heller Ton zeigen Steigen an.' },
     ],
   },
   circle: {
@@ -90,7 +90,7 @@ export const SCRIPT: Record<LessonId, Script> = {
     name: 'Fliegen am Hang',
     idea: 'Wasser strömt über einen Stein, Wind über einen Berg. Beide müssen davor nach oben.',
     goal: 'Flieg am Hang entlang bis ans Ende',
-    rule: 'Weht Wind gegen einen Hang, trägt er dich. Bleib dicht dran.',
+    rule: 'Vor dem Hang steigt die Luft. Behalte dabei deine Höhe über dem Boden im Blick.',
     words: [{ word: 'Hangaufwind', means: 'Wind, den ein Berg nach oben lenkt.' }],
   },
   wave: {
@@ -155,7 +155,7 @@ export const SCRIPT: Record<LessonId, Script> = {
     name: 'Drehrichtung',
     idea: 'Ein Schraubverschluss geht nur in eine Richtung auf. Beim Kreisen zählt die Seite auch.',
     goal: 'Dreh richtig herum und steig auf 1000 m',
-    rule: 'Fällt der Ton gleich nach dem Eindrehen? Dann dreh andersherum.',
+    rule: 'Fallen Zeiger und Ton gleich nach dem Eindrehen? Dann dreh andersherum.',
     words: [{ word: 'Andersherum', means: 'Aus der Linkskurve in die Rechtskurve rollen, oder zurück.' }],
   },
   klappen: {

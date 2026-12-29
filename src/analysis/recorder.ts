@@ -45,7 +45,7 @@ function possibleLift({ air, state: s }: Game): number {
   const thermal = air.nearest(s.circle!.cx, alt, s.time, undefined, s.glider.lane);
   if (!thermal || air.stage(thermal, s.time).lift <= 0.05) return 0;
   const core = air.core(thermal, s.time, alt);
-  const r = TUNING.circle.radius;
+  const r = s.circle!.radius ?? TUNING.circle.radius;
   const at = (x: number) => air.liftAt(x, alt, s.time, core.z, s.glider.lane);
   return (at(core.x - r) + at(core.x + r)) / 2;
 }
@@ -86,14 +86,17 @@ export class FlightRecorder {
       for (const { sight, x } of sightsBetween(world, from, to)) marks.push({ kind: 'sight', x, name: sight.name });
       marks.sort((a, b) => a.x - b.x);
     }
-    return { points, scale: GAME_SCALE, origin: TUNING.world.startX, marks };
+    return { points, scale: GAME_SCALE, lag: this.game.rules.lag, origin: TUNING.world.startX, marks };
   }
 
   private push(): void {
     const { state: s, world } = this.game;
     const { x, alt, speed, lift, brakes } = s.glider;
     const point: FlightPoint = { time: s.time, x, alt, speed, lift, circling: s.phase === 'circling', ground: world.heightAt(x), brakes: brakes > 0.3, air: airAt(this.game) };
-    if (point.circling) point.possible = possibleLift(this.game);
+    if (point.circling) {
+      point.period = s.circle!.period;
+      point.possible = possibleLift(this.game);
+    }
     this.points.push(point);
   }
 }

@@ -55,15 +55,16 @@ export const klappen: FlightLesson = {
   longest: 100,
   pilot: (game) => {
     const s = game.state;
+    // Nach dem Ausleiten nicht gleich wieder in denselben Aufwind eindrehen.
+    let target = s.glider.x > FIRST_UP.x + 250 ? SECOND : FIRST_UP;
     return () => {
-      // Hinter dem ersten Bart geht es zum zweiten.
-      const left = s.glider.x > FIRST_UP.x + 250;
       const c = { ...NO_CONTROLS };
       if (s.phase === 'flying') {
-        c.action = under(game, left ? SECOND : FIRST_UP);
-        if (left && s.glider.x < SECOND.x - 500) c.stick = -1;
+        c.action = under(game, target);
+        if (s.glider.x > FIRST_UP.x + 250 && s.glider.x < SECOND.x - 500) c.stick = -1;
       } else if (s.phase === 'circling') {
         c.exit = s.circle!.cx < FIRST_UP.x + 250 && height(game) > HALF;
+        if (c.exit) target = SECOND;
       }
       if (s.phase !== 'launch' && flap(game) !== wantedFlap(s.glider, s.phase === 'circling')) c.flap = true;
       return c;

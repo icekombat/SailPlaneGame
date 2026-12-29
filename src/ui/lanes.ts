@@ -5,6 +5,7 @@
 import './lanes.css';
 import { cloudsBetween, type CloudLook } from '../air/clouds';
 import type { Game } from '../core/game';
+import { maySwitch, switching } from '../flight/lane';
 import { touch } from './keys';
 
 /** So weit voraus reicht die Anzeige, und ein Stück zurück, in Metern */
@@ -96,6 +97,11 @@ export function updateLanes(game: Game, dt: number): void {
   if (!visible) return void (waited = EVERY);
   if ((waited += dt) < EVERY) return;
   waited = 0;
-  key.textContent = touch ? '' : 'Q oder E: wechseln';
+  const g = game.state.glider;
+  key.textContent = touch ? ''
+    : phase === 'circling' ? (game.rules.turns ? 'Q oder E zum Umdrehen' : 'Reihenwechsel im Geradeausflug')
+    : switching(g) ? 'Reihenwechsel läuft'
+    : !maySwitch(g, g.alt - game.world.heightAt(g.x)) ? 'Wechsel gerade nicht möglich'
+    : 'Q oder E zum Wechseln';
   paint(game);
 }

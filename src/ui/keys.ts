@@ -1,4 +1,4 @@
-import type { Controls } from '../core/state';
+import type { Controls, GameState } from '../core/state';
 import type { Rules } from '../config/rules';
 import { KEYS, pressed, type Key, type Step } from '../school/steps';
 
@@ -25,6 +25,19 @@ export function actOf(key: Key, rules: Rules | undefined, circling: boolean): st
   if (key === 'side' && rules?.turns && (circling || !rules.lanes)) return 'andersherum';
   if (rules?.widths && circling && (key === 'up' || key === 'down')) return key === 'up' ? 'enger' : 'weiter';
   return KEY_ACTS[key];
+}
+
+/** Die Leiste zeigt nur, was ein Druck in dieser Flugphase bewirkt. */
+export function flightKeyAct(key: Key, rules: Rules, { phase, glider }: GameState): string {
+  if (phase === 'launch') return key === 'action' ? 'ausklinken' : '';
+  if (phase !== 'flying' && phase !== 'circling') return '';
+  const circling = phase === 'circling';
+  if (key === 'action' && circling) return 'zentrieren';
+  if (key === 'exit' && !circling) return '';
+  if (key === 'side' && !(circling ? rules.turns : rules.lanes)) return '';
+  if (key === 'dump') return glider.water ? glider.dumping ? 'Ventile schließen' : 'Wasser ablassen' : '';
+  if (circling && !rules.widths && (key === 'up' || key === 'down')) return '';
+  return actOf(key, rules, circling);
 }
 
 /** Während man kreist, heißen dieselben Knöpfe am Handy anders. */

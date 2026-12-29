@@ -76,15 +76,20 @@ export class Hud {
     showGoal(lesson, demo ? `Vorführung · ${this.touch ? 'tippen' : 'Leertaste'}: selbst fliegen` : lesson?.goal);
     // Meldungen aus dem vorigen Flug gehören nicht in diesen.
     this.el('toast').className = '';
+    this.el('toast').textContent = '';
+    this.needle = 0;
     this.toastTimer = 0;
     this.sightTimer = 0;
     this.el('sight').classList.remove('show');
-    game.events.on('released', ({ quality }) =>
-      this.toast(quality > 0.85 ? 'Perfekt ausgeklinkt!' : quality > 0.4 ? 'Ausgeklinkt' : 'Zu früh oder zu spät', quality > 0.4 ? 'good' : 'bad'));
+    game.events.on('released', ({ quality }) => {
+      const missed = game.state.launchAngle >= TUNING.launch.autoRelease ? 'Automatisch ausgeklinkt'
+        : game.state.launchAngle < Math.PI / 2 ? 'Zu früh ausgeklinkt' : 'Zu spät ausgeklinkt';
+      this.toast(quality > 0.85 ? 'Perfekt ausgeklinkt!' : quality > 0.4 ? 'Ausgeklinkt' : missed, quality > 0.4 ? 'good' : 'bad');
+    });
     if (aids.verdict) game.events.on('tap', ({ quality }) => this.toast(...TAP_TEXT[quality]));
     game.events.on('stall', () => this.toast('Strömungsabriss! Zu langsam', 'bad', 1.6));
     game.events.on('lane', ({ allowed }) => {
-      if (!allowed) this.toast('Zu tief zum Wechseln', 'bad', 1.6);
+      if (!allowed) this.toast(game.state.glider.stall > 0 ? 'Kein Wechsel beim Strömungsabriss' : 'Zu tief zum Wechseln', 'bad', 1.6);
     });
     game.events.on('veil', ({ covered }) =>
       this.toast(covered ? 'Hohe Wolken: Thermik wird schwach' : 'Die Sonne kommt wieder durch', covered ? 'bad' : 'good', 2.6));
@@ -158,10 +163,11 @@ export class Hud {
       this.el('launch').classList.toggle('now', releaseQuality(s.launchAngle) > 0.75);
     }
     document.body.dataset.phase = s.phase;
+    this.el('hud').setAttribute('aria-hidden', String(s.phase === 'ready' || s.phase === 'finished'));
     // Weiße Schrift braucht vor der weißen Wolke einen dunklen Grund.
     document.body.classList.toggle('fog', inCloud(game));
     this.el('action-label').textContent = this.demo ? 'Selbst fliegen' : launching ? 'Ausklinken' : s.phase === 'circling' ? 'Zentrieren' : 'Kreisen';
-    this.el('hint').textContent = this.lesson ? this.coach(this.lesson, game) : this.aids.hints ? this.hint(game, agl) : '';
+    this.el('hint').textContent = this.lesson ? this.coach(this.lesson, game) : this.aids.hints ? this.hint(game, agl, muted) : '';
   }
 
   private coach(lesson: Lesson, game: Game): string {
@@ -177,7 +183,7 @@ export class Hud {
     let field = world.nextAirfield(g.x);
     if (field.index === 0) field = world.airfield(1);
     const start = field.x - field.halfLength;
-    this.el('field-arrival').hidden = !this.aids.arrival;
+    this.el('field-arrival').hidden = !this.aids.arrival || s.phase === 'rollout';
     const over = g.x >= start;
     const landing = landingWindow(g, game.world);
     const tooHigh = landing === 'late';
@@ -194,14 +200,14 @@ export class Hud {
     this.el('field-bonus').textContent = `×${airfieldMultiplier(field.index).toLocaleString('de-DE')}`;
   }
 
-  private hint(game: Game, agl: number): string {
+  private hint(game: Game, agl: number, muted: boolean): string {
     const s = game.state;
     const g = s.glider;
     const act = this.touch ? '„Kreisen“' : 'Leertaste';
     if (s.phase === 'launch') return this.touch ? '„Ausklinken“ im grünen Bereich' : 'Leertaste im grünen Bereich: ausklinken';
     if (s.phase === 'circling') {
       const c = s.circle!;
-      if (c.time < 2.1) return 'Hör auf das Vario: Wo steigt es am stärksten?';
+      if (c.time < TUNING.circle.period) return muted ? 'Schau auf die Nadel. Wo steigt sie am höchsten?' : 'Achte auf den höchsten Piepton im Kreis.';
       const base = cloudBase(s.hour, game.world.regionAt(s.glider.x));
       const wave = game.air.sky.waves && crestsBetween(game.world, g.x - 700, g.x + 700).length > 0;
       if (wave && g.lift > 40) return 'Leewelle! Sie trägt dich bis über die Wolken';
@@ -215,7 +221,8 @@ export class Hud {
       if (g.lift < 20 && c.time > 4 && Math.max(...known) < 30) return this.touch ? 'Kaum noch Steigen. „Weiter“ fliegen' : 'Kaum noch Steigen. → weiterfliegen';
       const ahead = c.time > 5 && warningAhead(game.air, g.x, s.time);
       if (ahead) return ahead;
-      return this.touch ? '„Zentrieren“ beim höchsten Ton, „Weiter“ zum Weiterfliegen' : 'Leertaste beim höchsten Ton: zentrieren   ·   → weiterfliegen';
+      const peak = muted ? 'beim höchsten Ausschlag der Nadel' : 'beim höchsten Ton';
+      return this.touch ? `„Zentrieren“ ${peak} · „Weiter“ zum Weiterfliegen` : `Leertaste ${peak} zum Zentrieren · → weiterfliegen`;
     }
     if (s.phase !== 'flying') return '';
     if (inCloud(game)) return this.touch ? 'In der Wolke: Geradeaus oder ▼, bis du wieder etwas siehst' : 'In der Wolke: Geradeaus oder ↓, bis du wieder etwas siehst';

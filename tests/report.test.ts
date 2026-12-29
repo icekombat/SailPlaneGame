@@ -6,6 +6,8 @@ import { FlightRecorder } from '../src/analysis/recorder';
 import type { WeatherKind } from '../src/air/weather';
 import { REGIONS, type RegionId } from '../src/config/regions';
 import { CALM } from '../src/config/rules';
+import { LEVELS } from '../src/config/levels';
+import { TUNING } from '../src/config/tuning';
 import { Game } from '../src/core/game';
 import { NO_CONTROLS, type Controls } from '../src/core/state';
 import { createPilot, SKILLED, type BotOptions } from './bot';
@@ -38,6 +40,27 @@ const real = (points: FlightPoint[]): FlightLog => ({ points, scale: REAL_SCALE 
 
 describe('Aufzeichnung', () => {
   const { game, log } = fly(5, 'cumulus', 'rhoen', bot());
+
+  it('misst beim engen Kreis das mögliche Steigen mit dem tatsächlich geflogenen Radius', () => {
+    const game = new Game(5, 'cumulus', LEVELS.pro.rules, REGIONS.rhoen);
+    game.startInAir(TUNING.air.cellSize, 750, 8);
+    game.step({ ...NO_CONTROLS, action: true });
+    game.step({ ...NO_CONTROLS, nudge: -1 });
+    for (let i = 0; i < 120; i++) game.step(NO_CONTROLS);
+    const recorder = new FlightRecorder(game);
+    recorder.record();
+    const log = recorder.finish();
+    const { circle, glider, time } = game.state;
+    const thermal = game.air.nearest(circle!.cx, glider.alt, time)!;
+    const core = game.air.core(thermal, time, glider.alt);
+    const at = (dx: number) => game.air.liftAt(core.x + dx, glider.alt, time, core.z);
+    const radius = circle!.radius!;
+    expect(radius).toBeLessThan(TUNING.circle.radius);
+    expect(log.lag).toBe(true);
+    expect(log.points[0].period).toBeLessThan(TUNING.circle.period);
+    expect(log.points[0].possible).toBeGreaterThan(0);
+    expect(log.points[0].possible).toBeCloseTo((at(-radius) + at(radius)) / 2);
+  });
 
   it('reicht vom Ausklinken bis zum Aufsetzen', () => {
     const last = log.points[log.points.length - 1];
@@ -176,6 +199,28 @@ describe('Auswertung echter Flüge', () => {
 });
 
 describe('Rat', () => {
+  it('trennt eine erfolglose Runde vom Verlust geradeaus und nennt den Ausweg', () => {
+    const points = build([
+      { s: 20, v: 50, up: -4, air: null },
+      { s: 31, up: -10, circling: true, air: null },
+      { s: 20, v: 50, up: -1, air: null },
+    ]);
+    const flight = analyse(real(points));
+    expect(flight.loss?.height).toBe(80);
+    expect(flight.circleLoss).toEqual({ km: 1, height: 310 });
+    expect(flight.gains).toEqual([{ air: null, gain: -310, metres: 0 }]);
+    expect(adviceFor({ ...flight, tipping: { km: 0, height: 1000, left: 2, passed: null } }).next).toMatch(/Kreisen bei km 1,0.*310 m.*verlasse den Kreis/);
+  });
+
+  it('zählt wechselnde Kreisweiten und berücksichtigt das verzögerte Vario', () => {
+    const circle = { circling: true, up: 1, lift: 2, possible: 10 };
+    const a = analyse(real(build([{ ...circle, s: 4, period: 2 }, { ...circle, s: 4, period: 4 }])));
+    expect(a.best?.turns).toBe(3);
+    expect(a.centring?.share).toBeCloseTo(0.2);
+    expect(adviceFor(a).next).toContain('wenn der Ton am höchsten ist');
+    expect(adviceFor(a, true).next).toContain('kurz vor dem höchsten Ton');
+  });
+
   it('nennt sinkende Luft nur, wenn sie gemessen wurde', () => {
     const flight = (lift?: number) => analyse(real(build([{ s: 200, v: 30, up: -1, lift: lift && 0 }, { s: 60, v: 30, up: -6, lift }, { s: 200, v: 30, up: -1, lift: lift && 0 }])));
     expect(adviceFor(flight(-5)).next).toMatch(/Luft kräftig sank/);

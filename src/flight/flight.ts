@@ -49,6 +49,11 @@ export function readVario(g: Glider, lag: boolean, dt: number): void {
 /** Ankunftshöhe über Grund bei bestem Gleiten, mit etwas Reserve für Sinken unterwegs. */
 export function arrivalHeight(g: Glider, distance: number, groundAlt: number): number {
   const { bestSpeed, reach } = performanceOf(g);
-  const energyHeight = Math.max(0, g.speed ** 2 - bestSpeed ** 2) / (2 * F.gravity);
-  return g.alt + energyHeight * 0.8 - distance / reach - groundAlt;
+  // Nach dem Kreisen kostet auch die Rückkehr zur besten Gleitfahrt Höhe.
+  // Überschüsse rechnen wir nur zum Teil an. Für den Tausch braucht es
+  // etwa zwei Sekunden Flugweg, direkt am Ziel zählt die aktuelle Höhe.
+  const energyHeight = (g.speed ** 2 - bestSpeed ** 2) / (2 * F.gravity);
+  const usable = energyHeight > 0 ? energyHeight * 0.8 : energyHeight;
+  const exchange = usable * clamp(distance / (2 * bestSpeed), 0, 1);
+  return g.alt + exchange - distance / reach - groundAlt;
 }

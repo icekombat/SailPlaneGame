@@ -43,42 +43,44 @@ export const seite: FlightLesson = {
   },
   steps: [
     { say: 'Du kreist immer linksherum. Manchmal steigt es aber auf der anderen Seite.', wait: 'ok', when: (game) => game.state.glider.x > 500 },
-    { say: 'Drück {action} und hör gut hin.', key: 'action', spot: 'vario', wait: 'key', wrong: 'Fast! Diesmal brauchst du {action}.', when: (game) => under(game, RIGHT) },
+    { say: 'Drück {action} und achte auf das Vario.', key: 'action', spot: 'vario', wait: 'key', wrong: 'Fast! Diesmal brauchst du {action}.', when: (game) => under(game, RIGHT) },
     {
-      say: 'Der Ton fällt: falsche Seite! Drück {side}.', key: 'side', spot: 'vario', wait: 'key', wrong: 'Fast! Diesmal brauchst du {side}.',
+      say: 'Zeiger und Ton fallen auf dieser Seite. Drück {side}.', key: 'side', spot: 'vario', wait: 'key', wrong: 'Fast! Diesmal brauchst du {side}.',
       when: (game) => (game.state.circle?.time ?? 0) > 1.2,
     },
-    { say: 'Jetzt steigt es, hörst du? Bleib im Kreis.', spot: 'vario', until: (game) => height(game) > HALF },
+    { say: 'Jetzt steigt es wieder. Bleib im Kreis.', spot: 'vario', until: (game) => height(game) > HALF },
     { say: 'Gut! Mit {exit} fliegst du weiter.', key: 'exit', wait: 'key', wrong: 'Fast! Zum Weiterfliegen brauchst du {exit}.' },
-    { say: 'Bei der nächsten Wolke hörst du selbst hin.', wait: 'ok', when: (game) => game.state.glider.x > LEFT.x - 900 },
+    { say: 'Bei der nächsten Wolke entscheidest du selbst.', wait: 'ok', when: (game) => game.state.glider.x > LEFT.x - 900 },
   ],
   progress: (game) => climbed(game, START, CLIMB),
   end: () => LEFT.x + 900,
   longest: 90,
   pilot: (game) => {
     const s = game.state;
+    let target = s.glider.x < RIGHT.x + 200 ? RIGHT : LEFT;
     return () => {
       const c = { ...NO_CONTROLS };
-      if (s.phase === 'flying') c.action = under(game, s.glider.x < RIGHT.x + 200 ? RIGHT : LEFT);
+      if (s.phase === 'flying') c.action = under(game, target);
       else if (s.phase === 'circling') {
         const first = circlingAt(game, RIGHT);
         if (s.circle!.time > 1.2 && !rightWay(game, first ? RIGHT : LEFT)) c.side = true;
         c.exit = first && height(game) > HALF;
+        if (c.exit) target = LEFT;
       }
       return c;
     };
   },
   failures: {
     past: 'Du bist an den Wolken vorbei. Kreise, sobald es steigt.',
-    ground: 'Unten angekommen! Fällt der Ton im Kreis, dreh andersherum.',
-    late: 'Das hat lange gedauert. Fällt der Ton, dreh andersherum.',
+    ground: 'Unten angekommen! Fällt der Zeiger im Kreis, dreh andersherum.',
+    late: 'Das hat lange gedauert. Fällt der Zeiger, dreh andersherum.',
   },
   coach: (game, action) => {
     const g = game.state.glider;
     for (const t of [RIGHT, LEFT])
       if (circlingAt(game, t)) {
-        if (game.state.circle!.time < 1.2) return 'Du kreist. Hör zu: Steigt der Ton oder fällt er?';
-        return rightWay(game, t) ? 'So ist es richtig. Bleib im Kreis' : 'Der Ton fällt: {side} dreht andersherum';
+        if (game.state.circle!.time < 1.2) return 'Du kreist. Steigt der Zeiger oder fällt er?';
+        return rightWay(game, t) ? 'So ist es richtig. Bleib im Kreis' : 'Der Zeiger fällt. Mit {side} drehst du andersherum';
       }
     const kreisen = circling(game, action);
     if (kreisen) return kreisen;

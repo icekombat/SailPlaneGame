@@ -17,9 +17,9 @@ const LATEST = (endHour + TURNAROUND - startHour) * secondsPerHour;
 const fields = (value: unknown) => (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
 const count = (v: unknown, from: number, to = 1e6): v is number => Number.isInteger(v) && (v as number) >= from && (v as number) <= to;
 
-function parseScore(value: unknown): TripScore | null {
+function parseScore(value: unknown, minDays = 1): TripScore | null {
   const { days, points } = fields(value);
-  return count(days, 1) && count(points, 0) ? { days, points } : null;
+  return count(days, minDays) && count(points, 0) ? { days, points } : null;
 }
 
 /** Die Etappen, die eine Reise bisher geschafft hat */
@@ -40,7 +40,8 @@ export function keepTrip(store: TourSave, trip: Trip | null): TourSave {
 function parseTrip(value: unknown): Trip | null {
   const { seed, level, day, time, stage, field, since, log, flight, counted, way } = fields(value);
   if (!count(seed, 0, 1e9) || !isLevel(level) || !Array.isArray(log) || !count(stage, 0, STAGES.length) || log.length !== stage) return null;
-  const done = log.map(parseScore);
+  // Ab der zweiten Etappe kann der Flugtag schon beim vorigen Ziel gezählt worden sein.
+  const done = log.map((entry, i) => parseScore(entry, i === 0 ? 1 : 0));
   if (done.some((entry) => !entry)) return null;
   const stages = done as StageLog[];
   // Wer mitten im Flug ein Ziel erreicht hat, zählt den laufenden Tag schon als verbraucht.

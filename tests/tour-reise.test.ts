@@ -3,7 +3,7 @@ import { REGIONS, REGION_IDS } from '../src/config/regions';
 import { TUNING } from '../src/config/tuning';
 import { Game } from '../src/core/game';
 import { keepTrip, parseSave } from '../src/tour/save';
-import { ALL_STAGES, FORKS, legsBefore, routeOf, STAGES, type StageId } from '../src/tour/stages';
+import { ALL_STAGES, FORKS, legsBefore, routeOf, STAGES } from '../src/tour/stages';
 import { abort, choose, isDone, newTrip, openForks, pass, score, takeOff, tripGame, type Trip } from '../src/tour/trip';
 import { ridgeOnLeg, regionOnLeg } from '../src/world/ridges';
 import { World } from '../src/world/world';
@@ -94,6 +94,17 @@ describe('Weiterfliegen über das Etappenziel', () => {
     expect(second.arrivals.map((a) => [a.stage.id, a.days])).toEqual([['waren', 0]]);
     expect(second.trip).toMatchObject({ stage: 2, field: 1 });
     expect(score(second.trip).days).toBe(1);
+    for (const trip of [second.trip, abort(second.trip).trip]) {
+      const saved = parseSave(JSON.parse(JSON.stringify({ trip })));
+      expect(saved.trip).toEqual(trip);
+      expect(saved.earned).toEqual(['nordholz', 'waren']);
+    }
+  });
+
+  it('akzeptiert null Tage weder für das erste Ziel noch für eine Bestleistung', () => {
+    const impossible = { days: 0, points: 999 };
+    const trip = { ...start, stage: 1, log: [impossible] };
+    expect(parseSave({ trip, best: { easy: impossible } })).toEqual({ trip: null, best: {}, earned: [] });
   });
 
   it('behält das Ziel auch, wenn der Flug danach abbricht oder die Seite neu lädt', () => {
@@ -173,13 +184,18 @@ describe('Abzweigungen', () => {
 });
 
 describe('Testpilot auf allen Wegen', () => {
-  const ways: StageId[][] = [[], ['luesse'], ['ballenstedt'], ['daun'], ['luesse', 'ballenstedt', 'daun']];
+  const ways = Array.from({ length: 2 ** FORKS.length }, (_, mask) =>
+    FORKS.filter((_, i) => mask & (1 << i)).map((fork) => fork.other.id));
 
-  it.each(ways)('kommt an (%s %s %s)', (...way) => {
-    for (const seed of [321, 77, 5]) {
-      const { trip } = travel(seed, 'easy', undefined, undefined, undefined, way.filter(Boolean));
+  it.each(ways.map((way) => ({ way })))('kommt an und kann den Abschluss wieder laden ($way)', ({ way }) => {
+    // Die drei zusätzlich geprüften Kombinationen genügen einmal.
+    for (const seed of way.length === 2 ? [321] : [321, 77, 5]) {
+      const { trip } = travel(seed, 'easy', undefined, undefined, undefined, way);
       expect(isDone(trip), `Seed ${seed}`).toBe(true);
       expect(score(trip).days).toBeLessThan(25);
+      const saved = parseSave(JSON.parse(JSON.stringify({ trip })));
+      expect(saved.trip?.log).toEqual(trip.log);
+      expect(saved.earned).toEqual(routeOf(way).map((stage) => stage.id));
     }
   }, 120000);
 });

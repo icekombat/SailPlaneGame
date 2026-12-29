@@ -4,7 +4,7 @@ import type { Surface } from '../world/world';
 
 export type Phase = 'ready' | 'launch' | 'flying' | 'circling' | 'rollout' | 'finished';
 
-/** Was der Spieler gerade will. `action`, `exit` und `dump` gelten nur für einen Schritt. */
+/** Nur Knüppel und Bremsklappen wirken beim Halten. Alles andere gilt für einen Schritt. */
 export interface Controls {
   /** -1 = Nase runter, 1 = Nase hoch */
   stick: number;

@@ -127,9 +127,8 @@ export const speed: FlightLesson = {
   keys: ['up', 'down'],
   steps: [
     { say: 'Die gelbe Linie zeigt, wo du unten ankommst. Wir probieren drei Tempos.', spot: 'live', wait: 'ok' },
-    { say: 'Flieg langsam: Halte {up}. Wo endet die Linie jetzt?', key: 'up', spot: 'live', wait: 'key', wrong: 'Fast! Langsam wirst du mit {up}.', until: flags(1) },
-    // Ohne Anhalten: Man hält ja gerade noch die andere Taste.
-    { say: 'Das Fähnchen steckt! Jetzt schnell: Halte {down}.', key: 'down', spot: 'live', until: flags(2) },
+    { say: 'Flieg langsam: Halte {up}. Wo endet die Linie jetzt?', key: 'up', spot: 'live', wait: 'key', keepPressed: true, wrong: 'Halte {up} gedrückt, bis das erste Fähnchen steckt.', until: flags(1) },
+    { say: 'Das Fähnchen steckt! Jetzt schnell: Halte {down}.', key: 'down', spot: 'live', wait: 'key', keepPressed: true, wrong: 'Lass {up} los. Halte {down}, bis das zweite Fähnchen steckt.', until: flags(2) },
     {
       say: 'Und jetzt lass einfach los. Schau auf die Linie.',
       spot: 'live',

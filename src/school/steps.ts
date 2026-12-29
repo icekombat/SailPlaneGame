@@ -21,6 +21,8 @@ export interface Step {
   key?: Key;
   spot?: Spot;
   wait?: 'ok' | 'key' | 'answer';
+  /** Bei frühem Loslassen erneut anhalten, wenn der Schritt sonst nicht zu schaffen ist. */
+  keepPressed?: boolean;
   options?: readonly string[];
   /** Nummer der richtigen Antwort */
   right?: number;
@@ -55,6 +57,7 @@ export class Guide {
   private begun = false;
   private waiting = false;
   private seconds = 0;
+  private released = 0;
   /** Tasten, die beim Anhalten noch gedrückt waren. Sie sind kein Fehler, bis man sie loslässt. Null: noch nicht nachgesehen. */
   private held: readonly Key[] | null = null;
   /** Zuletzt falsch geantwortet oder gedrückt. Zählt hoch, damit die Anzeige jeden Fehler bemerkt. */
@@ -87,6 +90,7 @@ export class Guide {
     this.begun = true;
     this.waiting = step.wait !== undefined;
     this.seconds = 0;
+    this.released = 0;
     this.mistakes = 0;
     this.held = null;
     this.onBegin();
@@ -101,6 +105,8 @@ export class Guide {
 
   private go(): void {
     this.waiting = false;
+    this.mistakes = 0;
+    this.released = 0;
     if (!this.steps[this.index].until) this.next();
   }
 
@@ -109,7 +115,11 @@ export class Guide {
     const { step } = this;
     if (!step || !this.waiting) return c;
     this.held = (this.held ?? KEYS).filter((k) => pressed(c, k));
-    if (step.wait === 'key' && pressed(c, step.key!)) {
+    // Bei einem kurzen Tipp kann die Taste vor dem nächsten Bild schon wieder oben sein.
+    // Zum Verstellen des Kreises genügt der Impuls, zum Halten im Geradeausflug nicht.
+    const adjusted = this.game.rules.widths && this.game.state.phase === 'circling' &&
+      ((step.key === 'up' && c.nudge === -1) || (step.key === 'down' && c.nudge === 1));
+    if (step.wait === 'key' && (pressed(c, step.key!) || adjusted)) {
       this.go();
       return c;
     }
@@ -136,13 +146,20 @@ export class Guide {
   }
 
   /** Nach jedem Rechenschritt aufrufen. */
-  advance(dt: number): void {
+  advance(dt: number, controls: Controls): void {
     const { step } = this;
     // Der Tastendruck eben kann schon den nächsten Schritt begonnen haben, und der wartet selbst auf etwas.
     if (this.waiting) return;
     if (step) {
       this.seconds += dt;
       if (!step.until || step.until(this.game, this.seconds)) this.next();
+      else if (step.keepPressed && step.wait === 'key' && step.key) {
+        this.released = pressed(controls, step.key) ? 0 : this.released + dt;
+        if (this.released >= 0.6) {
+          this.waiting = true;
+          this.mistakes++;
+        }
+      }
     } else this.look();
   }
 }

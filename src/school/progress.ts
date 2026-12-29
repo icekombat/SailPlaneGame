@@ -31,6 +31,18 @@ export function stateOf(id: LessonId, learned: Learned): LessonState {
 /** Die nächste Lektion auf dem Lernweg, null am Ende */
 export const nextLesson = (learned: Learned): LessonId | null => ORDER.find((id) => !passed(id, learned)) ?? ORDER.find((id) => !learned.done.has(id)) ?? null;
 
+/** Innerhalb der freiwilligen Übungen zuerst die nächste offene Übung anbieten. */
+export function afterLesson(id: LessonId, learned: Learned, success: boolean): LessonId | null {
+  if (isAdvanced(id)) {
+    if (!success) return null;
+    return ADVANCED.find((l) => stateOf(l.id, learned) === 'open')?.id ?? nextLesson(learned);
+  }
+  if (success) return nextLesson(learned);
+  const index = ORDER.indexOf(id);
+  const following = index >= 0 && ORDER[index + 1];
+  return following && stateOf(following, learned) === 'open' ? following : null;
+}
+
 /** Welche Lektion noch fehlt, bevor diese aufgeht */
 export const missingBefore = (id: LessonId, learned: Learned): LessonId | null => ORDER.slice(0, ORDER.indexOf(id)).find((before) => !passed(before, learned)) ?? null;
 

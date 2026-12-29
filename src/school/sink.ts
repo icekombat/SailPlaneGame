@@ -53,8 +53,8 @@ const inside = (game: Game, from: number) => x(game) > from && Math.abs(offset(g
 const between = (game: Game, from: number, clear: number) => x(game) > from && Math.abs(offset(game, SINK)) > clear;
 
 const ANSWERS = ['Ja, ich steige', 'Nein, ich sinke'] as const;
-const LISTEN = 'Hör noch mal: Piept es hell, steigst du.';
-const QUIET = 'Kein Piepen, der Zeiger hängt unten. Also sinkst du.';
+const LISTEN = 'Die Zahl hat ein Plus. Du steigst und kannst ein helles Piepen hören.';
+const QUIET = 'Die Zahl hat ein Minus. Der Zeiger hängt unten, du sinkst.';
 const question = (say: string, up: boolean, when: (game: Game) => boolean) =>
   ({ say, spot: 'vario', wait: 'answer', options: ANSWERS, right: up ? 0 : 1, wrong: up ? LISTEN : QUIET, when }) as const;
 
@@ -77,12 +77,12 @@ export const sink: FlightLesson = {
   steps: [
     { say: 'Schau auf die Höhe: Du sinkst langsam. Das ist beim Segelfliegen ganz normal.', spot: 'alt', wait: 'ok', when: (game) => game.state.time > 4 },
     { say: 'Siehst du die leuchtende Luft? Dort steigt sie nach oben, flieg hindurch.', until: (game) => inside(game, SINK.first - SINK.gap / 2) },
-    { say: 'Hörst du den hellen Ton? Der Zeiger geht hoch, du steigst.', spot: 'vario', wait: 'ok' },
+    { say: 'Der Zeiger geht hoch, die Zahl hat ein Plus. Du steigst und hörst mit Ton ein helles Piepen.', spot: 'vario', wait: 'ok' },
     {
       say: 'Und jetzt? Schau auf den Zeiger.', spot: 'vario', wait: 'answer', options: ['Ich steige', 'Ich sinke'], right: 1,
       wrong: 'Schau genau: Der Zeiger zeigt nach unten.', when: (game) => between(game, SINK.first, 750),
     },
-    question('Jetzt leuchtet die Luft nicht mehr. Hör hin: Steigst du gerade?', true, (game) => inside(game, SINK.first + SINK.gap / 2)),
+    question('Jetzt leuchtet die Luft nicht mehr. Steigst du gerade?', true, (game) => inside(game, SINK.first + SINK.gap / 2)),
     question('Und jetzt? Steigst du gerade?', false, (game) => between(game, SINK.first + SINK.gap, 900)),
     question('Letzte Frage: Steigst du gerade?', true, (game) => inside(game, SINK.first + 1.5 * SINK.gap)),
   ],
@@ -98,6 +98,6 @@ export const sink: FlightLesson = {
     const fast = g.speed / performanceOf(g).bestSpeed;
     if (fast > 1.3) return 'Lass {down} los: Dann sinkst du viel langsamer';
     if (fast < 0.8) return 'Lass {up} los: So fliegst du am ruhigsten';
-    return g.reading > 4 ? 'Es piept: Du steigst!' : g.reading > -10 ? 'Fast still: Du hältst gerade deine Höhe' : 'Kein Piepen: Du sinkst ein wenig';
+    return g.reading > 4 ? 'Ein Plus! Du steigst.' : g.reading > -10 ? 'Du hältst gerade deine Höhe' : 'Ein Minus. Du sinkst ein wenig.';
   },
 };

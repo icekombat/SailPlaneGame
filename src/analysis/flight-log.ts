@@ -12,6 +12,8 @@ export interface FlightPoint {
   /** Höhe über dem Meer */
   alt: number;
   circling: boolean;
+  /** Aktuelle Umlaufzeit bei verstellbarer Kreisweite */
+  period?: number;
   /** Geländehöhe an dieser Stelle */
   ground?: number;
   /** Fahrt gegenüber der Luft. Ohne sie zählt Hochziehen als Steigen. */
@@ -48,6 +50,8 @@ export const REAL_SCALE: FlightScale = { climbToMs: 1, gravity: 9.81, circle: 25
 export interface FlightLog {
   points: readonly FlightPoint[];
   scale: FlightScale;
+  /** Bei trägem Vario muss man dem Ton vorgreifen. */
+  lag?: boolean;
   /** Hier beginnt die Kilometerzählung, sonst am ersten Punkt */
   origin?: number;
   /** Orte für das Höhenprofil, nach x sortiert */
