@@ -27,12 +27,12 @@ const slow = (seconds: number): Hands => {
   return (run) => {
     student ??= createStudent(run);
     const now = student();
-    // Steht das Spiel, schaut man erst und drückt dann.
+    // Steht das Spiel, schaut man erst und drückt dann, und hält, bis es weiterläuft.
     if (run.guide?.frozen) {
       if (waited++ < delay) return NO_CONTROLS;
-      waited = 0;
       return now;
     }
+    waited = 0;
     seen.push(now);
     const late = seen[seen.length - 1 - delay] ?? NO_CONTROLS;
     const c = { ...late, action: late.action && !last.action, exit: late.exit && !last.exit };

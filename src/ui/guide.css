@@ -21,6 +21,10 @@ body.waiting #guide-key kbd { animation: key 0.7s ease-in-out infinite alternate
 #guide-key.hold span { padding: 3px 12px; border-radius: 20px; background: #ffd36b; }
 #guide-key.down kbd { translate: 0 5px; background: #ffd36b; box-shadow: 0 1px 0 var(--ink); }
 @keyframes key { to { background: #ffd36b; scale: 1.08; } }
+/* Antippen genügt nicht: Die Taste füllt sich, solange man sie hält. */
+#guide-key.insist span, #guide-key.insist kbd, .pad button.lit.insist { background-image: linear-gradient(#6fd17f, #6fd17f); background-repeat: no-repeat; background-position: left bottom; transition: background-size 0.15s linear; }
+#guide-key.insist span { padding: 4px 14px; border: 2px solid var(--ink); border-radius: 20px; background-color: #ffd36b; background-size: calc(var(--charge) * 100%) 100%; }
+body.waiting #guide-key.insist kbd { animation: none; background-color: #fff; background-size: 100% calc(var(--charge) * 100%); }
 
 #guide button { border: 0; border-radius: 12px; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
 #guide button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
@@ -81,6 +85,7 @@ body.guided #hint { display: none; }
   #guide-key span { padding: 3px 12px; border-radius: 20px; background: #ffd36b; }
   /* Der echte Knopf leuchtet und bekommt einen Zeiger. */
   .pad button.lit { position: relative; outline-offset: 4px; background: #ffd36b; color: var(--ink); }
+  .pad button.lit.insist { background-color: #ffd36b; background-size: 100% calc(var(--charge) * 100%); }
   /* Er zeigt von der Seite, darüber stehen die Blase und oft ein zweiter Knopf. */
   .pad button.lit::after { content: ''; position: absolute; right: calc(100% + 6px); top: 50%; width: 15px; height: 30px; translate: 0 -50%; background: #ffd36b; clip-path: polygon(0 0, 0 100%, 100% 50%); filter: drop-shadow(0 0 3px #000); animation: point 0.5s ease-in-out infinite alternate; pointer-events: none; }
   .pad:first-child button.lit::after { left: calc(100% + 6px); right: auto; clip-path: polygon(100% 0, 100% 100%, 0 50%); animation-name: point-side; }
@@ -110,6 +115,7 @@ body.guided #hint { display: none; }
   #guide.shake, .lit, body.waiting #guide-key kbd, #guide-line .over, .pad button.lit::after { animation: none; }
   #guide-praise { animation: none; }
   #shade { transition: none; }
+  #guide-key.insist span, #guide-key.insist kbd, .pad button.lit.insist { transition: none; }
 }
 /* Wörter wie „Wolkenthermik“ kommen erst in den Lektionen selbst. */
 body.lesson #weather { display: none; }

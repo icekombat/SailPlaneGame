@@ -25,6 +25,8 @@ let earned = false;
 let praiseTimer = 0;
 let praised = 0;
 let target: HTMLElement | null = null;
+/** Der echte Knopf am Handy, der zum Schritt gehört */
+let button: HTMLElement | null = null;
 /** Beginnt dieser Schritt auf dem zweiten Platz? */
 let elsewhere = false;
 const upright = matchMedia('(pointer: coarse) and (orientation: portrait)');
@@ -36,9 +38,10 @@ function spotOf(spot: Spot): HTMLElement | null {
 }
 
 function mark(step: Step | null): void {
-  for (const old of document.querySelectorAll('.lit')) old.classList.remove('lit', 'hold');
+  for (const old of document.querySelectorAll('.lit')) old.classList.remove('lit', 'hold', 'insist');
+  button = null;
   if (step?.key && touch) {
-    const button = document.querySelector(step.key === 'flap' ? BUTTONS[step.key] : `#touch ${BUTTONS[step.key]}`);
+    button = document.querySelector(step.key === 'flap' ? BUTTONS[step.key] : `#touch ${BUTTONS[step.key]}`) as HTMLElement | null;
     button?.classList.add('lit');
     button?.classList.toggle('hold', holds(step));
   }
@@ -68,11 +71,12 @@ function dots(index: number, count: number): void {
   }));
 }
 
-function show(run: LessonRun, step: Step, mistakes: number, fresh: boolean): void {
+function show(run: LessonRun, step: Step, mistakes: number, fresh: boolean, insists: boolean): void {
   const box = el('guide');
   const circling = run.game.state.phase === 'circling';
   const failed = mistakes > 0;
-  const say = failed ? step.wrong ?? 'Nicht ganz. Versuch es noch einmal.' : step.say;
+  // Wer nur antippt, hört deutlicher als beim ersten Mal, worauf es ankommt.
+  const say = insists ? `Nicht tippen! Lass {${step.key}} gedrückt, bis ich Bescheid sage.` : failed ? step.wrong ?? 'Nicht ganz. Versuch es noch einmal.' : step.say;
   box.dataset.mood = failed ? 'help' : !el('guide-praise').hidden ? 'praise' : 'explain';
   el('guide-say').replaceChildren(...keyNodes(say, circling));
   const cap = el('guide-key');
@@ -151,6 +155,8 @@ function place(plane: { x: number; y: number }, still: boolean, waiting: boolean
 export function updateGuide(run: LessonRun | null, plane: { x: number; y: number }, paused = false): void {
   const guide = run?.guide ?? null;
   const step = guide?.step ?? null;
+  // Im Stillstand läuft keine Spielzeit, das Halten misst deshalb die Uhr des Browsers.
+  if (guide) guide.clock ??= () => performance.now() / 1000;
   const mistakes = guide?.mistakes ?? 0;
   const index = guide?.position.index ?? 0;
   const waiting = !!guide?.frozen && !!step;
@@ -175,7 +181,7 @@ export function updateGuide(run: LessonRun | null, plane: { x: number; y: number
     }
     if (step) {
       dots(index, guide!.position.count);
-      show(run!, step, mistakes, fresh);
+      show(run!, step, mistakes, fresh, guide!.insists);
     } else el('guide-live').textContent = '';
   }
   if (step) place(plane, paused && !waiting, waiting);
@@ -192,10 +198,16 @@ export function updateGuide(run: LessonRun | null, plane: { x: number; y: number
     // Unter dem Tastenbild steht, was damit zu tun ist.
     const held = !waiting && holds(step);
     el('guide-key').classList.toggle('down', held);
-    const text = holds(step) ? (held ? 'weiter halten' : 'gedrückt halten') : touch ? 'antippen' : 'drücken';
+    const insists = guide!.insists;
+    const text = insists ? 'halten, nicht tippen' : holds(step) ? (held ? 'weiter halten' : 'gedrückt halten') : touch ? 'antippen' : 'drücken';
     const label = el('guide-key').querySelector('span')!;
     const full = touch ? `„${keyName(step.key, run!.game.state.phase === 'circling')}“ ${text}` : text;
     if (label.textContent !== full) label.textContent = full;
+    // Beim Halten füllt sich die Taste, beim Loslassen leert sie sich.
+    for (const e of [el('guide-key'), button]) {
+      e?.classList.toggle('insist', insists);
+      e?.style.setProperty('--charge', String(guide!.charge));
+    }
   }
   shade.style.setProperty('--x', `${plane.x}px`);
   shade.style.setProperty('--y', `${plane.y}px`);
