@@ -143,6 +143,35 @@ export const SCRIPT: Record<LessonId, Script> = {
     rule: 'Schwer durch die Strecke, leicht durch den Aufwind.',
     words: [{ word: 'Wasserballast', means: 'Wasser im Flügel, das man jederzeit ablassen kann.' }],
   },
+  // --- Sicher unterwegs, freiwillig ---
+  langsam: {
+    name: 'Zu langsam',
+    idea: 'Ein Fahrrad kippt, wenn du fast stehst. Auch dein Flugzeug braucht genug Tempo.',
+    goal: 'Spür das Schütteln und werde rechtzeitig schneller',
+    rule: 'Schüttelt es, bist du zu langsam. Lass los oder nimm die Nase runter.',
+    words: [{ word: 'Strömungsabriss', means: 'Die Luft löst sich vom Flügel. Er trägt kaum noch, und du sinkst.' }],
+  },
+  acker: {
+    name: 'Außenlandung',
+    idea: 'Wird der Tank leer, suchst du früh einen Parkplatz. Beim Segelfliegen ist das ein Feld.',
+    goal: 'Such dir ein gutes Feld und lande weich',
+    rule: 'Such früh ein freies Feld. Wald, Wasser und Häuser meidest du.',
+    words: [{ word: 'Außenlandung', means: 'Landen auf einem Feld statt auf einem Flugplatz. Das gehört dazu.' }],
+  },
+  lesen: {
+    name: 'Wolken lesen',
+    idea: 'Eine Seifenblase wächst, schillert und platzt. Auch Wolken leben nur eine Weile.',
+    goal: 'Nimm die junge Wolke und steig auf 1000 m',
+    rule: 'Junge Wolken wachsen noch. Zerrupfte Wolken sind vorbei.',
+    words: [{ word: 'Zerfallen', means: 'Die Wolke franst aus. Darunter steigt dann nichts mehr.' }],
+  },
+  schauer: {
+    name: 'Regen voraus',
+    idea: 'Ein Schneeschieber drückt den Schnee vor sich hoch. Regen macht das mit der warmen Luft.',
+    goal: 'Hol dir vor dem Regen Höhe und komm heil vorbei',
+    rule: 'Vor dem Regen steigt es, darin geht es abwärts. Hol dir vorher Höhe.',
+    words: [{ word: 'Gewitter', means: 'Regen mit Blitz und Sturm. Davon halten echte Piloten weiten Abstand.' }],
+  },
   // --- Für Fortgeschrittene, zählt extra ---
   weite: {
     name: 'Kreis verstellen',
@@ -199,6 +228,8 @@ export const JARGON: ReadonlyArray<readonly [RegExp, LessonId | null]> = [
   [/Flächenbelastung/, 'loading'],
   [/Polare/, 'speed'],
   [/[Bb]allast/, 'ballast'],
+  [/Strömung/, 'langsam'],
+  [/Außenlandung/, 'acker'],
   // Das braucht in der Flugschule niemand.
-  [/MacCready|kg\/m²|\bm\/s\b|Strömung|auskurbel|\bLee\b|\bLuv\b|Abwind/, null],
+  [/MacCready|kg\/m²|\bm\/s\b|auskurbel|\bLee\b|\bLuv\b|Abwind/, null],
 ];

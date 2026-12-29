@@ -1,5 +1,5 @@
 import { isFlight, type LessonId } from './lesson';
-import { ADVANCED, EXTRAS, LESSONS } from './lessons';
+import { ADVANCED, EXTRAS, GROUPS, LESSONS } from './lessons';
 import type { Key } from './steps';
 
 /** Was jemand in der Flugschule schon hinter sich hat */
@@ -35,7 +35,8 @@ export const nextLesson = (learned: Learned): LessonId | null => ORDER.find((id)
 export function afterLesson(id: LessonId, learned: Learned, success: boolean): LessonId | null {
   if (isAdvanced(id)) {
     if (!success) return null;
-    return ADVANCED.find((l) => stateOf(l.id, learned) === 'open')?.id ?? nextLesson(learned);
+    const own = GROUPS.find((g) => g.lessons.some((l) => l.id === id))!.lessons;
+    return [...own, ...ADVANCED].find((l) => stateOf(l.id, learned) === 'open')?.id ?? nextLesson(learned);
   }
   if (success) return nextLesson(learned);
   const index = ORDER.indexOf(id);

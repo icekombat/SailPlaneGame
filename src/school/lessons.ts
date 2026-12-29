@@ -19,6 +19,10 @@ import { weg } from './weg';
 import { weite } from './weite';
 import { seite } from './seite';
 import { klappen } from './klappen';
+import { langsam } from './langsam';
+import { acker } from './acker';
+import { lesen } from './lesen';
+import { schauer } from './schauer';
 
 export * from './lesson';
 
@@ -40,8 +44,12 @@ export const CHAPTERS: readonly Chapter[] = [
 
 export const LESSONS: readonly Lesson[] = CHAPTERS.flatMap((c) => c.lessons);
 
-/** Für die höheren Stufen: freiwillig, nach dem Alleinflug offen, zählt extra. */
-export const ADVANCED: readonly Lesson[] = [weg, weite, seite, klappen];
+/** Freiwillig, nach dem Alleinflug offen, zählt extra. Jede Gruppe ist ein eigenes Feld auf der Schultafel. */
+export const GROUPS: ReadonlyArray<{ name: string; note: string; lessons: readonly Lesson[] }> = [
+  { name: 'Sicher unterwegs', note: 'Für jeden Flug', lessons: [langsam, acker, lesen, schauer] },
+  { name: 'Für Fortgeschrittene', note: 'Für höhere Stufen', lessons: [weg, weite, seite, klappen] },
+];
+export const ADVANCED: readonly Lesson[] = GROUPS.flatMap((g) => g.lessons);
 
 /** Freiwillige Zugaben. Sie öffnen sich mit der genannten Lektion und zählen nicht zum Fortschritt. */
 export const EXTRAS: ReadonlyArray<{ lesson: Lesson; after: Lesson }> = [{ lesson: numbers, after: loading }];

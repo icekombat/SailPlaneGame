@@ -1,11 +1,11 @@
 import { expect } from 'vitest';
 import type { Game } from '../src/core/game';
 import { NO_CONTROLS, type Controls } from '../src/core/state';
-import { isFlight, LESSONS, type FlightLesson, type Lesson } from '../src/school/lessons';
+import { ADVANCED, isFlight, LESSONS, type FlightLesson, type Lesson } from '../src/school/lessons';
 import { createStudent, LessonRun } from '../src/school/run';
 import { JARGON } from '../src/school/script';
 
-const ORDER = LESSONS.map((l) => l.id);
+const ORDER = [...LESSONS, ...ADVANCED].map((l) => l.id);
 /** Höchstens so viele Wörter je Satz, sonst liest es im Flug niemand. */
 const WORDS = 14;
 
