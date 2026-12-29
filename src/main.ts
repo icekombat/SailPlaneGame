@@ -10,7 +10,11 @@ import { CLUB, isPlaneId, PLANES } from './config/planes';
 import { isRegion, REGION_IDS, regionForDay, REGIONS, type RegionId } from './config/regions';
 import { TUNING } from './config/tuning';
 import { Game } from './core/game';
-import type { Controls, RunResult } from './core/state';
+import { NO_CONTROLS, type Controls, type RunResult } from './core/state';
+import { newCode } from './net/protocol';
+import { lastCode, onlinePossible } from './online/connection';
+import { OnlineSession, type OnlineRoute } from './online/session';
+import { fillRoom, initLobby, invited, loadName, readEntry, REFUSALS, setInvite, showConnecting, showCountdown, showEntry } from './ui/lobby';
 import { heldControls, Input } from './input/input';
 import { allSeen, allSeenIn, SightWatcher, sightsSeenIn } from './meta/sights';
 import { BADGES, BadgeWatcher, tourDone, type BadgeId } from './meta/badges';
@@ -24,7 +28,7 @@ import { realGhost, type RealFlight } from './meta/real-flights';
 import { ADVANCED, CHAPTERS, EXTRAS, isFlight, LESSONS, lessonGame, type Lesson, type Outcome } from './school/lessons';
 import { afterLesson, covers, EXAM, stateOf, type Learned } from './school/progress';
 import { createStudent, LessonRun } from './school/run';
-import { Race, type Racer } from './race/race';
+import { raceAgainstPilots, type Race, type Racer } from './race/race';
 import { STAGES } from './tour/stages';
 import type { BaseView } from './render/base/airfield';
 import { NOTHING, TROPHY_POINTS, TUB_BADGES, type Memories } from './render/base/memories';
@@ -74,8 +78,10 @@ interface Route {
   aircraft?: Aircraft;
   /** Echter Flug, der als Geist mitfliegt */
   rival?: RealFlight;
-  /** Gegen Testpiloten, ohne Wertung */
+  /** Gegen Testpiloten oder Freunde, ohne Wertung */
   race?: boolean;
+  /** Mit Freunden fliegen alle auf der Stufe der Lobby. */
+  level?: Level;
 }
 
 /** Mit ?seed=123 lässt sich dieselbe Strecke immer wieder fliegen. */
@@ -142,7 +148,7 @@ let badges: BadgeWatcher | null = null;
 let sights: SightWatcher | null = null;
 let newBadges: BadgeId[] = [];
 /** Vom Titel aus geöffnete Seite */
-let page: 'badges' | 'info' | 'free' | 'planes' | 'school' | 'lesson' | 'workshop' | 'lesson-end' | 'tour' | 'tour-stage' | 'import' | 'report' | 'stage-report' | 'race' | 'offer' | null = null;
+let page: 'badges' | 'info' | 'free' | 'planes' | 'school' | 'lesson' | 'workshop' | 'lesson-end' | 'tour' | 'tour-stage' | 'import' | 'report' | 'stage-report' | 'race' | 'lobby' | 'offer' | null = null;
 /** Der Start, der auf die Antwort zum Angebot einer Lektion wartet */
 let offeredStart: (() => void) | null = null;
 /** Laufende oder gerade erklärte Lektion */
@@ -153,19 +159,26 @@ let run: LessonRun | null = null;
 let race: Race | null = null;
 /** Wem man nach der eigenen Landung zuschaut */
 let watched: Racer | null = null;
+/** Lobby mit Freunden, solange man darin ist */
+let online: OnlineSession | null = null;
 let paused = false;
+/** Online hält das Menü nichts an, es nimmt nur die Hände vom Knüppel. */
+let menuOpen = false;
 let rest = 0;
 
-function createGame({ seed, weather, region, custom, aircraft }: Route): Game {
+/** Stufe des laufenden Flugs, sie kann online eine andere sein als die eigene. */
+const levelOf = (r: Route): Level => r.level ?? level;
+
+function createGame({ seed, weather, region, custom, aircraft, ...rest }: Route): Game {
   const { plane, wet } = aircraft ?? CLUB_AIRCRAFT;
-  return new Game(seed, weather, LEVELS[level].rules, REGIONS[region], planeOf(plane), wet, custom);
+  return new Game(seed, weather, LEVELS[rest.level ?? level].rules, REGIONS[region], planeOf(plane), wet, custom);
 }
 
 function prepare(next: Route): void {
   route = next;
   lesson = null;
   run = null;
-  attach(createGame(route), level);
+  attach(createGame(route), levelOf(route));
   // Die Jahreszeit gibt es nur im freien Flug, attach stellt sonst den Sommer ein.
   if (!route.day && !route.rival) setSeason(pickedSeason());
   game.events.on('finished', ({ result }) => finish(result));
@@ -212,7 +225,7 @@ function watchRacer(who: Racer | undefined): void {
     watched = who;
     // Wer schon einmal im Bild war, meldete sich sonst doppelt.
     who.game.events.clear();
-    attach(who.game, level);
+    attach(who.game, levelOf(route));
     if (!route.day) setSeason(pickedSeason());
     renderer.setCompanions(race.racers.filter((r) => r !== who));
     renderer.camera.snap();
@@ -226,7 +239,7 @@ function openRaceTable(): void {
   if (!race) return;
   page = 'race';
   showWatching(null);
-  showRaceTable(race);
+  showRaceTable(race, nextHost());
   input.clear();
 }
 
@@ -235,20 +248,131 @@ function nextRacer(): void {
   watchRacer(flying[(flying.indexOf(watched!) + 1) % Math.max(1, flying.length)]);
 }
 
+// --- Mit Freunden ---
+
+/** Wer online die nächste Runde startet: ein Name, leer für einen selbst, null ohne Lobby */
+function nextHost(): string | null {
+  if (!race?.online || !online?.lobby || online.stranded) return null;
+  return online.connection.isHost ? '' : online.lobby.players.find((p) => p.id === online!.lobby!.host)?.name ?? null;
+}
+
+function openLobby(code: string | null = null, note = '', keep = false): void {
+  if (!onlinePossible) return openTitle();
+  if (online?.stranded) {
+    online = null;
+    setInvite(null);
+    note = REFUSALS.lost;
+  }
+  prepare(freeRoute(randomSeed()));
+  page = 'lobby';
+  if (online?.lobby) fillRoom(online);
+  else showEntry(code, note, keep);
+  input.clear();
+}
+
+function enterLobby(code: string, name: string, create: boolean): void {
+  showConnecting();
+  const session = new OnlineSession(code, name, create, {
+    changed: () => {
+      if (session !== online) return;
+      setInvite(code);
+      if (page === 'lobby') fillRoom(session);
+      // Die Tafel zeigt sonst bis zu eine halbe Sekunde den alten Stand.
+      tableAt = 0;
+    },
+    begin: (next) => startOnline(session, next),
+    dropped: () => {
+      hud.toast('Diese Runde zählt für dich nicht mehr', 'bad', 3);
+      if (session.race === race) openRaceTable();
+    },
+    ended: (why) => {
+      if (session !== online) return;
+      // Fällt der Server mitten im Rennen aus, fliegt man erst zu Ende. Die Nachricht kommt in der Lobby.
+      if (why === 'lost' && race?.online) {
+        session.strand();
+        return hud.toast('Der Spielserver ist weg. Du kannst zu Ende fliegen.', 'bad', 4);
+      }
+      online = null;
+      showCountdown(null);
+      setInvite(null);
+      openLobby(null, REFUSALS[why], why === 'unknown' || why === 'full');
+    },
+    toast: (text, good) => hud.toast(text, good ? 'good' : 'bad', 2.2),
+  });
+  online = session;
+  if (import.meta.env.DEV) Object.assign(window, { online: session });
+}
+
+function startOnline(session: OnlineSession, { seed, region, weather, level: by, plane }: OnlineRoute): void {
+  takeoff.cancel();
+  showScreen(null);
+  page = null;
+  setPaused(false);
+  prepare({ seed, region, weather, day: null, race: true, level: by, aircraft: { plane, wet: false } });
+  practising = false;
+  checkpoint = null;
+  watch(by, false);
+  flightRecorder = new FlightRecorder(game);
+  flown = null;
+  ghost = null;
+  race = session.seat(game, () => createGame(route));
+  renderer.setCompanions(race.racers.slice(1));
+  if (import.meta.env.DEV) Object.assign(window, { race });
+  input.clear();
+}
+
+/** Zurück aus der Lobby auf den Platz */
+function leaveLobby(): void {
+  online?.leave();
+  online = null;
+  setInvite(null);
+  openTitle();
+  focusTitle('takeoff');
+}
+
+function chooseLobby(what: string): void {
+  if (what === 'open') return openLobby();
+  if (what === 'leave') return leaveLobby();
+  if (what === 'room') {
+    online?.quit();
+    return openLobby();
+  }
+  if (what === 'start') return online?.connection.start();
+  if (what.startsWith('kick-')) return online?.connection.kick(Number(what.slice(5)));
+  const entry = readEntry(what === 'join');
+  if (!entry || online) return;
+  enterLobby(what === 'join' ? entry.code! : newCode(Math.random), entry.name, what === 'create');
+}
+
+/** Rückstand des Rennens auf die gemeinsame Uhr. Vor dem Start zählt es nur herunter. */
+function onlineDue(): number {
+  if (!online || online.race !== race) return 0;
+  const left = online.countdown;
+  showCountdown(left > 0 ? left : null);
+  const was = game.state.phase;
+  const due = online.due();
+  if (was === 'ready' && game.state.phase !== 'ready') {
+    renderer.remember();
+    renderer.camera.snap();
+    input.clear();
+  }
+  return due;
+}
+
 let tableAt = 0;
 let wasOver = false;
 /** Hält Balken und Tafel aktuell, während die anderen weiterfliegen. */
 function updateRace(now: number): void {
-  updateRaceBar(race, game, LEVELS[level].aids.ring, now);
+  updateRaceBar(race, game, LEVELS[levelOf(route)].aids.ring, now);
   document.body.classList.toggle('race-table', page === 'race');
   if (!race) return;
   if (watched && !page && game.state.phase === 'finished') nextRacer();
   if (page !== 'race') return void (wasOver = race.over);
   if (now < tableAt && wasOver === race.over) return;
   tableAt = now + 500;
-  fillRaceTable(race);
+  fillRaceTable(race, nextHost());
   // „Zuschauen“ verschwindet, wenn der Letzte landet. Der Fokus zieht mit um.
-  if (race.over && !wasOver) focusRace(race);
+  if (race.over && !wasOver) focusRace();
   wasOver = race.over;
 }
 
@@ -385,7 +509,7 @@ function start(next: Route, from: Checkpoint | null = null): void {
     recorder = route.custom || route.race ? null : new GhostRecorder(game);
   }
   if (route.race) {
-    race = new Race(game, () => createGame(route));
+    race = raceAgainstPilots(game, () => createGame(route));
     renderer.setCompanions(race.racers.slice(1));
     if (import.meta.env.DEV) Object.assign(window, { race });
   }
@@ -408,11 +532,13 @@ function finish(result: RunResult): void {
   const { points } = result;
   const { day, rival, region, weather, seed, custom } = route;
   const { plane } = flownWith(route);
+  const by = levelOf(route);
   const flownPlane = plane === CLUB ? '' : planeName(plane);
   if (flightRecorder) {
     const log = flightRecorder.finish();
-    flown = { flight: { log, analysis: analyse(log) }, info: { region, weather, custom, seed, day, level, result, plane: flownPlane } };
+    flown = { flight: { log, analysis: analyse(log) }, info: { region, weather, custom, seed, day, level: by, result, plane: flownPlane } };
   }
+  if (race?.online) online?.finish(result);
   if (race) return openRaceTable();
   const common = { level, region, plane: flownPlane, best: loadBest(level, region, plane), badges: BADGES.filter((b) => newBadges.includes(b.id)) };
   const again = result.kind !== 'airfield' && checkpoint !== null && !day && !rival;
@@ -578,13 +704,16 @@ function closePage(): void {
     page = race ? 'race' : null;
     return closeReport(race ? 'race' : 'result');
   }
+  // Aus Versehen soll niemand die Lobby verlassen.
+  if (from === 'lobby' && online) return;
+  if (from === 'race' && race?.online) return race.over ? openLobby() : undefined;
   if (from === 'planes') return inHangar ? leaveHangar('hangar') : openFree('plane:list');
   if (from === 'import') return openFree('import');
   if (from === 'workshop') return openLesson(lesson!);
   if (from === 'lesson' || from === 'lesson-end') return openSchool();
   // Hinter der Flugschule kann noch die Landschaft einer Übung liegen.
   openTitle();
-  focusTitle(from === 'tour-stage' ? 'tour' : from === null || from === 'offer' || from === 'race' ? 'takeoff' : from);
+  focusTitle(from === 'tour-stage' ? 'tour' : from === null || from === 'offer' || from === 'race' || from === 'lobby' ? 'takeoff' : from);
 }
 
 function choose(choice: MenuChoice): void {
@@ -653,6 +782,10 @@ function choose(choice: MenuChoice): void {
     case 'leave':
       setPaused(false);
       if (tour.flying) return tour.abort();
+      if (race?.online) {
+        online?.quit();
+        return openLobby();
+      }
       if (lesson) return openSchool();
       openTitle();
       return focusTitle('takeoff');
@@ -660,6 +793,7 @@ function choose(choice: MenuChoice): void {
     case 'pilot':
     case 'pro': return chooseLevel(choice);
     default: {
+      if (choice.startsWith('lobby:')) return chooseLobby(choice.slice(6));
       if (choice.startsWith('tour:')) return tour.choose(choice);
       if (choice.startsWith('import:')) {
         const real = imports.choose(choice.slice(7));
@@ -674,6 +808,15 @@ function choose(choice: MenuChoice): void {
 }
 
 function setPaused(on: boolean): void {
+  if (race?.online) {
+    // Ohne laufenden Flug gibt es nichts zu unterbrechen.
+    const open = on && !page && !['ready', 'finished'].includes(game.state.phase);
+    if (menuOpen !== open) input.clear();
+    menuOpen = open;
+    paused = false;
+    return showPause(open, true);
+  }
+  menuOpen = false;
   if (paused !== on) input.clear();
   // Hinter der Tafel fliegen die anderen weiter.
   paused = on && page !== 'race' && game.state.phase !== 'ready' && game.state.phase !== 'finished';
@@ -683,19 +826,24 @@ function setPaused(on: boolean): void {
 /** Tasten, die nicht zum Fliegen gehören. */
 function handleMenuKeys(): void {
   if (input.take('mute')) hud.toast(sound.toggleMute() ? 'Ton aus' : 'Ton an', 'good');
-  if (watched && !page && !paused) {
+  if (watched && !page && !paused && !menuOpen) {
     if (input.take('action')) return openRaceTable();
     if (input.take('exit')) return nextRacer();
   }
   const { phase } = game.state;
   if (tour.flying && input.take('restart')) hud.toast('Auf der Reise gibt es keinen Neustart', 'bad', 2);
+  if (race?.online && input.take('restart')) hud.toast('Mit Freunden gibt es keinen Neustart', 'bad', 2);
   if (input.take('restart') && phase !== 'ready' && !page) return lesson ? flyLesson(lesson, false) : start(route);
   // Wer während der Vorführung eingreift, übernimmt selbst.
   if (run?.demo && lesson && !page && !paused && input.take('action')) return flyLesson(lesson, false);
-  if (input.take('pause')) page ? closePage() : setPaused(!paused);
+  if (input.take('pause')) page ? closePage() : setPaused(!paused && !menuOpen);
+  if (menuOpen && input.take('action')) return setPaused(false);
+  // Im Countdown steht das Flugzeug schon am Start, die Leertaste darf dort nichts öffnen.
+  if (race?.online && !page && phase === 'ready') return input.clear();
   if ((paused || page === 'race' || phase === 'ready' || phase === 'finished') && input.take('action')) {
     if (paused) setPaused(false);
-    else if (page === 'race') choose(race?.over ? 'again' : 'race:watch');
+    else if (page === 'race') choose(!race?.over ? 'race:watch' : !race.online ? 'again' : 'lobby:start');
+    else if (page === 'lobby') return;
     else if (page === 'free') choose('go');
     else if (page === 'tour' || page === 'tour-stage') tour.go();
     else if (page === 'lesson-end' && run?.canRewind && run.outcome !== 'done') choose('retry');
@@ -723,9 +871,10 @@ function frame(now: number): void {
   // Neulinge fliegen in den ersten Lektionen etwas langsamer. Wartet der Lehrer auf eine Taste, steht die Zeit ganz still.
   const pace = run && !page ? run.lesson.pace ?? 1 : 1;
   if (!paused) {
-    rest += dt * pace * hurry;
+    // Online gibt die gemeinsame Uhr vor, wie weit der Flug sein muss.
+    rest = race?.online ? onlineDue() : rest + dt * pace * hurry;
     if (rest >= TUNING.step) {
-      let controls = autopilot && run ? autopilot(run) : input.controls();
+      let controls = autopilot && run ? autopilot(run) : menuOpen ? NO_CONTROLS : input.controls();
       while (rest >= TUNING.step) {
         renderer.remember();
         if (run && !page) {
@@ -767,7 +916,7 @@ function frame(now: number): void {
   sound.update(game, dt, !paused);
   hud.update(game, dt, sound.muted);
   updateGuide(page ? null : run, renderer.planeAt, paused);
-  updateKeybar({ game, level, run: page ? null : run, flight: !page && !lesson && !watched });
+  updateKeybar({ game, level: levelOf(route), run: page ? null : run, flight: !page && !lesson && !watched });
   keepAwake(!paused && !page && game.state.phase !== 'ready' && game.state.phase !== 'finished');
   tour.updateHud();
   updateRace(now);
@@ -777,10 +926,13 @@ function frame(now: number): void {
 // In der Capture-Phase, weil Menüknöpfe die Taste nicht weiterreichen.
 for (const type of ['pointerup', 'keydown'] as const) addEventListener(type, () => sound.unlock(), true);
 
-addEventListener('blur', () => setPaused(true));
+// Online fliegt das Flugzeug auch hinter anderen Fenstern weiter, dort hilft kein Menü.
+addEventListener('blur', () => race?.online || setPaused(true));
+// In versteckten Tabs gibt es keine Bilder. So bleibt man trotzdem im Rennen.
+setInterval(() => document.hidden && race?.online && onlineDue(), 500);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
-    setPaused(true);
+    if (!race?.online) setPaused(true);
     sound.update(game, 0, false);
   } else if (game.state.phase === 'ready' && !lesson && page !== 'tour' && route.day && route.day !== dayKey(new Date())) {
     // Der Titel lag über Mitternacht offen.
@@ -791,8 +943,20 @@ document.addEventListener('visibilitychange', () => {
 document.getElementById('boot')?.remove();
 registerOffline();
 onMenu(choose);
+initLobby((settings) => online?.connection.set(settings));
+document.querySelector<HTMLElement>("[data-menu='lobby:open']")!.hidden = !onlinePossible;
 initRadio(sound);
 openTitle();
+/** Einladungslink, oder nach dem Neuladen zurück in dieselbe Lobby */
+function followInvite(): void {
+  const code = invited();
+  if (!code || !onlinePossible || online?.connection.code === code) return;
+  if (online) leaveLobby();
+  openLobby(code);
+  if (lastCode() === code && loadName()) enterLobby(code, loadName(), false);
+}
+followInvite();
+addEventListener('hashchange', followInvite);
 if (import.meta.env.DEV) {
   // ?auto=3 lässt den Musterschüler jede Lektion in dreifachem Tempo durch die echte Oberfläche fliegen.
   if (params.has('auto')) {

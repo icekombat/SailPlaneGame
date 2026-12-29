@@ -40,7 +40,7 @@ export class Companion implements LivePlane {
   /** In der Wolke verschwindet er wie das eigene Flugzeug auch. */
   clear(): number {
     const { air, state: { seed, time, glider: g } } = this.racer.game;
-    return clamp(1 - cloudAt(air, seed, g.x, g.alt, time, g.lane).fog * 1.2, 0, 1);
+    return clamp(1 - cloudAt(air, seed, g.x, g.alt, time, g.lane).fog * 1.2, 0, 1) * (this.racer.presence?.() ?? 1);
   }
 
   /** `lane`: Wolkenreihe des Flugzeugs in der Mitte. Wer in der anderen fliegt, ist blasser. */

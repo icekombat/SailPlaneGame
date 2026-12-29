@@ -1,4 +1,6 @@
-import type { HtmlTagDescriptor, Plugin } from 'vite';
+import type { IncomingMessage } from 'node:http';
+import type { Duplex } from 'node:stream';
+import { runnerImport, type HtmlTagDescriptor, type Plugin } from 'vite';
 
 /** Packt Skript und Stil in die index.html, damit das fertige Spiel auch per Doppelklick läuft. */
 export function singleFile(): Plugin {
@@ -48,3 +50,22 @@ export function shareTags(site: string | undefined): HtmlTagDescriptor[] {
 }
 
 export const sharePreview = (site: string | undefined): Plugin => ({ name: 'share-preview', apply: 'build', transformIndexHtml: () => shareTags(site) });
+
+type Upgrade = (request: IncomingMessage, socket: Duplex) => void;
+
+/** Lässt den Lobbyserver für „Mit Freunden“ beim Entwickeln und in der Vorschau mitlaufen. */
+export function lobbyServer(): Plugin {
+  let ready: Promise<Upgrade> | null = null;
+  const attach = (http: { on(type: 'upgrade', handler: Upgrade): unknown } | null) =>
+    void http?.on('upgrade', (request, socket) => {
+      if (!request.url?.startsWith('/lobby/')) return;
+      ready ??= runnerImport<{ upgrade: Upgrade }>('./server/local.ts').then(({ module }) => module.upgrade);
+      ready.then((upgrade) => upgrade(request, socket), () => socket.destroy());
+    });
+  return { name: 'lobby-server', configureServer: (server) => {
+      attach(server.httpServer);
+      // Geänderte Regeln gelten ab der nächsten Verbindung, offene Lobbys enden damit.
+      server.watcher.on('change', (file) => /[\\/](server|src[\\/]net)[\\/]/.test(file) && (ready = null));
+    },
+    configurePreviewServer: (server) => attach(server.httpServer) };
+}

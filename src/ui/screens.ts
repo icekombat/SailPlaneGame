@@ -25,7 +25,7 @@ const CRASHES: Record<Surface, string> = {
   airfield: 'Zu hart aufgesetzt: Kurz vor dem Boden abfangen.',
 };
 
-export type MenuChoice = 'takeoff' | 'hangar' | 'daily' | 'free' | 'badges' | 'info' | 'back' | 'again' | 'resume' | 'new' | 'title' | 'go' | 'surprise' | 'school' | 'fly' | 'demo' | 'workshop-done' | 'leave' | 'tour' | `tour:${string}` | 'import' | `import:${string}` | 'report' | 'share' | `race:${string}` | `plane:${string}` | `ballast:${string}` | `lesson:${LessonId}` | 'exam' | 'retry' | `answer:${number}` | Level | `region:${RegionId}` | `weather:${WeatherKind | 'any'}` | `custom:${string}` | `season:${string}`;
+export type MenuChoice = 'takeoff' | 'hangar' | 'daily' | 'free' | 'badges' | 'info' | 'back' | 'again' | 'resume' | 'new' | 'title' | 'go' | 'surprise' | 'school' | 'fly' | 'demo' | 'workshop-done' | 'leave' | 'tour' | `tour:${string}` | 'import' | `import:${string}` | 'report' | 'share' | `race:${string}` | `lobby:${string}` | `plane:${string}` | `ballast:${string}` | `lesson:${LessonId}` | 'exam' | 'retry' | `answer:${number}` | Level | `region:${RegionId}` | `weather:${WeatherKind | 'any'}` | `custom:${string}` | `season:${string}`;
 
 export interface TitleInfo {
   /** Was das startbereite Flugzeug fliegt */
@@ -93,7 +93,7 @@ export function onMenu(handler: (choice: MenuChoice) => void): void {
   });
 }
 
-const SCREENS = ['title', 'school', 'lesson', 'workshop', 'lesson-end', 'free', 'planes', 'tour', 'tour-stage', 'import', 'report', 'badges', 'levels', 'result', 'race', 'offer'] as const;
+const SCREENS = ['title', 'school', 'lesson', 'workshop', 'lesson-end', 'free', 'planes', 'tour', 'tour-stage', 'import', 'report', 'badges', 'levels', 'result', 'race', 'lobby', 'offer'] as const;
 
 /** Zeigt genau einen der Bildschirme, bei null nur das Spiel. */
 export function showScreen(name: (typeof SCREENS)[number] | null): void {
@@ -131,8 +131,11 @@ export function showFree(wish: Wish, best: number, seen: number, picked: MenuCho
   focus(el('free').querySelector<HTMLElement>(target)!);
 }
 
-export const showPause = (on: boolean) => {
+/** `online`: Dann hält das Menü nichts an. */
+export const showPause = (on: boolean, online = false) => {
   el('pause').hidden = !on;
+  set('pause-title', online ? 'Menü' : 'Pause');
+  el('pause-online').hidden = !online;
 };
 
 function badgeItem(badge: Badge, earned: boolean): HTMLLIElement {

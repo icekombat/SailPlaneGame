@@ -24,7 +24,7 @@ describe('Spielkern', () => {
   });
 
   it('kennt weder Browser noch Grafik, Ton oder Oberfläche', () => {
-    for (const dir of ['core', 'flight', 'air', 'circling', 'world', 'scoring', 'config', 'school', 'tour', 'race', 'analysis', 'igc']) {
+    for (const dir of ['core', 'flight', 'air', 'circling', 'world', 'scoring', 'config', 'school', 'tour', 'race', 'net', 'analysis', 'igc']) {
       for (const file of readdirSync(`src/${dir}`)) {
         const code = readFileSync(`src/${dir}/${file}`, 'utf8');
         expect(code, file).not.toMatch(/from '\.\.\/(render|audio|ui|input)\//);

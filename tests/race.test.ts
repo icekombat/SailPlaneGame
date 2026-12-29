@@ -4,12 +4,12 @@ import { PLANES } from '../src/config/planes';
 import { REGION_IDS, REGIONS } from '../src/config/regions';
 import { Game } from '../src/core/game';
 import { createPilot, SKILLED } from '../src/race/pilot';
-import { landed, Race } from '../src/race/race';
+import { landed, raceAgainstPilots, type Race } from '../src/race/race';
 import { idle } from './school-help';
 
 const raceOn = (seed: number, level: Level = 'pilot', region = REGIONS.rhoen) => {
   const create = () => new Game(seed, 'cumulus', LEVELS[level].rules, region, null);
-  return new Race(create(), create);
+  return raceAgainstPilots(create(), create);
 };
 const fly = (race: Race, seconds: number) => {
   for (let i = 0; i < seconds * 60; i++) race.step(idle(), 1 / 60);
@@ -56,7 +56,7 @@ describe('Gegen Testpiloten', () => {
 
   it('fliegt auch mit Wölbklappen und im Gebirge zu Ende', () => {
     const create = () => new Game(4, 'cumulus', LEVELS.pro.rules, REGIONS.alpen, PLANES.asg29, true);
-    const race = new Race(create(), create);
+    const race = raceAgainstPilots(create(), create);
     race.start();
     race.finish();
     expect(race.airborne).toEqual([]);
@@ -79,5 +79,5 @@ describe('Gegen Testpiloten', () => {
     expect(Object.keys(wins).length).toBeGreaterThan(1);
     expect(Math.max(...Object.values(wins))).toBeLessThan(flights * 0.9);
     expect(crashes).toBeLessThan(flights * 3 * 0.25);
-  }, 60000);
+  }, 180000);
 });

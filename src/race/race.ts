@@ -1,3 +1,4 @@
+import { TUNING } from '../config/tuning';
 import type { Game } from '../core/game';
 import type { Controls } from '../core/state';
 import { distanceKm } from '../scoring/scoring';
@@ -28,8 +29,10 @@ export interface Racer {
   style: string;
   color: readonly [number, number, number];
   game: Game;
-  /** Ohne Testpilot fliegt hier der Spieler. */
-  pilot: (() => Controls) | null;
+  /** Bringt einen anderen auf den Stand der gemeinsamen Zeit. Fehlt es, fliegt hier der Spieler. */
+  advance: ((time: number, dt?: number) => void) | null;
+  /** 0..1, blasser wird, von wem nichts mehr kommt */
+  presence?: () => number;
 }
 
 /** Unten ist, wer aufgesetzt hat. Seine Wertung steht dann fest, auch wenn er noch ausrollt. */
@@ -55,26 +58,20 @@ const LONGEST = 600;
  * Sie stören einander nicht, sehen sich aber.
  */
 export class Race {
-  readonly racers: readonly Racer[];
+  /** Sekunden seit dem gemeinsamen Start. Läuft weiter, wenn man selbst schon unten ist. */
+  time = 0;
 
-  /** `create` baut für jeden Gegner dieselbe Strecke noch einmal. */
-  constructor(mine: Game, create: () => Game, rivals: readonly Rival[] = RIVALS) {
-    this.racers = [
-      { name: 'Du', style: '', color: [255, 160, 80], game: mine, pilot: null },
-      ...rivals.map(({ name, style, color, opts, delay }) => {
-        const game = create();
-        return { name, style, color, game, pilot: late(createPilot(game, opts), delay) };
-      }),
-    ];
-  }
+  /** Der erste ist der Spieler. `online`: Echte Mitspieler kann niemand vorspulen oder anhalten. */
+  constructor(readonly racers: readonly Racer[], readonly online = false) {}
 
   start(): void {
     for (const r of this.racers) r.game.start();
   }
 
   /** Ein Schritt für alle. `controls` gelten nur für den Spieler. */
-  step(controls: Controls, dt?: number): void {
-    for (const r of this.racers) if (!stopped(r)) r.game.step(r.pilot ? r.pilot() : controls, dt);
+  step(controls: Controls, dt: number = TUNING.step): void {
+    this.time += dt;
+    for (const r of this.racers) if (!stopped(r)) r.advance ? r.advance(this.time, dt) : r.game.step(controls, dt);
   }
 
   get over(): boolean {
@@ -83,14 +80,15 @@ export class Race {
 
   /** Die noch fliegen, der Weiteste zuerst */
   get airborne(): Racer[] {
-    return this.racers.filter((r) => r.pilot && !landed(r)).sort((a, b) => kmOf(b) - kmOf(a));
+    return this.racers.filter((r) => r.advance && !landed(r)).sort((a, b) => kmOf(b) - kmOf(a));
   }
 
   /** Rechnet die übrigen Flüge zu Ende. Der eigene muss schon vorbei sein. */
   finish(): void {
-    for (const r of this.racers) while (r.pilot && !stopped(r)) {
+    if (this.online) return;
+    for (const r of this.racers) while (r.advance && !stopped(r)) {
       if (r.game.state.time > LONGEST) r.game.halt();
-      else r.game.step(r.pilot());
+      else r.advance(r.game.state.time, TUNING.step);
     }
   }
 
@@ -106,3 +104,14 @@ export class Race {
     return 1 + this.racers.filter((other) => points(other) > points(r)).length;
   }
 }
+
+/** Rennen gegen Testpiloten. `create` baut für jeden Gegner dieselbe Strecke noch einmal. */
+export const raceAgainstPilots = (mine: Game, create: () => Game, rivals: readonly Rival[] = RIVALS): Race =>
+  new Race([
+    { name: 'Du', style: '', color: [255, 160, 80], game: mine, advance: null },
+    ...rivals.map(({ name, style, color, opts, delay }) => {
+      const game = create();
+      const pilot = late(createPilot(game, opts), delay);
+      return { name, style, color, game, advance: (_: number, dt?: number) => game.step(pilot(), dt) };
+    }),
+  ]);

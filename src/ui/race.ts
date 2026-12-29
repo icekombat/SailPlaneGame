@@ -66,7 +66,10 @@ export function updateRaceBar(race: Race | null, seen: Game, circles: boolean, n
   }
   el('race-line').innerHTML = parts.join('');
   const me = seen.state.glider.x;
-  el('race-gaps').replaceChildren(...race.racers.filter((r) => r.game !== seen).map((r) => {
+  const away = (r: Racer) => Math.abs(r.game.state.glider.x - me);
+  // Für mehr als drei reicht die Zeile nicht. Dann zählen die Nächsten, die noch fliegen.
+  const near = [...race.racers].filter((r) => r.game !== seen).sort((a, b) => Number(landed(a)) - Number(landed(b)) || away(a) - away(b)).slice(0, 3);
+  el('race-gaps').replaceChildren(...race.racers.filter((r) => near.includes(r)).map((r) => {
     const li = make('li', '', landed(r) ? 'down' : '');
     const name = make('b', r.name);
     name.style.color = rgb(r);
@@ -86,13 +89,16 @@ export function showWatching(who: Racer | null, others = false): void {
   el('watching').querySelector<HTMLElement>("[data-menu='race:next']")!.hidden = !others;
 }
 
-/** Tafel mit allen Teilnehmern. Solange noch jemand fliegt, ist die Reihenfolge vorläufig. */
-export function fillRaceTable(race: Race): void {
+/**
+ * Tafel mit allen Teilnehmern. Solange noch jemand fliegt, ist die Reihenfolge vorläufig.
+ * `host`: wer online die nächste Runde startet, leer, wenn man das selbst ist.
+ */
+export function fillRaceTable(race: Race, host: string | null = null): void {
   const [me] = race.racers;
   const left = race.airborne.length;
   const place = race.place(me);
   el('race-title').textContent = !race.over ? 'Du bist unten' : place === 1 ? 'Gewonnen!' : `Platz ${place} von ${race.racers.length}`;
-  const text = race.over ? 'Alle sind gelandet.' : `Noch ${left === 1 ? 'einer fliegt' : `${left} fliegen`}. Es zählen die Punkte, nicht nur die Strecke.`;
+  const text = race.over ? `Alle sind gelandet.${host ? ` ${host} startet die nächste Runde.` : ''}` : `Noch ${left === 1 ? 'einer fliegt' : `${left} fliegen`}. Es zählen die Punkte, nicht nur die Strecke.`;
   // Nur bei Änderung, sonst liest die Sprachausgabe denselben Satz immer wieder vor.
   if (el('race-text').textContent !== text) el('race-text').textContent = text;
   el('race-table').replaceChildren(...race.standing.map((r) => {
@@ -106,17 +112,20 @@ export function fillRaceTable(race: Race): void {
     return row;
   }));
   const screen = el('race');
-  for (const [choice, on] of [['race:watch', !race.over], ['race:skip', !race.over], ['again', race.over], ['new', race.over], ['report', race.over]] as const)
+  for (const [choice, on] of [
+    ['race:watch', !race.over], ['race:skip', !race.over && !race.online], ['again', race.over && !race.online], ['new', race.over && !race.online], ['report', race.over],
+    ['lobby:start', race.over && race.online && host === ''], ['lobby:room', race.over && race.online], ['title', !race.online],
+  ] as const)
     screen.querySelector<HTMLElement>(`[data-menu='${choice}']`)!.hidden = !on;
 }
 
-export function showRaceTable(race: Race): void {
-  fillRaceTable(race);
+export function showRaceTable(race: Race, host: string | null = null): void {
+  fillRaceTable(race, host);
   showScreen('race');
   el('race').scrollTop = 0;
-  focusRace(race);
+  focusRace();
 }
 
 /** Der Knopf, den man als Nächstes braucht */
-export const focusRace = (race: Race) =>
-  el('race').querySelector<HTMLElement>(`[data-menu='${race.over ? 'again' : 'race:watch'}']`)!.focus({ preventScroll: true });
+export const focusRace = () =>
+  el('race').querySelector<HTMLElement>('.actions button:not([hidden])')?.focus({ preventScroll: true });

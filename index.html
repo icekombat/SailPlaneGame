@@ -252,6 +252,7 @@
         <div class="table-actions">
           <button data-menu="go">Losfliegen</button>
           <button data-menu="race:start">Gegen Testpiloten</button>
+          <button data-menu="lobby:open">Mit Freunden</button>
           <button data-menu="surprise">Überrasch mich</button>
           <button data-menu="back">Zurück</button>
         </div>
@@ -337,7 +338,8 @@
     </section>
 
     <section id="pause" class="screen" hidden>
-      <h2>Pause</h2>
+      <h2 id="pause-title">Pause</h2>
+      <p id="pause-online" hidden>Die anderen fliegen weiter, und dein Flugzeug auch.</p>
       <div class="actions">
         <button data-press="action">Weiterfliegen</button>
         <button data-menu="leave" class="second">Flug beenden</button>
@@ -347,6 +349,40 @@
       <div id="pause-keys"></div>
     </section>
 
+    <!-- Mit Freunden, siehe src/ui/lobby.ts -->
+    <section id="lobby" class="screen" hidden>
+      <h2>Mit Freunden</h2>
+      <p id="lobby-note" role="status"></p>
+      <div id="lobby-entry">
+        <label>Dein Name <input id="lobby-name" autocomplete="off" autocapitalize="words" spellcheck="false" /></label>
+        <div class="lobby-ways">
+          <button data-menu="lobby:create">Neue Lobby</button>
+          <div>
+            <label>Code <input id="lobby-code-in" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" /></label>
+            <button data-menu="lobby:join">Beitreten</button>
+          </div>
+        </div>
+        <button data-menu="lobby:leave" class="second">Zurück</button>
+        <p class="quiet">Dein Name und deine Flüge gehen über den Spielserver an die anderen in der Lobby. Wie jeder Server sieht er auch deine IP-Adresse. Das Spiel speichert dort nichts.</p>
+      </div>
+      <div id="lobby-room" hidden>
+        <div class="lobby-invite"><span id="lobby-code" aria-label="Code der Lobby"></span><button id="lobby-copy" type="button">Link kopieren</button></div>
+        <ul id="lobby-players" aria-label="In der Lobby"></ul>
+        <div class="lobby-settings">
+          <label>Region <select id="lobby-region"></select></label>
+          <label>Wetter <select id="lobby-weather"></select></label>
+          <label>Stufe <select id="lobby-level"></select></label>
+          <label>Flugzeug <select id="lobby-plane"></select></label>
+        </div>
+        <div class="actions">
+          <button data-menu="lobby:start">Runde starten</button>
+          <button data-menu="lobby:leave" class="second">Verlassen</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="countdown" hidden><span id="countdown-number" role="timer"></span><p>Gleich zieht die Winde an.</p></div>
+
     <section id="race" class="screen" hidden>
       <h2 id="race-title"></h2>
       <p id="race-text" role="status"></p>
@@ -354,6 +390,8 @@
       <div class="actions">
         <button data-menu="race:watch">Zuschauen</button>
         <button data-menu="race:skip" class="second">Ergebnis sofort</button>
+        <button data-menu="lobby:start">Nächste Runde</button>
+        <button data-menu="lobby:room" class="second">Zur Lobby</button>
         <button data-menu="again">Nochmal</button>
         <button data-menu="new" class="second">Neue Strecke</button>
         <button data-menu="report" class="second">Auswertung</button>
