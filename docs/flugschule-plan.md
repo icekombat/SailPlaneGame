@@ -1,6 +1,6 @@
 # Flugschule für Leute, die noch nie geflogen sind
 
-Plan vom 27. Dezember 2026. Noch nichts davon ist gebaut. Dieser Plan bestimmt Reihenfolge und Machart der Flugschule, [lehrplan.md](lehrplan.md) bleibt die Sammlung für spätere Lektionen.
+Plan vom 27. Dezember 2026. Umgesetzt, bis auf die Punkte unter „Für später“. Der Plan beschreibt Reihenfolge und Machart der Flugschule, [lehrplan.md](lehrplan.md) bleibt die Sammlung für spätere Lektionen.
 
 ## Was heute schiefgeht
 

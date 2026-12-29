@@ -11,7 +11,7 @@ Gehört zu [plan-eigene-ideen.md](plan-eigene-ideen.md), Pakete 2 und 5. Regeln 
 - **Fairness über beide Bahnen:** In höheren Stufen darf eine Bahn eine längere Flaute haben, solange die andere dort trägt. So lohnt sich das Schauen.
 - **Wechsel:** Taste antippen, das Flugzeug legt sich in die Kurve und ist nach etwa 2,5 s drüben. Es fliegt dabei weiter vorwärts, kommt aber langsamer voran und sinkt etwas mehr. Beim Kreisen und unter 80 m über Grund geht es nicht.
 - **Bild:** Die Wolken der anderen Bahn sind kleiner, etwas blasser und stehen höher im Bild. Beim Wechsel wachsen sie heran, während die alten zurückweichen. Ihr Zustand (prall oder zerrupft) muss klar zu erkennen sein. Eine kleine Anzeige zeigt beide Bahnen mit den nächsten Wolken.
-- **Tasten:** Q und E oder Umschalt am Rechner, am Handy ein Knopf „Andere Reihe“, nur wenn ein Wechsel möglich ist.
+- **Tasten:** Q oder E am Rechner, am Handy ein Knopf „Andere Reihe“, nur wenn ein Wechsel möglich ist.
 - **Zustand:** `glider.lane` (0 bis 1, dazwischen beim Wechsel) und `glider.laneTarget`. Steigen beim Wechsel wird nach Abstand zu beiden Bahnen gewichtet.
 
 ## Kreis verstellen (ab Stufe Pilot)

@@ -6,3 +6,12 @@
 /* Das Feld auf der Tafel, unter dem Lernweg */
 #lesson-list .advanced { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.6em; row-gap: 0.6em; margin-top: 0.6em; padding-bottom: 0.4em; }
 #school .advanced h3 { flex: 0 0 100%; margin: 0; color: var(--yellow); font-size: 1.05em; }
+#school .advanced h3 small { font-size: 0.86em; opacity: 1; }
+/* Auf breiten Schirmen steht die Überschrift links daneben, damit die ganze Tafel ins Bild passt. */
+@media (min-width: 1000px) {
+  #lesson-list .stage { grid-auto-rows: 4.6em; }
+  #lesson-list .advanced { display: grid; grid-template-columns: 11.5em repeat(4, minmax(0, 1fr)); margin-top: 0; padding-bottom: 0; }
+  #lesson-list .advanced + .advanced { margin-top: -0.35em; }
+  #lesson-list .advanced button { margin-left: 0; }
+  #school .advanced h3 { line-height: 1.25; }
+}

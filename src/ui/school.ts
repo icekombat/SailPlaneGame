@@ -52,7 +52,9 @@ function advanced({ name, lessons }: (typeof GROUPS)[number], learned: Learned):
   part.className = 'advanced';
   const title = document.createElement('h3');
   const count = lessons.filter((l) => learned.done.has(l.id)).length;
-  title.textContent = `${name} · freiwillig · ${count} von ${lessons.length}`;
+  const note = document.createElement('small');
+  note.textContent = `freiwillig · ${count} von ${lessons.length}`;
+  title.append(name, note);
   part.append(title, ...lessons.map((lesson) => station(lesson, '+', learned, null, true)));
   return part;
 }

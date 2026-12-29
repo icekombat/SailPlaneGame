@@ -1,10 +1,10 @@
 # Lehrplan für die Flugschule
 
-Entwurf vom 26. Dezember 2026. Noch nichts davon ist gebaut.
+Entwurf vom 26. Dezember 2026, Stand vom 29. Dezember 2026. Die Nummern hier sind die des Entwurfs, im Spiel steht eine andere Reihenfolge.
 
 **Ziel:** Wer alle Lektionen durchhat, versteht, warum ein Segelflugzeug ohne Motor Hunderte Kilometer weit kommt, worauf Piloten achten und wie man selbst dazu kommt. Vorwissen braucht niemand.
 
-**Stand:** Das erste Paket ist gebaut. Zu den fünf Aufwind-Lektionen sind Gleitzahl, richtige Fahrt, Flächenbelastung, Wasserballast, Landen und Endanflug gekommen. Es fehlen noch der Start, die Wolken, die Außenlandung, mehr Taktik auf Strecke und alles rund um den echten Sport.
+**Stand:** Das erste Paket ist gebaut. Zu den fünf Aufwind-Lektionen sind Gleitzahl, richtige Fahrt, Flächenbelastung, Wasserballast, Landen und Endanflug gekommen. Später kamen Steuern, Sinken und Steigen, Kreisen, der Alleinflug und vier Übungen für die höheren Stufen dazu. Die freiwillige Gruppe „Sicher unterwegs“ deckt aus dem zweiten Paket Zu langsam, Wolken lesen, Schauer und Außenlandung ab. Es fehlen noch der Windenstart, der Flug in der Wolke, mehr Taktik auf Strecke und alles rund um den echten Sport.
 
 ## So wird gelehrt
 
@@ -77,7 +77,7 @@ Vier Formen:
 ## Reihenfolge beim Bauen
 
 1. **Erstes Paket (gebaut):** Gleitzahl (2), die richtige Fahrt (3), Flächenbelastung (6), Wasserballast (7), Landen (19), Endanflug (23). Das Spiel rechnet all das schon, es wird nur nirgends erklärt. Dabei entstehen Vergleichsflug und Werkstatt, die alle späteren Lektionen mitnutzen.
-2. **Zweites Paket:** Höhe ist dein Tank (1), zu langsam (4), Wolken lesen (15), in der Wolke (16), Schauer (17), Windenstart (18), Außenlandung (20).
+2. **Zweites Paket:** Gebaut sind zu langsam (4), Wolken lesen (15), Schauer (17) und Außenlandung (20). „Höhe ist dein Tank“ (1) steckt in „Steuern“ und „Sinken und Steigen“. Offen sind in der Wolke (16) und Windenstart (18), der auf die wählbare Startart wartet.
 3. **Drittes Paket:** lange Flügel (5), schnell oder hoch (21) und alle Seiten Kurzwissen (8, 9, 22, 24, 25, 26).
 
 Bei 26 Lektionen braucht die Übersicht Kapitel. Die gibt es inzwischen, ebenso ein Abzeichen je Kapitel.

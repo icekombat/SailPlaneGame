@@ -37,4 +37,7 @@ Noch offen:
 - [x] **Wetterregler:** Wetter im freien Flug selbst einstellen, fünf Regler mit je drei Stufen. Solche Flüge zählen nicht für Bestwerte.
 - [x] **Weitere Karten:** Bayerischer Wald und Thüringer Wald.
 - [x] **Flugschule für Neulinge:** Lektionen öffnen sich nacheinander, der Lehrer erklärt die Steuerung Schritt für Schritt, die Technik ist einfacher. Siehe [flugschule-plan.md](flugschule-plan.md) und [flugschule-bauanleitung.md](flugschule-bauanleitung.md).
-- [ ] **Flugschule, Paket 2 und 3:** Inhalt und Reihenfolge stehen in [lehrplan.md](lehrplan.md).
+- [x] **Sicher unterwegs:** vier freiwillige Lektionen zu Strömungsabriss, Außenlandung, Wolken und Schauern.
+- [ ] **Flugschule, Rest von Paket 2 und Paket 3:** In der Wolke, Windenstart und Kurzwissen. Inhalt und Reihenfolge stehen in [lehrplan.md](lehrplan.md).
+- [ ] **Gegen- und Rückenwind:** Wind wirkt bisher auf Hang, Welle und Thermik, nicht auf das Tempo über Grund. Zuerst als Versuch, weil sich Balance und Bestwerte verschieben.
+- [ ] **Fliegerlexikon und Vorlesen:** gelernte Wörter zum Nachschlagen, Ansagen über die Sprachausgabe des Browsers.
