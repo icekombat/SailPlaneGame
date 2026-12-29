@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { NO_CONTROLS } from '../src/core/state';
 import { aloneSince } from '../src/school/lesson';
 import { createStudent, LessonRun } from '../src/school/run';
+import { speed } from '../src/school/speed';
 import { steer } from '../src/school/steer';
 import { allow, type Step } from '../src/school/steps';
 
@@ -53,6 +54,7 @@ describe('Geführte Schritte', () => {
     const x = run.game.state.glider.x;
     expect(run.tick(NO_CONTROLS)).toBe(false);
     expect(run.game.state.glider.x).toBe(x);
+    for (let i = 0; i < 47; i++) expect(run.tick(push)).toBe(false);
     expect(run.tick(push)).toBe(true);
     expect(run.guide!.mistakes).toBe(0);
     for (let i = 0; i < 120 * 60 && !run.outcome; i++) run.tick(student());
@@ -115,5 +117,86 @@ describe('Zurückspulen', () => {
     expect(run.outcome).toBe('done');
     expect(run.guide).toBeNull();
     expect(run.canRewind).toBe(false);
+  });
+});
+
+describe('Antippen statt halten', () => {
+  const HZ = 120;
+  /** Lektion bis zum ersten Schritt, bei dem man halten muss */
+  const atHold = (of = steer) => {
+    const run = new LessonRun(of);
+    const student = createStudent(run);
+    for (let i = 0; i < 10 && !run.guide!.step?.keepPressed; i++) run.tick(student());
+    return run;
+  };
+  const tap = (run: LessonRun, seconds: number, on: number, off: number) => {
+    const period = Math.round((on + off) * HZ);
+    const key = run.guide!.step!.key === 'up' ? pull : push;
+    for (let i = 0; i < seconds * HZ; i++) run.tick(i % period < on * HZ ? key : NO_CONTROLS);
+  };
+
+  // Auch Pausen unter 0,6 s dürfen das Anhalten nicht aushebeln.
+  it.each([[0.1, 0.9], [0.1, 0.5], [0.2, 0.4]])('%f s an und %f s aus kostet auch nach zwei Minuten kaum Höhe', (on, off) => {
+    for (const lesson of [steer, speed]) {
+      const run = atHold(lesson);
+      const { alt } = run.game.state.glider;
+      tap(run, 10, on, off);
+      // Nur der erste Tipp fliegt, rund eine Sekunde, bis der Lehrer wieder anhält.
+      const early = run.game.state.glider.alt;
+      expect(alt - early).toBeLessThan(120);
+      tap(run, 110, on, off);
+      expect(run.outcome).toBeNull();
+      // Danach kostet das Antippen gar nichts mehr.
+      expect(run.game.state.glider.alt).toBe(early);
+      expect(run.game.state.time).toBeLessThan(2);
+      expect(run.guide!.frozen).toBe(true);
+    }
+  });
+
+  it('nach dem zweiten Anhalten geht es erst weiter, wenn man die Taste kurz hält', () => {
+    const run = atHold();
+    run.tick(push);
+    for (let i = 0; i < 2 * HZ; i++) run.tick(NO_CONTROLS);
+    for (let i = 0; i < 0.35 * HZ; i++) expect(run.tick(push)).toBe(false);
+    expect(run.guide!.charge).toBeGreaterThan(0.8);
+    // Loslassen leert die Anzeige wieder.
+    run.tick(NO_CONTROLS);
+    expect(run.guide!.charge).toBe(0);
+    for (let i = 0; i < 0.35 * HZ; i++) expect(run.tick(push)).toBe(false);
+    for (let i = 0; i < 0.1 * HZ; i++) run.tick(push);
+    expect(run.guide!.frozen).toBe(false);
+    expect(run.guide!.insists).toBe(false);
+  });
+
+  it('wer gleich hält, wird nie angehalten', () => {
+    const run = atHold();
+    const first = run.guide!.position.index;
+    while (run.guide!.position.index === first) {
+      expect(run.tick(push)).toBe(true);
+      expect(run.guide!.insists).toBe(false);
+    }
+  });
+
+  it('mit Uhr zählt die Zeit, nicht die Zahl der Aufrufe', () => {
+    const run = atHold();
+    let now = 0;
+    run.guide!.clock = () => now;
+    run.tick(push);
+    for (let i = 0; i < 2 * HZ; i++) run.tick(NO_CONTROLS);
+    // Im Browser kommt im Stillstand nur ein Aufruf je Bild.
+    let frames = 0;
+    for (; !run.tick(push); frames++) now += 1 / 60;
+    expect(frames / 60).toBeCloseTo(0.4, 1);
+  });
+
+  it('Zurückspulen findet nach Antippen und Halten dieselbe Stelle', () => {
+    let run = atHold();
+    const student = createStudent(run);
+    tap(run, 5, 0.1, 0.5);
+    while (!run.guide!.finished) run.tick(student());
+    const before = { ...run.game.state.glider };
+    for (let i = 0; i < 900; i++) run.tick(push);
+    run = run.rewind();
+    expect(run.game.state.glider).toMatchObject({ x: before.x, alt: before.alt, speed: before.speed });
   });
 });

@@ -1,3 +1,4 @@
+import { TUNING } from '../config/tuning';
 import type { Game } from '../core/game';
 import { NO_CONTROLS, type Controls } from '../core/state';
 
@@ -21,7 +22,10 @@ export interface Step {
   key?: Key;
   spot?: Spot;
   wait?: 'ok' | 'key' | 'answer';
-  /** Bei frühem Loslassen erneut anhalten, wenn der Schritt sonst nicht zu schaffen ist. */
+  /**
+   * Bei frühem Loslassen erneut anhalten, wenn der Schritt sonst nicht zu schaffen ist.
+   * Danach muss man die Taste ein kurzes Stück halten, Antippen genügt nicht mehr.
+   */
   keepPressed?: boolean;
   options?: readonly string[];
   /** Nummer der richtigen Antwort */
@@ -51,6 +55,11 @@ export const allow = (c: Controls, keys: readonly Key[]): Controls => ({
   ...(c.flap && keys.includes('flap') ? { flap: true } : {}),
 });
 
+/** So lange muss man die Taste nach dem zweiten Anhalten halten, in Sekunden */
+const HOLD = 0.4;
+/** Mehr zählt ein einzelnes Bild nie, auch wenn der Rechner kurz hängt. */
+const LONGEST_FRAME = 0.1;
+
 /** Führt durch die Schritte einer Übung. Kennt weder Anzeige noch Tastatur. */
 export class Guide {
   private index = 0;
@@ -58,6 +67,18 @@ export class Guide {
   private waiting = false;
   private seconds = 0;
   private released = 0;
+  /** So lange ist die Taste im Flug schon am Stück gedrückt */
+  private holding = 0;
+  /** Zu früh losgelassen: Es wird erneut gewartet, diesmal auf ein Halten. */
+  private again = false;
+  /** So lange ist sie im Stillstand schon gehalten */
+  private charged = 0;
+  private stamp: number | null = null;
+  /**
+   * Sekunden von außen, denn im Stillstand läuft keine Spielzeit. Ohne Uhr zählt jeder Aufruf von `admit`
+   * als ein Rechenschritt.
+   */
+  clock: (() => number) | null = null;
   /** Tasten, die beim Anhalten noch gedrückt waren. Sie sind kein Fehler, bis man sie loslässt. Null: noch nicht nachgesehen. */
   private held: readonly Key[] | null = null;
   /** Zuletzt falsch geantwortet oder gedrückt. Zählt hoch, damit die Anzeige jeden Fehler bemerkt. */
@@ -78,6 +99,14 @@ export class Guide {
   get frozen(): boolean {
     return this.waiting;
   }
+  /** Antippen genügt nicht mehr, die Taste muss gehalten werden. */
+  get insists(): boolean {
+    return this.waiting && this.again;
+  }
+  /** Wie weit das Halten ist, von 0 bis 1 */
+  get charge(): number {
+    return this.insists ? Math.min(1, this.charged / HOLD) : 0;
+  }
   get position(): { index: number; count: number } {
     return { index: this.index, count: this.steps.length };
   }
@@ -90,7 +119,8 @@ export class Guide {
     this.begun = true;
     this.waiting = step.wait !== undefined;
     this.seconds = 0;
-    this.released = 0;
+    this.released = this.holding = this.charged = 0;
+    this.again = false;
     this.mistakes = 0;
     this.held = null;
     this.onBegin();
@@ -106,7 +136,8 @@ export class Guide {
   private go(): void {
     this.waiting = false;
     this.mistakes = 0;
-    this.released = 0;
+    this.released = this.holding = this.charged = 0;
+    this.again = false;
     if (!this.steps[this.index].until) this.next();
   }
 
@@ -114,6 +145,7 @@ export class Guide {
   admit(c: Controls): Controls | null {
     const { step } = this;
     if (!step || !this.waiting) return c;
+    if (this.again) return this.charging(c, step.key!);
     this.held = (this.held ?? KEYS).filter((k) => pressed(c, k));
     // Bei einem kurzen Tipp kann die Taste vor dem nächsten Bild schon wieder oben sein.
     // Zum Verstellen des Kreises genügt der Impuls, zum Halten im Geradeausflug nicht.
@@ -126,6 +158,23 @@ export class Guide {
     if (step.wait === 'ok' && c.action) this.go();
     else if (step.wait === 'key' && KEYS.some((k) => k !== step.key && k !== 'exit' && pressed(c, k) && !this.held!.includes(k)) && this.mistakes === 0) this.mistakes++;
     return null;
+  }
+
+  /** Im erneuten Stillstand: erst wenn die Taste lange genug gehalten ist, geht es weiter. */
+  private charging(c: Controls, key: Key): Controls | null {
+    if (!pressed(c, key)) {
+      this.charged = 0;
+      this.stamp = null;
+      return null;
+    }
+    const now = this.clock?.() ?? null;
+    if (now === null) this.charged += TUNING.step;
+    else if (this.stamp !== null) this.charged += Math.min(now - this.stamp, LONGEST_FRAME);
+    this.stamp = now;
+    // Die Zugabe fängt Rundungsfehler beim Zusammenzählen ab.
+    if (this.charged < HOLD - 1e-9) return null;
+    this.go();
+    return c;
   }
 
   /** Antwort auf eine Frage. True, wenn sie stimmt. */
@@ -154,9 +203,18 @@ export class Guide {
       this.seconds += dt;
       if (!step.until || step.until(this.game, this.seconds)) this.next();
       else if (step.keepPressed && step.wait === 'key' && step.key) {
-        this.released = pressed(controls, step.key) ? 0 : this.released + dt;
+        // Erst richtiges Halten löscht die Pausen. Sonst flöge man mit lauter kurzen Tipps immer weiter.
+        if (pressed(controls, step.key)) {
+          this.holding += dt;
+          if (this.holding >= HOLD) this.released = 0;
+        } else {
+          this.holding = 0;
+          this.released += dt;
+        }
         if (this.released >= 0.6) {
-          this.waiting = true;
+          this.waiting = this.again = true;
+          this.charged = 0;
+          this.stamp = null;
           this.mistakes++;
         }
       }
