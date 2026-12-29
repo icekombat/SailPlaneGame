@@ -148,7 +148,7 @@ export const SCRIPT: Record<LessonId, Script> = {
     name: 'Zu langsam',
     idea: 'Ein Fahrrad kippt, wenn du fast stehst. Auch dein Flugzeug braucht genug Tempo.',
     goal: 'Spür das Schütteln und werde rechtzeitig schneller',
-    rule: 'Schüttelt es, bist du zu langsam. Lass los oder nimm die Nase runter.',
+    rule: 'Schüttelt es, bist du zu langsam. Nimm gleich die Nase runter.',
     words: [{ word: 'Strömungsabriss', means: 'Die Luft löst sich vom Flügel. Er trägt kaum noch, und du sinkst.' }],
   },
   acker: {

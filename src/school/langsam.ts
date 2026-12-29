@@ -108,12 +108,12 @@ export const langsam: FlightLesson = {
   failures: {
     low: 'Die Höhe ist aufgebraucht. Werde beim Schütteln gleich wieder schneller.',
     ground: 'Unten angekommen! Werde beim Schütteln gleich wieder schneller.',
-    late: 'Das hat lange gedauert. Zieh, bis es schüttelt, dann lass los.',
+    late: 'Das hat lange gedauert. Zieh, bis es schüttelt, dann drück {down}.',
   },
   coach: (game) => {
     const { count, armed } = triesOf(game);
     if (game.state.glider.stall > 0) return 'Abriss, der zählt nicht. Lass {up} los';
-    if (armed) return 'Es schüttelt! Lass los oder drück {down}';
+    if (armed) return 'Es schüttelt! Lass {up} los und drück {down}';
     return `Noch ${LEFT[Math.max(0, TIMES - count - 1)]}: {up} halten, bis es schüttelt`;
   },
 };
