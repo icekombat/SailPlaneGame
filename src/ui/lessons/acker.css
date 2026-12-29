@@ -1,0 +1,12 @@
+/* Die Seitenansicht sieht aus wie bei der Landung, nur liegt unten ein Feld. */
+.acker .strip { stroke: #e2f782; stroke-width: 6; stroke-linecap: butt; }
+
+#lesson-art .acker { fill: #e2c56b; }
+#lesson-art .fir { fill: #2f5539; }
+#lesson-art .house { fill: #f4ead6; stroke: var(--ink); stroke-width: 1.5; }
+#lesson-art .roof { fill: none; stroke: #b4553a; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Am breiten Bildschirm läge die Sprechblase genau auf den drei Stellen, nach denen gefragt wird. */
+@media (orientation: landscape) and (min-height: 481px) {
+  body:has(#lesson-live:not([hidden]) .acker) #guide { bottom: auto; top: 112px; }
+}
