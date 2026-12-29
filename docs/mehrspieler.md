@@ -27,23 +27,7 @@ Bis zu acht Leute fliegen gleichzeitig dieselbe Strecke. Eine Person macht die L
 
 ## Ins Netz bringen
 
-Ohne Server bleibt der Knopf „Mit Freunden“ auf der öffentlichen Seite verborgen. Freigeschaltet wird er so:
-
-1. Ein kostenloses Konto bei [Cloudflare](https://dash.cloudflare.com/sign-up) anlegen.
-2. Im Ordner `server` anmelden und hochladen. Beim ersten Mal lädt `npx` das Werkzeug `wrangler` herunter.
-
-   ```
-   npx wrangler login
-   npx wrangler deploy
-   ```
-
-   Am Ende steht eine Adresse wie `https://endanflug-lobby.NAME.workers.dev`.
-3. Bei GitHub unter Settings → Secrets and variables → Actions → Variables die Variable `LOBBY_SERVER` anlegen. Der Wert ist die Adresse, aber mit `wss://` am Anfang und ohne Schrägstrich am Ende.
-4. Die Seite neu veröffentlichen.
-
-Zum Abschalten die Variable löschen und neu veröffentlichen.
-
-Liegt das Spiel unter einer anderen Adresse als `https://icekombat.github.io`, muss sie in `server/wrangler.toml` bei `ALLOWED_ORIGINS` stehen. Ändern sich Dateien in `server/` oder `src/net/protocol.ts`, muss auch der Server neu hochgeladen werden.
+Ohne Server bleibt der Knopf „Mit Freunden“ auf der öffentlichen Seite verborgen. Wie man ihn kostenlos freischaltet, steht Schritt für Schritt in [server-einrichten.md](server-einrichten.md).
 
 ## Datenschutz
 
