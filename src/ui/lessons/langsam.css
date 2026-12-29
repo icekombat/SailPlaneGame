@@ -1,0 +1,12 @@
+#lesson-live:has(.slow-live) { width: 150px; text-align: center; background: rgb(16 34 54 / 84%); }
+.slow-live { --tone: #a6ec9a; padding: 2px 0; color: var(--tone); }
+.slow-live[data-state='shake'] { --tone: #ffd36b; }
+.slow-live[data-state='stall'] { --tone: #a9cdf5; }
+.slow-live b { display: block; font-size: 16px; white-space: nowrap; }
+.slow-live[data-state='shake'] b { animation: slow-shake 0.12s linear infinite; }
+.slow-live p { display: flex; justify-content: center; gap: 8px; margin: 6px 0 0; }
+.slow-live p[hidden] { display: none; }
+.slow-live i { width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; }
+.slow-live i.done { border-color: #a6ec9a; background: #a6ec9a; }
+@keyframes slow-shake { 0%, 100% { translate: -2px 0; } 50% { translate: 2px 0; } }
+@media (prefers-reduced-motion: reduce) { .slow-live[data-state='shake'] b { animation: none; } }
