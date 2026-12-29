@@ -25,7 +25,7 @@ const CRASHES: Record<Surface, string> = {
   airfield: 'Zu hart aufgesetzt: Kurz vor dem Boden abfangen.',
 };
 
-export type MenuChoice = 'takeoff' | 'hangar' | 'daily' | 'free' | 'badges' | 'info' | 'back' | 'again' | 'resume' | 'new' | 'title' | 'go' | 'surprise' | 'school' | 'fly' | 'demo' | 'workshop-done' | 'leave' | 'tour' | `tour:${string}` | 'import' | `import:${string}` | 'report' | 'share' | `plane:${string}` | `ballast:${string}` | `lesson:${LessonId}` | 'exam' | 'retry' | `answer:${number}` | Level | `region:${RegionId}` | `weather:${WeatherKind | 'any'}` | `custom:${string}` | `season:${string}`;
+export type MenuChoice = 'takeoff' | 'hangar' | 'daily' | 'free' | 'badges' | 'info' | 'back' | 'again' | 'resume' | 'new' | 'title' | 'go' | 'surprise' | 'school' | 'fly' | 'demo' | 'workshop-done' | 'leave' | 'tour' | `tour:${string}` | 'import' | `import:${string}` | 'report' | 'share' | `race:${string}` | `plane:${string}` | `ballast:${string}` | `lesson:${LessonId}` | 'exam' | 'retry' | `answer:${number}` | Level | `region:${RegionId}` | `weather:${WeatherKind | 'any'}` | `custom:${string}` | `season:${string}`;
 
 export interface TitleInfo {
   /** Was das startbereite Flugzeug fliegt */
@@ -93,7 +93,7 @@ export function onMenu(handler: (choice: MenuChoice) => void): void {
   });
 }
 
-const SCREENS = ['title', 'school', 'lesson', 'workshop', 'lesson-end', 'free', 'planes', 'tour', 'tour-stage', 'import', 'report', 'badges', 'levels', 'result', 'offer'] as const;
+const SCREENS = ['title', 'school', 'lesson', 'workshop', 'lesson-end', 'free', 'planes', 'tour', 'tour-stage', 'import', 'report', 'badges', 'levels', 'result', 'race', 'offer'] as const;
 
 /** Zeigt genau einen der Bildschirme, bei null nur das Spiel. */
 export function showScreen(name: (typeof SCREENS)[number] | null): void {

@@ -45,6 +45,11 @@
         </div>
       </div>
       <div id="lesson-live" hidden></div>
+      <!-- Rennen gegen Testpiloten: wer wo fliegt, siehe src/ui/race.ts -->
+      <div id="race-bar" hidden>
+        <svg id="race-line" viewBox="0 0 300 66" aria-hidden="true"></svg>
+        <ul id="race-gaps"></ul>
+      </div>
       <div id="notes">
         <!-- Der Fluglehrer. Vorgelesen wird nur #guide-live, sonst käme jede Ansage doppelt. -->
         <div id="guide" role="group" aria-label="Fluglehrer" data-mood="explain" hidden>
@@ -123,6 +128,12 @@
         <button class="small exit" data-press="exit">Weiter</button>
         <button class="big" data-press="action" id="action-label">Kreisen</button>
       </div>
+    </div>
+
+    <div id="watching" hidden>
+      <p><span>Du schaust <b id="watching-name"></b> zu</span><small id="watching-style"></small></p>
+      <button data-menu="race:next">Nächster <kbd aria-hidden="true">→</kbd></button>
+      <button data-menu="race:table">Zur Tafel <kbd aria-hidden="true">Leertaste</kbd></button>
     </div>
 
     <section id="title" class="screen">
@@ -240,6 +251,7 @@
         <button data-menu="import" class="logbook"><canvas aria-hidden="true"></canvas><span><b>Echter Flug</b><small>Aus der IGC-Datei nachfliegen</small></span></button>
         <div class="table-actions">
           <button data-menu="go">Losfliegen</button>
+          <button data-menu="race:start">Gegen Testpiloten</button>
           <button data-menu="surprise">Überrasch mich</button>
           <button data-menu="back">Zurück</button>
         </div>
@@ -333,6 +345,21 @@
       </div>
       <!-- Alle Tasten auf einen Blick, gefüllt von ui/keybar.ts -->
       <div id="pause-keys"></div>
+    </section>
+
+    <section id="race" class="screen" hidden>
+      <h2 id="race-title"></h2>
+      <p id="race-text" role="status"></p>
+      <table><tbody id="race-table"></tbody></table>
+      <div class="actions">
+        <button data-menu="race:watch">Zuschauen</button>
+        <button data-menu="race:skip" class="second">Ergebnis sofort</button>
+        <button data-menu="again">Nochmal</button>
+        <button data-menu="new" class="second">Neue Strecke</button>
+        <button data-menu="report" class="second">Auswertung</button>
+        <button data-menu="title" class="second">Menü</button>
+      </div>
+      <p class="quiet">Rennen zählen nicht für Bestwerte und Abzeichen.</p>
     </section>
 
     <section id="result" class="screen" hidden>

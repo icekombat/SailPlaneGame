@@ -17,7 +17,9 @@ import { drawLandingFields } from './landing';
 import { drawRescues } from './rescue';
 import type { Mark } from '../school/marks';
 import { drawMarks } from './marks';
-import { GhostPlane } from './ghost';
+import { GhostPlane, type GhostView, type Label } from './ghost';
+import { Companion } from './companions';
+import type { Racer } from '../race/race';
 import { drawHorizon } from './horizon';
 import { drawGlider, ELEVATION_SIN } from './glider';
 import { lit, paletteAt, type Palette } from './palette';
@@ -39,6 +41,8 @@ export class Renderer {
   private readonly trail = new Trail();
   private readonly dust = new Dust();
   private readonly ghost = new GhostPlane(RING_X);
+  /** Wer im selben Rennen fliegt, außer dem Flugzeug in der Mitte */
+  private companions: Companion[] = [];
   private readonly fog = new Fog();
   readonly airfield = new Airfield();
   private readonly quality = new Quality();
@@ -85,6 +89,7 @@ export class Renderer {
     this.look = lookOf(game.plane);
     this.trail.clear();
     this.ghost.reset();
+    this.companions = [];
     this.fog.reset();
     this.offset = { x: 0, y: 0 };
     this.remember();
@@ -104,10 +109,15 @@ export class Renderer {
     this.ghost.setTrack(track);
   }
 
+  setCompanions(others: readonly Racer[]): void {
+    this.companions = others.map((r) => new Companion(r, RING_X));
+  }
+
   /** Vor jedem Simulationsschritt aufrufen, damit dazwischen interpoliert werden kann. */
   remember(): void {
     this.previous.x = this.game.state.glider.x;
     this.previous.alt = this.game.state.glider.alt;
+    for (const one of this.companions) one.remember();
   }
 
   /** Der Flugplatz hinter den Menüs */
@@ -187,6 +197,9 @@ export class Renderer {
     film?.ground(ctx, p);
     if (s.phase === 'launch') this.drawCable(p, x, alt);
     if (this.ghost.active) this.drawGhost(p, x, alt, alpha, dt);
+    const labels: Label[] = [];
+    // Am Platz steht man allein, erst an der Winde sind die anderen dabei.
+    if (!film) for (const one of this.companions) one.draw(ctx, cam, p, this.viewOf(x, alt, alpha), alpha, labels, g.lane ?? 0);
     const cloud = cloudAt(game.air, s.seed, x, alt, s.time, s.glider.lane);
     this.fog.behind(ctx, cam, p, cloud, cam.sx(x) + this.offset.x, cam.sy(alt) + this.offset.y, x, alt, this.clock, dt);
     this.drawPlane(p, x, alt, dt);
@@ -197,9 +210,13 @@ export class Renderer {
   }
 
   private drawGhost(p: Palette, x: number, alt: number, alpha: number, dt: number): void {
+    this.ghost.draw(this.ctx, this.camera, p, this.game.world, this.viewOf(x, alt, alpha), dt);
+  }
+
+  private viewOf(x: number, alt: number, alpha: number): GhostView {
     const { camera: cam, game } = this;
     const { time, phase } = game.state;
-    this.ghost.draw(this.ctx, cam, p, game.world, {
+    return {
       // Derselbe Augenblick zwischen zwei Schritten, in dem auch das eigene Flugzeug gezeichnet wird.
       time: time - (1 - alpha) * TUNING.step,
       phase,
@@ -208,7 +225,7 @@ export class Renderer {
       py: cam.sy(alt) + this.offset.y,
       size: this.planeSize(),
       look: this.ghostLook,
-    }, dt);
+    };
   }
 
   private drawPlane(p: Palette, x: number, alt: number, dt: number): void {

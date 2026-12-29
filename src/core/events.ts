@@ -33,6 +33,11 @@ export class EventBus {
     this.handlers.set(type, list);
   }
 
+  /** Vergisst alle Zuhörer, ehe ein anderer Bildschirm dasselbe Spiel übernimmt. */
+  clear(): void {
+    this.handlers.clear();
+  }
+
   emit<K extends keyof GameEvents>(type: K, payload: GameEvents[K]): void {
     this.handlers.get(type)?.forEach((h) => h(payload));
   }

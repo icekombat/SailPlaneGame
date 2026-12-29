@@ -39,7 +39,7 @@ export function showReport(flight: Flight, route: string, shareable = true): voi
 }
 
 /** Zurück zur vorigen Seite, der Tastaturfokus bleibt dort am Knopf „Auswertung“. */
-export function closeReport(to: 'result' | 'tour-stage' = 'result'): void {
+export function closeReport(to: 'result' | 'tour-stage' | 'race' = 'result'): void {
   shown = null;
   showScreen(to);
   document.querySelector<HTMLElement>(`#${to} [data-menu='report']`)!.focus({ preventScroll: true });
