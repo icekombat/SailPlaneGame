@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Game } from '../src/core/game';
-import { langsam, TIMES, triesOf } from '../src/school/langsam';
+import { langsam, NOTICE, TIMES, triesOf } from '../src/school/langsam';
 import { LessonRun, createStudent } from '../src/school/run';
 import { checkLesson, idle, practise } from './school-help';
 
@@ -55,6 +55,10 @@ describe('Lektion Zu langsam', () => {
       expect(outcome, `${limit} ${recover}`).toBe('done');
       expect(triesOf(run.game).count).toBe(TIMES);
     }
+  });
+
+  it('wer sofort reagiert, sobald die Anzeige das Schütteln meldet, bekommt es gezählt', () => {
+    for (const recover of [0, -1] as const) expect(practise(alone, pilot(NOTICE, recover)).outcome, `${recover}`).toBe('done');
   });
 
   it('wer nur antippt, ohne dass es schüttelt, bekommt nichts gezählt', () => {

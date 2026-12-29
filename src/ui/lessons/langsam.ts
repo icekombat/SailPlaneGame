@@ -1,5 +1,5 @@
 import { buffet } from '../../flight/stall';
-import { TIMES, triesOf } from '../../school/langsam';
+import { NOTICE, TIMES, triesOf } from '../../school/langsam';
 import { aloneSince } from '../../school/lesson';
 import { down, label, LAND, path, plane } from './art';
 import './langsam.css';
@@ -17,7 +17,7 @@ const live: Live = (root) => {
   const dots = [...box.querySelectorAll('i')];
   return (game) => {
     const g = game.state.glider;
-    const state = g.stall > 0 ? 'stall' : buffet(g) > 0 ? 'shake' : 'calm';
+    const state = g.stall > 0 ? 'stall' : buffet(g) >= NOTICE ? 'shake' : 'calm';
     if (box.dataset.state !== state) {
       box.dataset.state = state;
       text.textContent = state === 'stall' ? 'Die Nase fällt' : state === 'shake' ? 'Es schüttelt!' : 'Fliegt ruhig';

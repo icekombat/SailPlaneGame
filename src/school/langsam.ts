@@ -8,8 +8,8 @@ import { above, aloneSince, calm, told, type FlightLesson } from './lesson';
 
 /** So oft muss man allein rechtzeitig schneller werden. */
 export const TIMES = 3;
-/** Ab hier zählt das Schütteln als bemerkt. */
-const NOTICE = 0.35;
+/** Ab hier zeigt die Anzeige das Schütteln, und ab hier zählt es auch. Wer sofort reagiert, macht es richtig. */
+export const NOTICE = 0.15;
 /** Beim Vormachen hält der Lehrer hier an, noch klar vor dem Abriss. */
 const WARNED = 0.45;
 /** Ab diesem Anteil der ruhigen Fahrt ist man wieder schnell genug. */
